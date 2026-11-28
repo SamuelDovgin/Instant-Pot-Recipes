@@ -142,6 +142,7 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
       <div className="modal-body guide-content">
         <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Use headings like Ingredients, Instructions, and Instant Pot Settings so the editor can fill matching fields. Check the settings before saving.</p></section>
+        <section><h3>Measure ingredients</h3><p>Put grams first for larger amounts, including liquids. Add cups in parentheses where volume is practical. Use a spoon measure for small amounts of spice, like <strong>1 tsp ground cumin</strong>, and count whole items, like <strong>1 bay leaf</strong>.</p></section>
         <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. Use the version dropdown to return to any earlier card.</p></section>
         <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. Use the same ChatGPT account on your devices to see your saved diary.</p></section>
       </div>

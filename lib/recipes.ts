@@ -57,7 +57,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       keepWarm: "Off",
       finish: "5 min in an ice bath",
       equipment: "Steam rack or trivet",
-      ingredients: ["1–12 large eggs, straight from the fridge", "1 cup water, or your model’s minimum if higher", "Ice and cold water for the ice bath"],
+      ingredients: ["1–12 large eggs, straight from the fridge", "237 g (1 cup) water, or your model’s minimum if higher", "Ice and cold water for the ice bath"],
       steps: [
         "Pour water into the inner pot. Set the steam rack inside and arrange the eggs on it.",
         "Lock the lid, set the vent to Sealing, and choose Pressure Cook or Manual. Set it to High for 5 minutes and turn Keep Warm off.",
@@ -86,7 +86,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       keepWarm: "Off",
       finish: "Fluff with a fork",
       equipment: "",
-      ingredients: ["2 cups white basmati rice", "3 cups water"],
+      ingredients: ["About 360 g (2 cups) dry white basmati rice", "710 g (3 cups) water"],
       steps: [
         "Rinse and drain the rice. Add it to the inner pot with the water.",
         "Lock the lid and set the vent to Sealing. Select Pressure Cook or Manual, High, 8 minutes, with Keep Warm off.",
@@ -114,7 +114,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       keepWarm: "Off",
       finish: "Season and serve",
       equipment: "Steam rack or steamer basket",
-      ingredients: ["1 lb small, whole baby potatoes", "Water to your model’s minimum (for example, 1½ cups for a 6-quart model per Instant Pot’s chart)", "Butter, salt, and herbs to taste"],
+      ingredients: ["454 g (1 lb) small, whole baby potatoes", "Water to your model’s minimum. For a 6-quart model, Instant Pot’s chart lists 355 g (1½ cups).", "Butter, salt, and herbs to taste"],
       steps: [
         "Wash the potatoes. Add water to the inner pot, then set the potatoes on a steam rack or in a steamer basket.",
         "Lock the lid and set the vent to Sealing. Select Pressure Cook or Manual, High, 5 minutes, with Keep Warm off.",

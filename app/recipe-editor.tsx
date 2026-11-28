@@ -51,7 +51,7 @@ export function RecipeEditor({ editor, onClose, onSaved }: {
         }
       }
     }
-    setPasteStatus(filled ? "Filled the empty fields I could match. Check the settings before saving." : "No empty fields matched. Your pasted text will stay with this recipe.");
+    setPasteStatus(filled ? "Filled the empty fields I could match. Check the settings and ingredient measurements before saving." : "No empty fields matched. Your pasted text will stay with this recipe.");
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -129,7 +129,10 @@ export function RecipeEditor({ editor, onClose, onSaved }: {
             <label>Equipment or model <input name="equipment" maxLength={180} defaultValue={current?.equipment} placeholder="e.g. Trivet, 6-quart Duo" /></label>
           </div>
         </fieldset>
-        <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required placeholder="One ingredient with quantity per line" /></label>
+        <div>
+          <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required aria-describedby="ingredient-measurement-hint" placeholder={"237 g (1 cup) water\n1 tsp ground cumin\n1 bay leaf"} /></label>
+          <p className="field-hint" id="ingredient-measurement-hint">One ingredient per line. Use grams for larger amounts, with cups where practical. Use teaspoons for small amounts of spice and counts for whole items like bay leaves.</p>
+        </div>
         <label>Directions <textarea name="steps" rows={5} defaultValue={current?.steps.join("\n")} required placeholder="One step per line" /></label>
         <label>Cooking notes <textarea name="notes" maxLength={2000} rows={3} defaultValue={current?.notes} placeholder="What worked, or what to try next?" /></label>
         {editor.expectedVersion ? <label>What changed in this version? <textarea name="change" maxLength={500} rows={2} placeholder="e.g. Reduced the cooking time by one minute" /></label> : <input type="hidden" name="change" value="" />}
