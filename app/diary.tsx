@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Egg, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Timer, UsersRound, Wind, X } from "lucide-react";
 import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, type Version } from "../lib/recipes";
+import { readBrowserRecipes } from "../lib/browser-recipes";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -19,7 +20,7 @@ function Art({ recipe, large = false }: { recipe: Recipe; large?: boolean }) {
     : <Icon aria-hidden="true" strokeWidth={1.45} />}</span>;
 }
 
-export function Diary({ signInUrl }: { signInUrl: string }) {
+export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: string; browserStorage?: boolean }) {
   const [recipes, setRecipes] = useState(starterRecipes);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -33,6 +34,11 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
 
   async function refresh(signal?: AbortSignal) {
     try {
+      if (browserStorage) {
+        setRecipes(readBrowserRecipes());
+        setLoadError("");
+        return;
+      }
       const response = await fetch("/api/recipes", { signal, cache: "no-store" });
       if (response.status === 401 || response.redirected) {
         setNeedsSignIn(true);
@@ -79,7 +85,7 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
     <a className="skip-link" href="#recipes">Skip to recipes</a>
     <header className="site-header">
       <div className="shell header-inner">
-        <a className="brand" href="#top" aria-label="Pot Notes home"><img src="/pot-notes.svg" width={42} height={42} alt="" /><span>pot notes<span className="brand-period">.</span><small>THE INSTANT POT DIARY</small></span></a>
+        <a className="brand" href="#top" aria-label="Pot Notes home"><img src="./pot-notes.svg" width={42} height={42} alt="" /><span>pot notes<span className="brand-period">.</span><small>THE INSTANT POT DIARY</small></span></a>
         <nav aria-label="Main navigation" className="header-nav">
           <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
           <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
@@ -96,7 +102,7 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
           <p>Keep the Instant Pot recipes you make on repeat, down to the last minute and every little tweak.</p>
           <a className="hero-link" href="#recipes"><BookOpen size={18} /> Browse recipes</a>
         </div>
-        <img className="hero-photo" src="/images/pressure-cooker.webp" alt="Stainless steel pressure cooker on a sunlit kitchen counter" fetchPriority="high" />
+        <img className="hero-photo" src="./images/pressure-cooker.webp" alt="Stainless steel pressure cooker on a sunlit kitchen counter" fetchPriority="high" />
       </section>
 
       <section id="recipes" aria-labelledby="shelf-title" className="shelf">
@@ -115,6 +121,7 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
         {loadError && <div className="load-error" role="status">{loadError} {needsSignIn
           ? <a className="button secondary" href={signInUrl} target="_top">Sign in</a>
           : <button type="button" className="button secondary" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>Try again</button>}</div>}
+        {browserStorage && <p className="storage-note">Recipes you add here are saved in this browser. <a href="https://pot-notes-recipe-diary.s3dovgin.chatgpt.site">Open the synced diary</a></p>}
         <div className="shelf-layout">
           <aside className="recipe-list" aria-label="Recipe list">
             {filtered.map((recipe) => {
@@ -138,13 +145,13 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
 
     <footer className="shell site-footer"><span>Pot Notes</span><button type="button" onClick={() => setGuide(true)}><CircleHelp size={16} /> Diary guide</button></footer>
     <div className="sr-only" role="status">{notice}</div>
-    {editor && <RecipeEditor editor={editor} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
+    {editor && <RecipeEditor editor={editor} browserStorage={browserStorage} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
       <div className="modal-body guide-content">
         <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Use headings like Ingredients, Instructions, and Instant Pot Settings so the editor can fill matching fields. Check the settings before saving.</p></section>
         <section><h3>Measure ingredients</h3><p>Put grams first for larger amounts, including liquids. Add cups in parentheses where volume is practical. Use a spoon measure for small amounts of spice, like <strong>1 tsp ground cumin</strong>, and count whole items, like <strong>1 bay leaf</strong>.</p></section>
         <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. Use the version dropdown to return to any earlier card.</p></section>
-        <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. Use the same ChatGPT account on your devices to see your saved diary.</p></section>
+        <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
       </div>
     </Modal>}
   </>;

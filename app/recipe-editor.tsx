@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ClipboardPaste, X } from "lucide-react";
+import { saveBrowserRecipe } from "../lib/browser-recipes";
 import { parseDraft } from "../lib/paste";
 import { categories, entrySchema, modes, pressures, warmOptions, type Entry, type SaveResult } from "../lib/recipes";
 
@@ -25,8 +26,8 @@ export function Modal({ label, onClose, children, className = "" }: {
 
 export type EditorState = { id: string; expectedVersion: number; entry?: Entry };
 
-export function RecipeEditor({ editor, onClose, onSaved }: {
-  editor: EditorState; onClose: () => void; onSaved: (result: SaveResult) => void;
+export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
+  editor: EditorState; browserStorage: boolean; onClose: () => void; onSaved: (result: SaveResult) => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [saving, setSaving] = useState(false);
@@ -77,6 +78,10 @@ export function RecipeEditor({ editor, onClose, onSaved }: {
 
     setSaving(true);
     try {
+      if (browserStorage) {
+        onSaved(await saveBrowserRecipe(editor.id, editor.expectedVersion, checked.data));
+        return;
+      }
       const response = await fetch("/api/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

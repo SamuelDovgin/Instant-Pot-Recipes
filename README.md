@@ -14,3 +14,9 @@ npm run dev
 The starter recipe content lives in `lib/recipes.ts`. The library adds the signed-in account’s saved versions to these cards. The built-in cards are version 1, and each revision uses a new version number. The form saves pasted text and fills fields it recognizes from labeled recipe sections.
 
 The hosting manifest binds D1 as `DB`. Generate new migrations with `npm run db:generate` when the schema changes.
+
+## GitHub Pages
+
+Push to `main` to build and deploy with GitHub Actions. Run `npm run build:pages`
+to generate the static site in `dist/pages`. This build uses the shared recipe
+editor and stores recipes and versions in the current browser.

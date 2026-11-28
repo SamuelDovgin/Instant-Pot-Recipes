@@ -42,7 +42,7 @@ const instantPot = "https://instantpot.com";
 const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry }[] = [
   {
     id: "hard-boiled-eggs",
-    image: "/images/hard-boiled-eggs.webp",
+    image: "./images/hard-boiled-eggs.webp",
     illustration: "egg",
     entry: {
       title: "Hard-boiled eggs",
