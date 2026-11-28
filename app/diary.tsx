@@ -95,20 +95,10 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     </header>
 
     <main className="shell" id="top">
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <div className="hero-label"><span /> THE RECIPE DIARY</div>
-          <h1 id="hero-title">Good food.<br /><em>Exact settings.</em></h1>
-          <p>Keep the Instant Pot recipes you make on repeat, down to the last minute and every little tweak.</p>
-          <a className="hero-link" href="#recipes"><BookOpen size={18} /> Browse recipes</a>
-        </div>
-        <img className="hero-photo" src="./images/pressure-cooker.webp" alt="Stainless steel pressure cooker on a sunlit kitchen counter" fetchPriority="high" />
-      </section>
-
       <section id="recipes" aria-labelledby="shelf-title" className="shelf">
         <div className="shelf-heading">
           <div>
-            <h2 id="shelf-title">Recipe shelf</h2>
+            <h1 id="shelf-title">Recipe shelf</h1>
             <p aria-live="polite">{query.trim() ? `${filtered.length} of ` : ""}{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"} in your diary</p>
           </div>
           <label className="search">
