@@ -1,0 +1,154 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ClipboardPaste, X } from "lucide-react";
+import { parseDraft } from "../lib/paste";
+import { categories, entrySchema, modes, pressures, warmOptions, type Entry, type SaveResult } from "../lib/recipes";
+
+export function Modal({ label, onClose, children, className = "" }: {
+  label: string; onClose: () => void; children: ReactNode; className?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return <dialog ref={ref} aria-labelledby="dialog-title" className={`modal ${className}`} onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <header className="modal-heading">
+      <h2 id="dialog-title">{label}</h2>
+      <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><X size={21} /></button>
+    </header>
+    {children}
+  </dialog>;
+}
+
+export type EditorState = { id: string; expectedVersion: number; entry?: Entry };
+
+export function RecipeEditor({ editor, onClose, onSaved }: {
+  editor: EditorState; onClose: () => void; onSaved: (result: SaveResult) => void;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [pasteStatus, setPasteStatus] = useState("");
+  const [openPaste, setOpenPaste] = useState(false);
+  const current = editor.entry;
+  const title = editor.expectedVersion ? `New version · Version ${editor.expectedVersion + 1}` : "New recipe";
+
+  function fillDraft() {
+    const form = formRef.current;
+    const paste = form?.elements.namedItem("draft");
+    if (!(paste instanceof HTMLTextAreaElement) || !form) return;
+    const parsed = parseDraft(paste.value);
+    let filled = 0;
+    for (const [key, value] of Object.entries(parsed)) {
+      const field = form.elements.namedItem(key);
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) {
+        if (!field.value && value.length <= (field instanceof HTMLSelectElement ? Infinity : field.maxLength === -1 ? Infinity : field.maxLength)) {
+          field.value = value;
+          filled++;
+        }
+      }
+    }
+    setPasteStatus(filled ? "Filled the empty fields I could match. Check the settings before saving." : "No empty fields matched. Your pasted text will stay with this recipe.");
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const field = (name: string) => String(fields.get(name) ?? "");
+    const lines = (name: string) => field(name).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const checked = entrySchema.safeParse({
+      ...Object.fromEntries(fields),
+      minutes: Number(field("minutes")),
+      ingredients: lines("ingredients"),
+      steps: lines("steps"),
+    });
+    if (!checked.success) {
+      const key = String(checked.error.issues[0]?.path[0] ?? "");
+      const input = form.elements.namedItem(key);
+      if (input instanceof HTMLElement) input.focus();
+      setError(`Check ${key === "yield" ? "the batch size" : key === "source" ? "the source URL" : key || "the recipe fields"}. Each ingredient or step should be on its own line.`);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const response = await fetch("/api/recipes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editor.id, expectedVersion: editor.expectedVersion, entry: checked.data }),
+      });
+      if (response.redirected || response.status === 401) throw new Error("Your sign-in expired. Copy your draft before signing in again.");
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(result.error || "The diary could not save this recipe. Try again.");
+      }
+      onSaved(await response.json() as SaveResult);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The diary could not save this recipe. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <Modal label={title} onClose={() => { if (!saving) onClose(); }} className="editor-modal">
+    <form ref={formRef} onSubmit={save}>
+      <div className="modal-body editor-fields">
+        <button type="button" className="button secondary paste-toggle" aria-expanded={openPaste} aria-controls="paste-draft" onClick={() => setOpenPaste(!openPaste)}>
+          <ClipboardPaste size={17} /> Paste a recipe
+        </button>
+        <div id="paste-draft" className="paste-panel" hidden={!openPaste}>
+          <label>Recipe text
+            <textarea name="draft" rows={6} maxLength={15000} defaultValue={current?.draft} placeholder={"Title: Hard-boiled eggs\nCook time: 5 min\nIngredients:\n- 6 large eggs\nInstructions:\n1. Add water and set the trivet inside."} />
+          </label>
+          <div className="paste-actions">
+            <button type="button" className="button secondary" onClick={fillDraft}>Fill empty fields</button>
+            <p aria-live="polite">{pasteStatus || "Paste a ChatGPT recipe or your own notes. The original text is saved with the card."}</p>
+          </div>
+        </div>
+        <div className="form-grid">
+          <label className="span-two">Recipe name <input name="title" maxLength={100} defaultValue={current?.title} required placeholder="e.g. Hard-boiled eggs" /></label>
+          <label>Category <select name="category" defaultValue={current?.category ?? ""} required><option value="" disabled>Select a category</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+          <label>Batch size <input name="yield" maxLength={80} defaultValue={current?.yield} placeholder="e.g. 6 eggs" /></label>
+          <label className="span-two">Description <textarea name="description" rows={2} maxLength={500} defaultValue={current?.description} required placeholder="What is it like, and how do you use it?" /></label>
+        </div>
+        <fieldset>
+          <legend>Instant Pot settings</legend>
+          <div className="form-grid">
+            <label>Program or button <input name="program" maxLength={80} defaultValue={current?.program} required placeholder="e.g. Pressure Cook / Manual" /></label>
+            <Choice title="Custom or preset" name="mode" options={modes} value={current?.mode} />
+            <Choice title="Pressure" name="pressure" options={pressures} value={current?.pressure} />
+            <label>Cook time (minutes) <input name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={current?.minutes} required placeholder="e.g. 5" /></label>
+            <label>Release method <input name="release" maxLength={180} defaultValue={current?.release} required placeholder="e.g. 5 min natural, then quick" /></label>
+            <Choice title="Keep Warm" name="keepWarm" options={warmOptions} value={current?.keepWarm} />
+            <label>After cooking <input name="finish" maxLength={180} defaultValue={current?.finish} placeholder="e.g. 5 min in an ice bath" /></label>
+            <label>Equipment or model <input name="equipment" maxLength={180} defaultValue={current?.equipment} placeholder="e.g. Trivet, 6-quart Duo" /></label>
+          </div>
+        </fieldset>
+        <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required placeholder="One ingredient with quantity per line" /></label>
+        <label>Directions <textarea name="steps" rows={5} defaultValue={current?.steps.join("\n")} required placeholder="One step per line" /></label>
+        <label>Cooking notes <textarea name="notes" maxLength={2000} rows={3} defaultValue={current?.notes} placeholder="What worked, or what to try next?" /></label>
+        {editor.expectedVersion ? <label>What changed in this version? <textarea name="change" maxLength={500} rows={2} placeholder="e.g. Reduced the cooking time by one minute" /></label> : <input type="hidden" name="change" value="" />}
+        <label>Source URL <input name="source" type="url" maxLength={500} defaultValue={current?.source} placeholder="https://…" /></label>
+      </div>
+      <footer className="modal-footer">
+        {error && <p role="alert" className="form-error">{error}</p>}
+        <div>
+          <button type="button" className="button secondary" disabled={saving} onClick={onClose}>Cancel</button>
+          <button type="submit" className="button primary" disabled={saving}>{saving ? "Saving…" : editor.expectedVersion ? "Save new version" : "Save recipe"}</button>
+        </div>
+      </footer>
+    </form>
+  </Modal>;
+}
+
+function Choice({ title, name, options, value }: { title: string; name: string; options: readonly string[]; value?: string }) {
+  return <label>{title}<select name={name} defaultValue={value ?? ""} required>
+    <option value="" disabled>Choose a setting</option>
+    {options.map((option) => <option key={option}>{option}</option>)}
+  </select></label>;
+}

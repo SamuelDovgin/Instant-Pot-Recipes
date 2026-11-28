@@ -1,0 +1,220 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Egg, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Timer, UsersRound, Wind, X } from "lucide-react";
+import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, type Version } from "../lib/recipes";
+import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
+
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
+const scrollToCard = () => {
+  if (matchMedia("(max-width: 760px)").matches) {
+    requestAnimationFrame(() => document.querySelector("#recipe-card")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
+  }
+};
+
+function Art({ recipe, large = false }: { recipe: Recipe; large?: boolean }) {
+  const Icon = { egg: Egg, rice: Soup, potato: Sprout, pot: CookingPot }[recipe.illustration];
+  return <span className={`recipe-art art-${recipe.illustration}${large ? " art-large" : ""}`}>{recipe.image
+    ? <img src={recipe.image} alt={large ? "Halved hard-boiled eggs with dill and black pepper" : ""} />
+    : <Icon aria-hidden="true" strokeWidth={1.45} />}</span>;
+}
+
+export function Diary({ signInUrl }: { signInUrl: string }) {
+  const [recipes, setRecipes] = useState(starterRecipes);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selection, setSelection] = useState<{ id: string; number?: number }>();
+  const [guide, setGuide] = useState(false);
+  const [editor, setEditor] = useState<EditorState>();
+  const [notice, setNotice] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  async function refresh(signal?: AbortSignal) {
+    try {
+      const response = await fetch("/api/recipes", { signal, cache: "no-store" });
+      if (response.status === 401 || response.redirected) {
+        setNeedsSignIn(true);
+        setLoadError("Sign in to open your saved diary.");
+        return;
+      }
+      if (!response.ok) throw new Error("The diary could not load your saved recipes.");
+      const data = await response.json() as { recipes: Recipe[] };
+      setRecipes(data.recipes);
+      setLoadError("");
+      setNeedsSignIn(false);
+    } catch {
+      if (!signal?.aborted) setLoadError("Saved recipes could not load.");
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => controller.abort();
+  }, []);
+
+  const filtered = searchRecipes(recipes, query);
+  const selected = filtered.find((recipe) => recipe.id === selection?.id) ?? filtered[0];
+  const version = selected?.versions.find((item) => selected.id === selection?.id && item.number === selection.number) ?? (selected && latest(selected));
+  const canSave = !loading && !loadError;
+
+  function openNew() {
+    setEditor({ id: crypto.randomUUID(), expectedVersion: 0 });
+  }
+
+  function onSaved({ recipe, version: number }: SaveResult) {
+    setRecipes((list) => [recipe, ...list.filter((item) => item.id !== recipe.id)]);
+    setQuery("");
+    setSelection({ id: recipe.id, number });
+    setEditor(undefined);
+    setNotice(`Saved ${latest(recipe).entry.title}, Version ${number}.`);
+    scrollToCard();
+  }
+
+  return <>
+    <a className="skip-link" href="#recipes">Skip to recipes</a>
+    <header className="site-header">
+      <div className="shell header-inner">
+        <a className="brand" href="#top" aria-label="Pot Notes home"><img src="/pot-notes.svg" width={42} height={42} alt="" /><span>pot notes<span className="brand-period">.</span><small>THE INSTANT POT DIARY</small></span></a>
+        <nav aria-label="Main navigation" className="header-nav">
+          <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
+          <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
+        </nav>
+        <button type="button" className="button primary new-button" onClick={openNew} disabled={!canSave}><Plus size={19} /> New recipe</button>
+      </div>
+    </header>
+
+    <main className="shell" id="top">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-copy">
+          <div className="hero-label"><span /> THE RECIPE DIARY</div>
+          <h1 id="hero-title">Good food.<br /><em>Exact settings.</em></h1>
+          <p>Keep the Instant Pot recipes you make on repeat, down to the last minute and every little tweak.</p>
+          <a className="hero-link" href="#recipes"><BookOpen size={18} /> Browse recipes</a>
+        </div>
+        <img className="hero-photo" src="/images/pressure-cooker.webp" alt="Stainless steel pressure cooker on a sunlit kitchen counter" fetchPriority="high" />
+      </section>
+
+      <section id="recipes" aria-labelledby="shelf-title" className="shelf">
+        <div className="shelf-heading">
+          <div>
+            <h2 id="shelf-title">Recipe shelf</h2>
+            <p aria-live="polite">{query.trim() ? `${filtered.length} of ` : ""}{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"} in your diary</p>
+          </div>
+          <label className="search">
+            <Search size={20} aria-hidden="true" />
+            <span className="sr-only">Search recipes</span>
+            <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search recipes or ingredients…" />
+            {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"><X size={18} /></button>}
+          </label>
+        </div>
+        {loadError && <div className="load-error" role="status">{loadError} {needsSignIn
+          ? <a className="button secondary" href={signInUrl} target="_top">Sign in</a>
+          : <button type="button" className="button secondary" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>Try again</button>}</div>}
+        <div className="shelf-layout">
+          <aside className="recipe-list" aria-label="Recipe list">
+            {filtered.map((recipe) => {
+              const item = latest(recipe);
+              const active = selected?.id === recipe.id;
+              return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
+                <Art recipe={recipe} />
+                <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {item.entry.minutes} min cook</span></span>
+                {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
+              </button>;
+            })}
+          </aside>
+          {selected && version
+            ? <RecipeCard recipe={selected} version={version} canSave={canSave}
+                onVersion={(number) => setSelection({ id: selected.id, number })}
+                onEdit={() => setEditor({ id: selected.id, expectedVersion: latest(selected).number, entry: version.entry })} />
+            : <div className="empty"><Search size={25} /><h3>No recipes found</h3><p>Try a different recipe name or ingredient.</p><button type="button" className="button secondary" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button></div>}
+        </div>
+      </section>
+    </main>
+
+    <footer className="shell site-footer"><span>Pot Notes</span><button type="button" onClick={() => setGuide(true)}><CircleHelp size={16} /> Diary guide</button></footer>
+    <div className="sr-only" role="status">{notice}</div>
+    {editor && <RecipeEditor editor={editor} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
+    {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
+      <div className="modal-body guide-content">
+        <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Use headings like Ingredients, Instructions, and Instant Pot Settings so the editor can fill matching fields. Check the settings before saving.</p></section>
+        <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. Use the version dropdown to return to any earlier card.</p></section>
+        <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. Use the same ChatGPT account on your devices to see your saved diary.</p></section>
+      </div>
+    </Modal>}
+  </>;
+}
+
+function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
+  recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
+}) {
+  const { entry } = version;
+  const settings = [
+    { Icon: Gauge, label: "Program", value: entry.program, detail: `${entry.mode} · ${entry.pressure === "Not applicable" ? "No pressure" : `${entry.pressure} pressure`}` },
+    { Icon: Timer, label: "Cook time", value: `${entry.minutes} min`, detail: "Set on the cooker" },
+    { Icon: Wind, label: "Pressure release", value: entry.release },
+    { Icon: Flame, label: "Keep Warm", value: entry.keepWarm, detail: entry.finish },
+  ];
+
+  return <article className="recipe-card" id="recipe-card" aria-labelledby="recipe-title">
+    <div className="card-toolbar">
+      <label className="version-select">
+        <span className="sr-only">Recipe version</span>
+        <select value={version.number} onChange={(event) => onVersion(Number(event.target.value))}>
+          {[...recipe.versions].reverse().map(({ number }) => <option value={number} key={number}>Version {number}</option>)}
+        </select>
+        <ChevronDown size={16} aria-hidden="true" />
+      </label>
+      <div className="card-actions">
+        <button type="button" className="icon-button print-button" onClick={() => window.print()} aria-label="Print recipe card" title="Print recipe card"><Printer size={19} /></button>
+        <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
+      </div>
+    </div>
+    <div className={`card-intro${recipe.image ? " has-photo" : ""}`}>
+      <div className="card-summary">
+        <span className="category">{entry.category}</span>
+        <h2 id="recipe-title">{entry.title}</h2>
+        <p>{entry.description}</p>
+        <div className="recipe-meta">
+          <span><Clock3 size={17} /> {entry.minutes} min cook</span>
+          {entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
+        </div>
+      </div>
+      {recipe.image && <Art recipe={recipe} large />}
+    </div>
+    <div className="card-body">
+      <section className="settings" aria-labelledby="settings-title">
+        <h3 id="settings-title"><CookingPot size={20} /> Instant Pot settings</h3>
+        <dl className="settings-grid">
+          {settings.map(({ Icon, label, value, detail }) => <div key={label}>
+            <dt><Icon size={17} aria-hidden="true" />{label}</dt>
+            <dd>{value}{detail && <small>{detail}</small>}</dd>
+          </div>)}
+        </dl>
+        {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
+      </section>
+      <div className="recipe-instructions">
+        <section>
+          <h3>Ingredients</h3>
+          <ul className="ingredients" key={`${recipe.id}-${version.number}`}>
+            {entry.ingredients.map((ingredient, index) => <li key={index}><label><input type="checkbox" /><span>{ingredient}</span></label></li>)}
+          </ul>
+        </section>
+        <section><h3>Directions</h3>
+          <ol className="steps" role="list">{entry.steps.map((step, index) => <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{step}</span></li>)}</ol>
+        </section>
+      </div>
+      {(entry.notes || entry.change || version.savedAt) && <section className="cook-notes">
+        <h3>Cooking notes</h3>
+        {entry.notes && <p>{entry.notes}</p>}
+        {(entry.change || version.savedAt) && <div className="version-note"><strong>Version {version.number}</strong>{version.savedAt && <time dateTime={version.savedAt}>{dateFormat.format(new Date(version.savedAt))}</time>}{entry.change && <p>{entry.change}</p>}</div>}
+      </section>}
+      {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
+      {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
+    </div>
+  </article>;
+}
