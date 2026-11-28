@@ -209,12 +209,12 @@ body:has(.modal[open]) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .shell { width: calc(100% - 2rem); }
-  .header-inner { min-height: 4.2rem; grid-template-columns: minmax(0, 1fr) auto auto; gap: .4rem; }
-  .brand { font-size: 1.64rem; gap: .5rem; }
+  .header-inner { display: flex; flex-wrap: wrap; min-height: 4.2rem; gap: .4rem; padding-block: .45rem; }
+  .brand { flex: none; margin-inline-end: auto; font-size: 1.64rem; gap: .5rem; }
   .brand small { display: none; }
   .header-nav { width: auto; gap: 0; }
   .header-nav .nav-recipe, .header-nav .nav-guide span { display: none; }
-  .header-nav .nav-guide { justify-content: center; width: 2.4rem; align-self: center; padding: 0; }
+  .header-nav .nav-guide { justify-content: center; width: 2.75rem; align-self: center; padding: 0; }
   .nav-guide svg { width: 21px; height: 21px; }
   .new-button { padding-inline: .72rem; }
   .hero { margin-top: 1.05rem; min-height: auto; grid-template-columns: 1fr; border-radius: .92rem; }
@@ -246,19 +246,23 @@ body:has(.modal[open]) { overflow: hidden; }
   .site-footer { margin-top: 1.5rem; }
 }
 
-@media (max-width: 380px) {
-  .shell { width: calc(100% - 1.45rem); }
-  .header-inner { gap: .2rem; }
+@media (max-width: 420px) {
   .brand { font-size: 1.54rem; gap: .38rem; }
   .brand img { width: 36px; height: 36px; }
   .new-button { padding-inline: .46rem; }
   .new-button svg { width: 16px; }
+}
+
+@media (max-width: 380px) {
+  .shell { width: calc(100% - 1.45rem); }
+  .header-inner { gap: .2rem; }
   .hero-copy { padding-inline: 1rem; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .modal-heading, .modal-body, .modal-footer { padding-inline: .8rem; }
 }
 
 @media (max-width: 350px) {
+  .new-button-word { display: none; }
   .card-toolbar { padding-inline: .57rem; gap: .3rem; flex-wrap: wrap; }
   .card-actions { gap: .28rem; }
   .version-select select { padding-inline: .43rem 1.42rem; font-size: .84rem; }

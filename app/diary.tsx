@@ -84,7 +84,7 @@ export function Diary({ signInUrl }: { signInUrl: string }) {
           <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
           <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
         </nav>
-        <button type="button" className="button primary new-button" onClick={openNew} disabled={!canSave}><Plus size={19} /> New recipe</button>
+        <button type="button" className="button primary new-button" aria-label="New recipe" onClick={openNew} disabled={!canSave}><Plus size={19} /><span>New<span className="new-button-word"> recipe</span></span></button>
       </div>
     </header>
 
