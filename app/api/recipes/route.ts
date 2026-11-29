@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { recipeVersions } from "../../../db/schema";
-import { entrySchema, latest, starterRecipes, type Recipe } from "../../../lib/recipes";
+import { entrySchema, latest, starterRecipes, withPersonalVersions, type Recipe } from "../../../lib/recipes";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,10 @@ function buildRecipes(rows: (typeof recipeVersions.$inferSelect)[]) {
     if (recipe) recipe.versions.push(version);
     else byId.set(row.recipeId, { id: row.recipeId, illustration: "pot", versions: [version] });
   }
-  return [...byId.values()].sort((first, second) => (
+  return [...byId.values()].map((recipe) => {
+    const starter = starterRecipes.find(({ id }) => id === recipe.id);
+    return starter ? withPersonalVersions(starter, recipe.versions) : recipe;
+  }).sort((first, second) => (
     (latest(second).savedAt ?? "").localeCompare(latest(first).savedAt ?? "")
   ));
 }
