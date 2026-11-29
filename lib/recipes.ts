@@ -35,7 +35,7 @@ export const entrySchema = z.object({
 });
 
 export type Entry = z.infer<typeof entrySchema>;
-export type Version = { number: number; entry: Entry; savedAt?: string };
+export type Version = { number: number; entry: Entry; savedAt?: string; publishedOn?: string };
 export type Recipe = { id: string; image?: string; illustration: "egg" | "rice" | "potato" | "pot"; versions: Version[] };
 export type SaveResult = { recipe: Recipe; version: number };
 
@@ -108,9 +108,23 @@ const balancedPotRoast: Entry = {
   change: "Increased celery to 4 stalks (about 160 g) and yellow onion to 300 g (about 1¼ large).",
 };
 
-const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; revisions?: Entry[] }[] = [
+const timedReleasePotRoast: Entry = {
+  ...balancedPotRoast,
+  description: "A 3.84 lb chuck roast with an overnight dry brine, Yukon Gold potatoes, carrots, and concentrated beef gravy. Allow 12–24 hours to brine and about 3 hr 5 min on cooking day, plus extra time if needed.",
+  release: "Beef: full natural or 30 min natural, then vent if suitable",
+  steps: balancedPotRoast.steps.map((step, index) =>
+    index === 7
+      ? "Release pressure. Leave the cooker sealed after the cook timer ends. For full natural release, wait for the float valve to drop. For the timed option with thin, non-greasy broth, start a separate 30-minute timer, then switch to Vent if pressure remains and your model allows it. If the float valve drops before 30 minutes, proceed. If liquid sputters, switch back to Seal and let the remaining pressure release naturally. Open only after the float valve drops."
+      : step
+  ),
+  notes: "Cooking-day estimate with a 30-minute release: 3 hr 5 min. Prep and searing 30 min, build the braise 10 min, come to pressure 15 min, beef 60 min, natural release 30 min, vegetables 15 min including pressure build, gravy 15 min, and rest 10 min. Allow extra time for full natural release or if the beef needs more cooking. Use full natural release if the batch is fatty, thick, or foamy. Finish and thicken the gravy after pressure cooking.",
+  change: "Added a 30-minute timed release option for the beef and updated the cooking-day estimate. The beef and vegetable cook settings and Version 2 ingredient amounts carry forward.",
+};
+
+const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
     id: "mexican-pinto-beans",
+    publishedOn: "2026-11-28",
     illustration: "pot",
     entry: {
       title: "Mexican pinto beans",
@@ -154,6 +168,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
   },
   {
     id: "hard-boiled-eggs-4-5-5",
+    publishedOn: "2026-11-28",
     image: "./images/hard-boiled-eggs.webp",
     illustration: "egg",
     entry: {
@@ -190,15 +205,19 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
   },
   {
     id: "ultimate-instant-pot-pot-roast",
+    publishedOn: "2026-11-29",
     illustration: "pot",
     entry: potRoast,
-    revisions: [balancedPotRoast],
+    revisions: [
+      { entry: balancedPotRoast, publishedOn: "2026-11-29" },
+      { entry: timedReleasePotRoast, publishedOn: "2026-11-29" },
+    ],
   },
 ];
 
-export const starterRecipes: Recipe[] = starters.map(({ entry, revisions = [], ...recipe }) => ({
+export const starterRecipes: Recipe[] = starters.map(({ entry, publishedOn, revisions = [], ...recipe }) => ({
   ...recipe,
-  versions: [entry, ...revisions].map((versionEntry, index) => ({ number: index + 1, entry: versionEntry })),
+  versions: [{ entry, publishedOn }, ...revisions].map((revision, index) => ({ number: index + 1, ...revision })),
 }));
 
 export function withPersonalVersions(starter: Recipe, versions: Version[]): Recipe {

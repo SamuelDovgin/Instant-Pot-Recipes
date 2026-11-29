@@ -6,7 +6,12 @@ import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, ty
 import { readBrowserRecipes } from "../lib/browser-recipes";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
+function versionDateLabel({ publishedOn, savedAt }: Version) {
+  if (publishedOn) return dateFormat.format(new Date(`${publishedOn}T12:00:00Z`));
+  return savedAt ? dateFormat.format(new Date(savedAt)) : "";
+}
+
 const scrollToCard = () => {
   if (matchMedia("(max-width: 760px)").matches) {
     requestAnimationFrame(() => document.querySelector("#recipe-card")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
@@ -140,7 +145,8 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
       <div className="modal-body guide-content">
         <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Use headings like Ingredients, Instructions, and Instant Pot Settings so the editor can fill matching fields. Check the settings before saving.</p></section>
         <section><h3>Measure ingredients</h3><p>Put grams first for larger amounts, including liquids. Add cups in parentheses where volume is practical. Use a spoon measure for small amounts of spice, like <strong>1 tsp ground cumin</strong>, and count whole items, like <strong>1 bay leaf</strong>.</p></section>
-        <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. Use the version dropdown to return to any earlier card.</p></section>
+        <section><h3>Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
+        <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
         <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
       </div>
     </Modal>}
@@ -151,6 +157,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
   const { entry } = version;
+  const versionDate = version.publishedOn ?? version.savedAt;
   const settings = [
     { Icon: Gauge, label: "Program", value: entry.program, detail: `${entry.mode} · ${entry.pressure === "Not applicable" ? "No pressure" : `${entry.pressure} pressure`}` },
     { Icon: Timer, label: "Cook time", value: `${entry.minutes} min`, detail: "Set on the cooker" },
@@ -163,7 +170,10 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       <label className="version-select">
         <span className="sr-only">Recipe version</span>
         <select value={version.number} onChange={(event) => onVersion(Number(event.target.value))}>
-          {[...recipe.versions].reverse().map(({ number }) => <option value={number} key={number}>Version {number}</option>)}
+          {[...recipe.versions].reverse().map((item) => {
+            const date = versionDateLabel(item);
+            return <option value={item.number} key={item.number}>Version {item.number}{date && ` · ${date}`}</option>;
+          })}
         </select>
         <ChevronDown size={16} aria-hidden="true" />
       </label>
@@ -206,10 +216,10 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           <ol className="steps" role="list">{entry.steps.map((step, index) => <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{step}</span></li>)}</ol>
         </section>
       </div>
-      {(entry.notes || entry.change || version.savedAt) && <section className="cook-notes">
+      {(entry.notes || entry.change || versionDate) && <section className="cook-notes">
         <h3>Cooking notes</h3>
         {entry.notes && <p>{entry.notes}</p>}
-        {(entry.change || version.savedAt) && <div className="version-note"><strong>Version {version.number}</strong>{version.savedAt && <time dateTime={version.savedAt}>{dateFormat.format(new Date(version.savedAt))}</time>}{entry.change && <p>{entry.change}</p>}</div>}
+        {(entry.change || versionDate) && <div className="version-note"><strong>Version {version.number}</strong>{versionDate && <time dateTime={versionDate}>{versionDateLabel(version)}</time>}{entry.change && <p>{entry.change}</p>}</div>}
       </section>}
       {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
       {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
