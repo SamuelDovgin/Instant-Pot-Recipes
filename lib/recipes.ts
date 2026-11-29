@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { potRoastDraft } from "./pot-roast-draft";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
 export const pressures = ["High", "Low", "Not applicable"] as const;
@@ -176,7 +177,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       notes: "Cooking-day timing: Prep and searing 25–35 min, braising liquid 5–10 min, come to pressure 10–15 min, beef 60 min, natural release 20–40 min, vegetables 10–15 min including pressure build, gravy 10–15 min plus thickening, and rest 10–15 min. Optional extra braising adds 20–40 min. Start checking the beef after the first natural release. The cut thickness and tenderness determine whether it needs more time.",
       change: "",
       source: "",
-      draft: "",
+      draft: potRoastDraft,
     },
   },
 ];
