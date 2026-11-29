@@ -97,47 +97,15 @@ const potRoast: Entry = {
   draft: potRoastDraft,
 };
 
-const vegetablePotRoast: Entry = {
+const balancedPotRoastAmounts = new Map([
+  ["250 g (about 1 large) yellow onion", "300 g (about 1¼ large) yellow onion"],
+  ["120 g (about 3 stalks) celery", "160 g (about 4 stalks) celery"],
+]);
+
+const balancedPotRoast: Entry = {
   ...potRoast,
-  description: "The same overnight-brined chuck roast with more potatoes, carrots, and celery, plus extra beef stock for a brothy, stew-style bowl.",
-  ingredients: [
-    "1,742 g (3.84 lb) boneless chuck roast",
-    "12.2 g (about 2 tsp) fine iodized salt for the overnight dry brine",
-    "900 g (about 2 lb) Yukon Gold potatoes",
-    "750 g (about 9–10 medium) carrots",
-    "250 g (about 1 large) yellow onion",
-    "240 g (about 6 stalks) celery, divided evenly",
-    "About 18 g (6 cloves) garlic",
-    "28 g (2 tbsp) avocado oil",
-    "About 720 g (3 US cups) low-sodium beef stock",
-    "34 g (2 tbsp) Worcestershire sauce",
-    "32 g (2 tbsp) tomato paste",
-    "1 tsp Better Than Bouillon beef base",
-    "1½ tsp black pepper",
-    "½ tsp MSG",
-    "1 tsp garlic powder",
-    "1 tsp onion powder",
-    "1 tsp dried thyme",
-    "½ tsp dried rosemary",
-    "2 bay leaves",
-    "28 g (2 tbsp) unsalted butter",
-    "Up to 16 g (2 tbsp) cornstarch, optional",
-    "45 g (3 tbsp) cold water for the optional slurry",
-    "10 g (2 tsp) red wine vinegar",
-  ],
-  steps: [
-    ...potRoast.steps.slice(0, 3),
-    "Day 2 · Prep. Cut potatoes into 2-inch chunks and carrots into 1½–2-inch pieces. Dice the onion and mince the garlic. Dice half the celery for the braise and slice the remaining 120 g (about 3 stalks) into 1-inch pieces for the finish.",
-    potRoast.steps[4],
-    "Build the braise. Sauté the onion and the diced half of the celery in the drippings for 4–5 minutes. Add garlic and tomato paste and cook 1 minute. Pour in 3 US cups of stock and scrape the bottom clean. Stir in the Worcestershire, beef base, pepper, MSG, garlic powder, onion powder, thyme, rosemary, and bay leaves. Return the beef and its juices. Stay below the pressure-cooking fill line.",
-    ...potRoast.steps.slice(6, 9),
-    "Pressure cook the vegetables. Transfer the beef to a covered dish with a splash of broth. Add the potatoes and carrots to the pot. Keep at least 375 mL of thin liquid and stay below the pressure-cooking fill line. If needed, cook in two batches. Cook on High for 4 minutes, then quick-release. Lift the vegetables out once fork-tender.",
-    "Finish the broth. Remove the bay leaves and skim excess fat. Simmer the remaining celery in the broth until tender, about 5–8 minutes. For a soup-style bowl, skip the cornstarch. For a lightly thickened stew, mix 16 g (2 tbsp) cornstarch with 45 g (3 tbsp) cold water and stir in a little at a time, simmering for 1–2 minutes. Stir in the butter and vinegar and adjust the seasoning to taste.",
-    "Rest and serve. Cancel Sauté and rest the beef in the hot broth for 10–15 minutes without boiling. Divide the beef and vegetables among bowls and ladle broth over each serving.",
-  ],
-  notes: "The 60-minute pressure cook and full natural release are for the beef. The potatoes and carrots cook separately for 4 minutes on High with a quick release. If the vegetables need two batches, allow extra time.",
-  change: "Increased potatoes to 900 g, carrots to 750 g, and celery to 240 g. Increased stock to 3 cups and made thickening optional for a brothier bowl.",
-  draft: "",
+  ingredients: potRoast.ingredients.map((ingredient) => balancedPotRoastAmounts.get(ingredient) ?? ingredient),
+  change: "Increased celery to 4 stalks (about 160 g) and yellow onion to 300 g (about 1¼ large).",
 };
 
 const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; revisions?: Entry[] }[] = [
@@ -224,7 +192,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     id: "ultimate-instant-pot-pot-roast",
     illustration: "pot",
     entry: potRoast,
-    revisions: [vegetablePotRoast],
+    revisions: [balancedPotRoast],
   },
 ];
 
