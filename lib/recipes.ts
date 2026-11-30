@@ -177,6 +177,23 @@ const fivePoundPlainChicken: Entry = {
   source: "https://instantpot.com/pages/frequently-asked-questions",
 };
 
+const minimumWaterPlainChicken: Entry = {
+  ...fivePoundPlainChicken,
+  description: "Unseasoned chicken breasts with the minimum starting water for the 6-quart Instant Pot Pro. Plan on about 50–70 minutes from Start with a full natural release. Check in at 55 minutes.",
+  ingredients: [
+    fivePoundPlainChicken.ingredients[0],
+    "375 g (about 1½ US cups plus 1 tbsp and 1 tsp) cold water",
+  ],
+  steps: [
+    "Pour 375 g (about 1½ US cups plus 1 tbsp and 1 tsp) cold water into the inner pot. Add the fully thawed breasts directly to the water, with space between pieces. Keep the chicken and water below the PC MAX line. If the breasts only fit tightly packed or reach the line, split into two batches and measure fresh water for each batch.",
+    ...fivePoundPlainChicken.steps.slice(1, -1),
+    "Lift out the chicken and let excess liquid drain back into the pot. Divide the chicken into shallow portions and refrigerate or freeze within 2 hours.",
+  ],
+  notes: "Measure 375 g of water before adding the chicken. This follows the 6-quart Pro manual’s 375 mL minimum. The chicken will release additional juices as it cooks.\n\n" + fivePoundPlainChicken.notes,
+  change: "Reduced starting water from 475 g to 375 g for the 5 lb batch and removed the step about saving the cooking liquid.",
+  source: "https://www.williams-sonoma.com/netstorage/pdf/Instant-Pot-Pro-Multi-Use-Pressure-Cooker-EN-US-UserManual.pdf#page=30",
+};
+
 const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
     id: "mexican-pinto-beans",
@@ -274,7 +291,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-11-29",
     illustration: "pot",
     entry: plainChicken,
-    revisions: [{ entry: fivePoundPlainChicken, publishedOn: "2026-11-30" }],
+    revisions: [
+      { entry: fivePoundPlainChicken, publishedOn: "2026-11-30" },
+      { entry: minimumWaterPlainChicken, publishedOn: "2026-11-30" },
+    ],
   },
   {
     id: "garlic-herb-whole-chicken-and-stock",
