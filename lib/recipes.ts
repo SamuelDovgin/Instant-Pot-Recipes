@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
@@ -123,7 +124,7 @@ const timedReleasePotRoast: Entry = {
   change: "Added a 30-minute timed release option for the beef and updated the cooking-day estimate. The beef and vegetable cook settings and Version 2 ingredient amounts carry forward.",
 };
 
-const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
+const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
     id: "mexican-pinto-beans",
     publishedOn: "2026-11-28",
@@ -310,11 +311,81 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       draft: wholeChickenStockDraft,
     },
   },
+  {
+    id: "classic-instant-pot-butter-chicken",
+    publishedOn: "2026-11-29",
+    initialVersion: 3,
+    illustration: "pot",
+    entry: {
+      title: "Classic Instant Pot Pro butter chicken",
+      category: "Main dish",
+      description: "Yogurt-marinated thighs seared in the pot, with garam masala, tomato paste, real butter, and cream. Marinate for at least 30 minutes or overnight. Allow about 50–70 minutes to cook, plus extra time if the sauce needs it.",
+      yield: "8–10 servings",
+      program: "Pressure Cook",
+      mode: "Custom",
+      pressure: "High",
+      minutes: 5,
+      release: "10 min natural, then vent if suitable",
+      keepWarm: "Off",
+      finish: "Reduce sauce, then finish with butter and cream",
+      equipment: "6-quart Instant Pot Pro and food thermometer. Immersion blender optional.",
+      ingredients: [
+        "1,361 g (3 lb) boneless, skinless chicken thighs",
+        "120 g (½ US cup) plain full-fat Greek yogurt, for the marinade",
+        "30 g (2 tbsp) lemon juice, for the marinade",
+        "About 9 g (3 cloves) garlic, minced, for the marinade",
+        "About 6 g (1 tbsp) fresh ginger, grated, for the marinade",
+        "2 tsp garam masala, for the marinade",
+        "2 tsp sweet paprika, for the marinade",
+        "1 tsp ground cumin, for the marinade",
+        "½ tsp ground turmeric, for the marinade",
+        "9 g (1½ tsp) iodized table salt, for the marinade",
+        "28 g (2 tbsp) neutral oil",
+        "113 g (1 stick or 8 tbsp) unsalted butter, divided",
+        "150 g (about 1 medium) yellow or white onion, finely diced",
+        "About 18 g (6 cloves) garlic, minced, for the sauce",
+        "About 6 g (1 tbsp) fresh ginger, grated, for the sauce",
+        "794 g (one 28 oz can) crushed tomatoes",
+        "48 g (3 tbsp) tomato paste",
+        "About 375 g (375 mL or about 1.6 US cups) unsalted chicken stock",
+        "240 g (1 US cup) heavy whipping cream",
+        "About 7–8 g (1 tbsp) garam masala, for the sauce",
+        "About 7 g (1 tbsp) sweet paprika, for the sauce",
+        "1 tsp ground cumin, for the sauce",
+        "2 tsp ground coriander, for the sauce",
+        "½ tsp ground turmeric, for the sauce",
+        "1 tsp iodized table salt, for the sauce",
+        "1 tsp garam masala, for finishing",
+        "½ tsp MSG (optional)",
+        "¼ tsp cayenne (optional)",
+        "1–2 tsp sugar, only if needed",
+        "2 tsp crushed kasuri methi (optional)",
+        "10 g (¼ US cup) fresh cilantro (optional)",
+        "About 555 g (3 US cups) dry basmati rice, for serving",
+        "4–6 pieces garlic naan (optional)",
+      ],
+      steps: [
+        "Marinate. Trim excess fat and leave the thighs whole. Mix the yogurt, lemon juice, marinade garlic and ginger, garam masala, paprika, cumin, turmeric, and 9 g salt. Coat the thighs, cover, and refrigerate at least 30 minutes. Allow 2–4 hours if you have time or 8–12 hours overnight.",
+        "Sear. Preheat Sauté · Custom at level 5 with the lid off. Shake excess marinade off the thighs and discard the leftover raw marinade. Use the 28 g (2 tbsp) oil across 2–3 batches. Sear for 2–3 minutes per side until golden in spots, then transfer to a plate. Remove any blackened residue before building the sauce.",
+        "Sauté the aromatics. Set Sauté · Custom to level 3. Melt 28 g (2 tbsp) of the butter and cook the diced onion for 4–6 minutes. Add the sauce garlic and ginger and cook 30–60 seconds. Stir in the sauce garam masala, paprika, cumin, coriander, turmeric, and optional cayenne for 20–30 seconds. Press Cancel.",
+        "Deglaze and layer. Add the 375 mL unsalted stock and scrape the bottom clean. Return the chicken and juices and add the sauce salt, reducing it if the stock is salted. Pour the crushed tomatoes over the chicken and spoon the tomato paste on top. Leave the tomato layer undisturbed and keep everything below PC MAX.",
+        "Pressure cook. Set the switch to Seal. Select Pressure Cook · Custom · High for 5 minutes, Keep Warm Off, and Vent Reminder 10 minutes. Press Start and set a 30-minute phone check-in.",
+        "Release and check. When the cook cycle ends, wait 10 minutes with the switch on Seal. If pressure remains, vent only if suitable for your cooker and the sauce. Use full natural release if the contents are thick or foamy or if liquid sputters. Open only once the float valve drops. Check the thickest thighs for 165°F (74°C) and continue cooking if needed.",
+        "Reduce the sauce. Lift the chicken out with tongs and stir in the tomato paste. Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for 10–20 minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.",
+        "Finish. Lower Sauté to level 1. Stir in the remaining 85 g (6 tbsp) butter, then slowly add the cream. Add the finishing garam masala, optional MSG, and crushed kasuri methi. Cut the thighs into bite-sized pieces and return them and their juices to the sauce. Simmer gently for 3–5 minutes, taste, and press Cancel.",
+        "Adjust and serve. Taste before adding sugar. A little salt can lift a bland sauce, cream can soften a tomato-forward sauce, and a little lemon juice can cut richness. Serve with basmati rice and optional naan and cilantro. Refrigerate leftovers within 2 hours and use within 3–4 days, or freeze for up to 3 months for best quality.",
+      ],
+      notes: "Timing from Start: allow about 10–20 min to pressurize, 5 min on High, and 10 min of natural release, for roughly 25–35 min to the release check. Set a 30-minute phone check-in from Start. Full natural release may take about 20–35 min after cooking, or longer with a larger or thicker batch. Add prep, browning, and reduction to the pressure-stage time. The 50–70 min cooking estimate excludes marination.\n\nThis 3 lb adaptation is inspired by Amy + Jacky’s tested recipe. The larger batch and revised ingredients have their own timing and consistency variables. The original draft has the detailed seasoning adjustments and grocery list.",
+      change: "Classic everyday adaptation with a yogurt marinade, seared thighs, and a butter-and-cream finish.",
+      source: "https://www.pressurecookrecipes.com/instant-pot-butter-chicken/",
+      draft: classicButterChickenDraft,
+    },
+  },
 ];
 
-export const starterRecipes: Recipe[] = starters.map(({ entry, publishedOn, revisions = [], ...recipe }) => ({
+export const starterRecipes: Recipe[] = starters.map(({ entry, publishedOn, initialVersion = 1, revisions = [], ...recipe }) => ({
   ...recipe,
-  versions: [{ entry, publishedOn }, ...revisions].map((revision, index) => ({ number: index + 1, ...revision })),
+  versions: [{ entry, publishedOn }, ...revisions].map((revision, index) => ({ number: initialVersion + index, ...revision })),
 }));
 
 export function withPersonalVersions(starter: Recipe, versions: Version[]): Recipe {
@@ -323,7 +394,7 @@ export function withPersonalVersions(starter: Recipe, versions: Version[]): Reci
     ...starter,
     versions: [
       ...starter.versions,
-      ...personal.map((version, index) => ({ ...version, number: starter.versions.length + index + 1 })),
+      ...personal.map((version, index) => ({ ...version, number: latest(starter).number + index + 1 })),
     ],
   };
 }
