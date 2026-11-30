@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
@@ -212,6 +213,41 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: balancedPotRoast, publishedOn: "2026-11-29" },
       { entry: timedReleasePotRoast, publishedOn: "2026-11-29" },
     ],
+  },
+  {
+    id: "plain-boiled-chicken",
+    publishedOn: "2026-11-29",
+    illustration: "pot",
+    entry: {
+      title: "Plain boiled chicken",
+      category: "Main dish",
+      description: "Unseasoned chicken breasts for weekly meal prep, with a 45-minute check-in from pressing Start. Plan on about 40–50 minutes.",
+      yield: "1 batch (4 lb raw chicken)",
+      program: "Pressure Cook",
+      mode: "Custom",
+      pressure: "High",
+      minutes: 10,
+      release: "20 min natural, then vent if needed and suitable",
+      keepWarm: "Off",
+      finish: "Check for 165°F (74°C), then portion",
+      equipment: "6-quart Instant Pot Pro and food thermometer",
+      ingredients: [
+        "1,814 g (4 lb) boneless, skinless chicken breasts, thawed",
+        "475 g (about 2 US cups) cold water",
+      ],
+      steps: [
+        "Pour 475 g (about 2 US cups) cold water into the inner pot. Add the thawed breasts directly to the water. Leave space between pieces. Use water only and skip the trivet.",
+        "Lock the lid and set the steam-release switch to Seal. Choose Pressure Cook, Custom, High, and 10 minutes. Set Keep Warm and Vent Reminder to Off. Press Start and set a 45-minute phone timer as a check-in.",
+        "When the pressure-cook cycle ends, leave the switch on Seal and start a separate 20-minute timer. If the float valve drops sooner, you can open the lid then.",
+        "After the 20-minute wait, vent any remaining pressure if the cooker allows it and the broth is thin. If the vent sputters or spits liquid, switch back to Seal and let pressure drop naturally. Open only once the float valve is down.",
+        "Check the thickest part of the largest breasts with a food thermometer. Continue cooking any pieces below 165°F (74°C), then check again.",
+        "Lift out the chicken and reserve the cooking liquid if you plan to use it for blending. Divide into shallow portions and refrigerate or freeze within 2 hours.",
+      ],
+      notes: "Estimated from Start: 10–20 min to pressurize, 10 min at High pressure, and 20 min for the timed release, for about 40–50 min total. A full natural release is estimated at 20–30 min after cooking and can take longer. The 45-minute phone timer is a check-in. Use the cooker’s cycle end to start the 20-minute release timer and the float valve to decide when to open.\n\nFor up to 2,268 g (5 lb), keep the same water amount if the thawed breasts fit loosely below the pressure-cooking MAX line. Expect a potentially longer warm-up and pressure release, and verify the internal temperature.",
+      change: "",
+      source: "",
+      draft: plainChickenDraft,
+    },
   },
 ];
 
