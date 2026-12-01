@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Egg, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Timer, UsersRound, Wind, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
 import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, type Version } from "../lib/recipes";
-import { readBrowserRecipes } from "../lib/browser-recipes";
+import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
+import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
+import { downloadFile } from "../lib/download-file";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
+import { RecipePrint } from "./recipe-print";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 function versionDateLabel({ publishedOn, savedAt }: Version) {
@@ -35,7 +38,10 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   const [guide, setGuide] = useState(false);
   const [editor, setEditor] = useState<EditorState>();
   const [notice, setNotice] = useState("");
+  const [backupStatus, setBackupStatus] = useState("");
+  const [backupBusy, setBackupBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const backupInput = useRef<HTMLInputElement>(null);
 
   async function refresh(signal?: AbortSignal) {
     try {
@@ -86,6 +92,74 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     scrollToCard();
   }
 
+  async function exportDiary() {
+    setBackupBusy(true);
+    setBackupStatus("Preparing backup…");
+    try {
+      let saved: Recipe[];
+      if (browserStorage) {
+        saved = readBrowserRecipes();
+      } else {
+        const response = await fetch("/api/recipes", { cache: "no-store" });
+        if (!response.ok || response.redirected) throw new Error("The diary could not be read.");
+        ({ recipes: saved } = await response.json() as { recipes: Recipe[] });
+      }
+      const backup = makeDiaryBackup(saved);
+      const date = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Chicago" });
+      downloadFile(new File([JSON.stringify(backup, null, 2)], `pot-notes-backup-${date}.json`, { type: "application/json" }));
+      setBackupStatus(backup.recipes.length
+        ? "Backup ready. Keep the JSON file to restore your recipes and version history."
+        : "Backup ready. Your diary has no personal recipes or versions yet.");
+    } catch {
+      setBackupStatus("The diary could not be exported. Please try again.");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function importDiary(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setBackupBusy(true);
+    setBackupStatus("Reading backup…");
+    try {
+      let body: unknown;
+      try { body = JSON.parse(await file.text()); }
+      catch { throw new Error("Choose a valid Pot Notes JSON backup file."); }
+      const parsed = diaryBackupSchema.safeParse(body);
+      if (!parsed.success) throw new Error("Choose a valid Pot Notes JSON backup file.");
+
+      let restored: RestoreResult;
+      if (browserStorage) {
+        try { restored = await restoreBrowserRecipes(parsed.data); }
+        catch { throw new Error("The backup could not be saved in this browser. Check available storage and try again."); }
+      } else {
+        const response = await fetch("/api/recipes", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed.data),
+        });
+        if (response.redirected) throw new Error("Sign in to import a backup.");
+        if (!response.ok) {
+          const result = await response.json() as { error?: string };
+          throw new Error(result.error || "The backup could not be imported. Please try again.");
+        }
+        restored = await response.json() as RestoreResult;
+      }
+      setRecipes(restored.recipes);
+      const count = restored.added;
+      setBackupStatus(count
+        ? `Restored ${count} recipe ${count === 1 ? "version" : "versions"}.`
+        : "This backup has no new recipe versions to restore.");
+    } catch (error) {
+      setBackupStatus(error instanceof Error && error.name !== "SyntaxError" && error.message
+        ? error.message : "The backup could not be imported. Please try again.");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
   return <>
     <a className="skip-link" href="#recipes">Skip to recipes</a>
     <header className="site-header">
@@ -95,7 +169,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
           <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
           <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
         </nav>
-        <button type="button" className="button primary new-button" aria-label="New recipe" onClick={openNew} disabled={!canSave}><Plus size={19} /><span>New<span className="new-button-word"> recipe</span></span></button>
+        <button type="button" className="button primary new-button" aria-label="New recipe" onClick={openNew} disabled={!canSave || backupBusy}><Plus size={19} /><span>New<span className="new-button-word"> recipe</span></span></button>
       </div>
     </header>
 
@@ -130,7 +204,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
             })}
           </aside>
           {selected && version
-            ? <RecipeCard recipe={selected} version={version} canSave={canSave}
+            ? <RecipeCard recipe={selected} version={version} canSave={canSave && !backupBusy}
                 onVersion={(number) => setSelection({ id: selected.id, number })}
                 onEdit={() => setEditor({ id: selected.id, expectedVersion: latest(selected).number, entry: version.entry })} />
             : <div className="empty"><Search size={25} /><h3>No recipes found</h3><p>Try a different recipe name or ingredient.</p><button type="button" className="button secondary" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button></div>}
@@ -138,7 +212,16 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
       </section>
     </main>
 
-    <footer className="shell site-footer"><span>Pot Notes</span><button type="button" onClick={() => setGuide(true)}><CircleHelp size={16} /> Diary guide</button></footer>
+    <footer className="shell site-footer">
+      <span>Pot Notes</span>
+      <div className="footer-actions">
+        <button type="button" onClick={() => void exportDiary()} disabled={!canSave || backupBusy}><Download size={16} /> Export</button>
+        <button type="button" onClick={() => backupInput.current?.click()} disabled={!canSave || backupBusy}><Upload size={16} /> Import</button>
+        <button type="button" onClick={() => setGuide(true)}><CircleHelp size={16} /> Diary guide</button>
+      </div>
+      <input ref={backupInput} type="file" accept=".json,application/json" onChange={(event) => void importDiary(event)} hidden />
+      <p className="backup-status" role="status">{backupStatus}</p>
+    </footer>
     <div className="sr-only" role="status">{notice}</div>
     {editor && <RecipeEditor editor={editor} browserStorage={browserStorage} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
@@ -156,6 +239,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
 function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
+  const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
   const { entry } = version;
   const versionDate = version.publishedOn ?? version.savedAt;
   const settings = [
@@ -164,6 +248,15 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     { Icon: Wind, label: "Pressure release", value: entry.release },
     { Icon: Flame, label: "Keep Warm", value: entry.keepWarm, detail: entry.finish },
   ];
+
+  function openPrint() {
+    const standalone = matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone;
+    setPrintOptions({
+      settings: settings.map(({ label, value, detail }) => [label, value, detail].filter(Boolean).join("  ·  ")),
+      offerNativePrint: !standalone && window.top === window,
+    });
+  }
 
   return <article className="recipe-card" id="recipe-card" aria-labelledby="recipe-title">
     <div className="card-toolbar">
@@ -178,7 +271,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       <div className="card-actions">
-        <button type="button" className="icon-button print-button" onClick={() => window.print()} aria-label="Print recipe card" title="Print recipe card"><Printer size={19} /></button>
+        <button type="button" className="icon-button print-button" onClick={openPrint} aria-label="Print recipe card" aria-haspopup="dialog" title="Print recipe card"><Printer size={19} /></button>
         <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
       </div>
     </div>
@@ -224,5 +317,6 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
       {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
     </div>
+    {printOptions && <RecipePrint version={version} date={versionDateLabel(version)} {...printOptions} onClose={() => setPrintOptions(undefined)} />}
   </article>;
 }

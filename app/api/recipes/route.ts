@@ -4,11 +4,12 @@ import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { recipeVersions } from "../../../db/schema";
 import { entrySchema, latest, starterRecipes, withPersonalVersions, type Recipe } from "../../../lib/recipes";
+import { diaryBackupSchema, missingVersions, recipeIdSchema } from "../../../lib/diary-backup";
 
 export const dynamic = "force-dynamic";
 
 const saveSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,100}$/),
+  id: recipeIdSchema,
   expectedVersion: z.number().int().min(0),
   entry: entrySchema,
 });
@@ -84,4 +85,49 @@ export async function POST(request: Request) {
   const recipe = existing ?? { id, illustration: "pot", versions: [] };
   recipe.versions.push({ number: version, entry, savedAt: created.savedAt });
   return reply({ recipe, version }, 201);
+}
+
+export async function PUT(request: Request) {
+  const user = await getChatGPTUser();
+  if (!user) return reply({ error: "Sign in to import a backup." }, 401);
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return reply({ error: "Open Pot Notes directly to import a backup." }, 403);
+  }
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return reply({ error: "Choose a Pot Notes JSON backup file." }, 415);
+  }
+
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return reply({ error: "This backup file could not be read." }, 400); }
+  const parsed = diaryBackupSchema.safeParse(body);
+  if (!parsed.success) return reply({ error: "Choose a valid Pot Notes backup file." }, 400);
+
+  const db = getDb();
+  const rows = await db.select().from(recipeVersions)
+    .where(eq(recipeVersions.ownerId, user.userId)).orderBy(asc(recipeVersions.version));
+  const existing = new Map(buildRecipes(rows).map((recipe) => [recipe.id, recipe]));
+  const storedNumbers = new Map(rows.map((row) => [row.recipeId, row.version]));
+  const added = parsed.data.recipes.flatMap(({ id, versions }) => {
+    const recipe = existing.get(id);
+    let number = Math.max(recipe ? latest(recipe).number : 0, storedNumbers.get(id) ?? 0);
+    return missingVersions(recipe?.versions ?? [], versions).map(({ entry, savedAt }) => ({
+      ownerId: user.userId, recipeId: id, version: ++number, entry, savedAt,
+    }));
+  });
+
+  // Each row uses five bindings. D1 allows up to 100 per statement.
+  const statements = [];
+  for (let start = 0; start < added.length; start += 20) {
+    statements.push(db.insert(recipeVersions).values(added.slice(start, start + 20)));
+  }
+  const [first, ...rest] = statements;
+  try {
+    if (first) await db.batch([first, ...rest]);
+  } catch {
+    return reply({ error: "The backup could not be imported. Please try again." }, 409);
+  }
+
+  const updated = [...rows, ...added].sort((a, b) => a.version - b.version);
+  return reply({ added: added.length, recipes: buildRecipes(updated) });
 }
