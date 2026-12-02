@@ -11,7 +11,7 @@ export const greensOptions = {
 } as const;
 
 export type Greens = keyof typeof greensOptions;
-export type GreensRecipeVersion = 1 | 2 | 3;
+export type GreensRecipeVersion = 1 | 2 | 3 | 4;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -34,6 +34,8 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: 
   const { oil, garlic, salt } = greensOptions[greens];
   const factor = rawGrams / referenceWeight;
   const withFishSauce = version >= 2;
+  const standard = version === 4;
+  const saltWeight = standard ? 1 : withFishSauce ? 0.5 : salt;
   // Approximate ingredient-specific weights for one US teaspoon or garlic clove.
   const seasonings = [
     { name: "Toasted sesame oil", baseGrams: oil, gramsPerUnit: 4.6, unit: "tsp" },
@@ -43,13 +45,13 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: 
     { name: "Chopped scallions", baseGrams: 10, gramsPerUnit: 2, unit: "tsp" },
     { name: "Toasted sesame seeds", baseGrams: 5, gramsPerUnit: 3, unit: "tsp" },
     ...(withFishSauce ? [{ name: "Gochugaru", baseGrams: 1, gramsPerUnit: 2, unit: "tsp" } as const] : []),
-    ...(version === 3 ? [
-      { name: "Sugar (optional)", baseGrams: 0.8, gramsPerUnit: 4, unit: "tsp" },
+    ...(version >= 3 ? [
+      { name: standard && greens === "microgreens" ? "Sugar" : "Sugar (optional)", baseGrams: 0.8, gramsPerUnit: 4, unit: "tsp" },
       // The source uses 2.1 mL. Approximate unseasoned rice vinegar as 1 g/mL.
       { name: "Unseasoned rice vinegar (optional)", baseGrams: 2.1, gramsPerUnit: 5, unit: "tsp" },
     ] as const : []),
-    { name: "Fine salt", baseGrams: withFishSauce ? 0.5 : salt, gramsPerUnit: 6, unit: "tsp" },
-    { name: "MSG", baseGrams: 0.4, gramsPerUnit: 4, unit: "tsp" },
+    { name: "Fine salt", baseGrams: saltWeight, gramsPerUnit: 6, unit: "tsp" },
+    { name: "MSG", baseGrams: standard ? 0.9 : 0.4, gramsPerUnit: 4, unit: "tsp" },
   ] as const;
 
   return seasonings.map(({ name, baseGrams, gramsPerUnit, unit }) => {
@@ -69,6 +71,13 @@ const water = "1,420 g (about 6 US cups) water to start, or enough to cover the 
 
 export function greensDirections(greens: Greens, version: GreensRecipeVersion = 1) {
   const { name, boil } = greensOptions[greens];
+  const dressing = ["Mix the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG."];
+  if (version === 3) dressing.push("Stir in the sugar and unseasoned rice vinegar if using.");
+  if (version === 4) {
+    dressing.push(greens === "microgreens" ? "Stir in the sugar." : "Stir in the sugar if using.");
+  }
+  dressing.push("Toss with the drained greens and finish with toasted sesame seeds. Taste and adjust the salt and MSG.");
+  if (version === 4) dressing.push("If you want a little tang after tasting, toss again with the unseasoned rice vinegar.");
   return [
     `Trim, rinse, and weigh the ${name.toLowerCase()} raw. Set a colander in the sink.`,
     "Pour the water into the inner pot. With the lid off, select Sauté on High and bring the water to a rolling boil.",
@@ -76,9 +85,7 @@ export function greensDirections(greens: Greens, version: GreensRecipeVersion = 
     ...(version >= 2 ? [
       "Press Cancel when done. Transfer the greens to the colander and rinse under cool running water for 15–30 seconds to stop the cooking.",
       "Drain for 2–3 minutes and shake the colander gently. For leafy microgreens, lightly press out any remaining water. For traditional sprouts, a gentle shake is enough.",
-      version === 3
-        ? "Mix the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG. Stir in the sugar and unseasoned rice vinegar if using. Toss with the drained greens and finish with toasted sesame seeds. Taste and adjust the salt and MSG."
-        : "Mix the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG. Toss with the drained greens and finish with toasted sesame seeds. Taste and adjust the salt and MSG.",
+      dressing.join(" "),
       "Serve immediately or refrigerate for 30 minutes to let the flavors develop.",
     ] : [
       "Press Cancel when done. Lift the greens into the colander and drain for 2–3 minutes. Shake off excess water gently.",
@@ -96,9 +103,10 @@ function cardIngredients(version: GreensRecipeVersion) {
     `${referenceWeight} g raw mung bean microgreens`,
     water,
     ...scaleGreensSeasoning(defaultGreens, referenceWeight, version).map(({ name, grams, measure }) => {
+      if (version === 4 && (name === "Fine salt" || name === "MSG")) return `${formatGrams(grams)} (about ${measure}) ${ingredientLabel(name)}`;
       if (name === "Fine salt" && version >= 2) return "Scant ⅛ tsp fine salt, then adjust to taste";
       if (["Fine salt", "MSG", "Gochugaru"].includes(name)) return `${measure} ${ingredientLabel(name)}`;
-      if (name === "Sugar (optional)") return `About ${measure} ${ingredientLabel(name)}`;
+      if (name === "Sugar (optional)" || name === "Sugar") return `About ${measure} ${ingredientLabel(name)}`;
       if (name === "Viet Huong fish sauce" || name === "Unseasoned rice vinegar (optional)") return `About ${formatGrams(grams)} (${measure}) ${ingredientLabel(name)}`;
       return `${formatGrams(grams)} (about ${measure}) ${ingredientLabel(name)}`;
     }),
@@ -243,6 +251,15 @@ export const sesameGarlicGreensWithSugarAndVinegar: Entry = {
   notes: `${sesameGarlicGreensWithGochugaru.notes}\n\nSugar softens bitterness, and unseasoned rice vinegar adds a light tang. Use either or both to taste.`,
   change: "Restored the optional sugar and rice vinegar from the original 250 g mung bean sprout recipe.",
   draft: `${sesameGarlicGreensWithGochugaru.draft}\n\nOriginal 250 g mung bean sprout recipe, from the photo\nSugar (optional, reduces perceived bitterness) | 0.8 g (about ¼ tsp)\nRice vinegar (optional) | 2.1 mL (just under ½ tsp)`,
+};
+
+export const sesameGarlicGreensStandard: Entry = {
+  ...sesameGarlicGreensWithSugarAndVinegar,
+  ingredients: cardIngredients(4),
+  steps: greensDirections(defaultGreens, 4),
+  notes: `${sesameGarlicGreensWithGochugaru.notes}\n\nThe standard 250 g batch uses 1 g fine salt and 0.9 g MSG. Use 0.8 g sugar for leafy mung bean microgreens. For other greens, add the sugar if you like. Taste the dressed greens before adding the optional rice vinegar.`,
+  change: "Made the preferred savory batch the standard with 1 g fine salt and 0.9 g MSG per 250 g. Included sugar for leafy mung bean shoots and kept rice vinegar as an optional finish after tasting.",
+  draft: `${sesameGarlicGreensWithSugarAndVinegar.draft}\n\nTasting notes for the 250 g batch\nAn extra 0.5 g each of fine salt and MSG brought the totals to 1 g fine salt and 0.9 g MSG. For mung bean shoots with true leaves, include 0.8 g sugar. Taste before adding rice vinegar.`,
 };
 
 export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {

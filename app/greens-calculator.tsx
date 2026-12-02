@@ -70,7 +70,9 @@ export function GreensCalculator({ version }: { version: GreensRecipeVersion }) 
       </table>
       <p className="greens-help">{version >= 2
         ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."
-        : "Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG."}</p>
+        : "Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG."}
+        {version === 4 && " Taste the dressed greens before adding the optional rice vinegar."}
+      </p>
       <div className="greens-actions">
         <button type="button" className="button secondary" onClick={() => void copyRecipe()}><Copy size={17} aria-hidden="true" /> Copy scaled recipe</button>
         <span role="status">{copyStatus === "copied" ? "Copied to clipboard." : copyStatus === "manual" ? "Select and copy the recipe below." : ""}</span>

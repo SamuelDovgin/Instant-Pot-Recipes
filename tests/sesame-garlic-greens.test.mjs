@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatGrams, formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensWithGochugaru } from "../lib/sesame-garlic-greens.ts";
+import { formatGrams, formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru } from "../lib/sesame-garlic-greens.ts";
 
 test("250 g matches the supplied seasoning weights and rounded measures", () => {
   const sharedMeasures = ["1¼ tsp", "1 clove", "1¾ tbsp", "1¾ tsp", "⅛ tsp", "⅛ tsp"];
@@ -82,4 +82,23 @@ test("Version 3 restores optional sugar and rice vinegar while preserving Versio
   assert.match(copied, /4\.2 g \(⅞ tsp\) unseasoned rice vinegar \(optional\)/);
   assert.match(copied, /Stir in the sugar and unseasoned rice vinegar if using/);
   assert.match(copied, /cool running water for 15–30 seconds/);
+});
+
+test("Version 4 scales the preferred salt and MSG totals and reserves vinegar for after tasting", () => {
+  for (const greens of Object.keys(greensOptions)) {
+    const amounts = Object.fromEntries(scaleGreensSeasoning(greens, 250, 4).map(({ name, grams }) => [name, grams]));
+    assert.equal(amounts["Fine salt"], 1);
+    assert.equal(amounts.MSG, 0.9);
+    assert.equal(amounts[greens === "microgreens" ? "Sugar" : "Sugar (optional)"], 0.8);
+    assert.equal(amounts["Unseasoned rice vinegar (optional)"], 2.1);
+    assert.equal(amounts["Viet Huong fish sauce"], 1.5);
+    assert.equal(amounts.Gochugaru, 1);
+  }
+  const copied = formatScaledGreensRecipe("microgreens", 500, 4);
+  assert.match(copied, /2 g \(⅜ tsp\) fine salt/);
+  assert.match(copied, /1\.8 g \(½ tsp\) MSG/);
+  assert.match(copied, /Stir in the sugar\. Toss .*Taste .*after tasting, toss again with the unseasoned rice vinegar/);
+  assert.match(formatScaledGreensRecipe("sprouts", 250, 4), /Stir in the sugar if using/);
+  assert.ok(sesameGarlicGreensStandard.ingredients.includes("1 g (about ⅛ tsp) fine salt"));
+  assert.ok(sesameGarlicGreensStandard.ingredients.includes("0.9 g (about ¼ tsp) MSG"));
 });

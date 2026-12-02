@@ -309,7 +309,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </dl>
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
       </section>
-      {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3)
+      {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4)
         && <GreensCalculator key={version.number} version={version.number} />}
       <div className="recipe-instructions">
         <section>
