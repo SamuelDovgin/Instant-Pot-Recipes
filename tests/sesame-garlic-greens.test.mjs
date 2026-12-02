@@ -63,3 +63,23 @@ test("Version 2 card and copy use the same cool rinse and draining directions", 
   assert.match(copied, /finish with toasted sesame seeds/);
   assert.doesNotMatch(formatScaledGreensRecipe("microgreens", 250, 1), /gochugaru|fish sauce|cool running water/);
 });
+
+test("Version 3 restores optional sugar and rice vinegar while preserving Version 2's seasoning", () => {
+  for (const greens of Object.keys(greensOptions)) {
+    const seasoning = scaleGreensSeasoning(greens, 250, 3);
+    const [optional, base] = [
+      seasoning.filter(({ name }) => name.endsWith("(optional)")),
+      seasoning.filter(({ name }) => !name.endsWith("(optional)")),
+    ];
+    assert.deepEqual(base, scaleGreensSeasoning(greens, 250, 2));
+    assert.deepEqual(optional, [
+      { name: "Sugar (optional)", grams: 0.8, measure: "¼ tsp" },
+      { name: "Unseasoned rice vinegar (optional)", grams: 2.1, measure: "⅜ tsp" },
+    ]);
+  }
+  const copied = formatScaledGreensRecipe("sprouts", 500, 3);
+  assert.match(copied, /1\.6 g \(⅜ tsp\) sugar \(optional\)/);
+  assert.match(copied, /4\.2 g \(⅞ tsp\) unseasoned rice vinegar \(optional\)/);
+  assert.match(copied, /Stir in the sugar and unseasoned rice vinegar if using/);
+  assert.match(copied, /cool running water for 15–30 seconds/);
+});

@@ -68,7 +68,7 @@ export function GreensCalculator({ version }: { version: GreensRecipeVersion }) 
           <th scope="row">{name}</th><td>{formatGrams(amount)}</td><td>{measure}</td>
         </tr>)}</tbody>
       </table>
-      <p className="greens-help">{version === 2
+      <p className="greens-help">{version >= 2
         ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."
         : "Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG."}</p>
       <div className="greens-actions">

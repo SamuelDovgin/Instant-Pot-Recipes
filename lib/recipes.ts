@@ -2,7 +2,7 @@ import { z } from "zod";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
-import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensWithGochugaru } from "./sesame-garlic-greens";
+import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
@@ -432,7 +432,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-01",
     illustration: "pot",
     entry: sesameGarlicGreensRecipe,
-    revisions: [{ entry: sesameGarlicGreensWithGochugaru, publishedOn: "2026-12-01" }],
+    revisions: [
+      { entry: sesameGarlicGreensWithGochugaru, publishedOn: "2026-12-01" },
+      { entry: sesameGarlicGreensWithSugarAndVinegar, publishedOn: "2026-12-01" },
+    ],
   },
 ];
 
