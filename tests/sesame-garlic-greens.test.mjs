@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatGrams, formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning } from "../lib/sesame-garlic-greens.ts";
+import { formatGrams, formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensWithGochugaru } from "../lib/sesame-garlic-greens.ts";
 
 test("250 g matches the supplied seasoning weights and rounded measures", () => {
   const sharedMeasures = ["1¼ tsp", "1 clove", "1¾ tbsp", "1¾ tsp", "⅛ tsp", "⅛ tsp"];
@@ -39,4 +39,27 @@ test("copy includes the selected greens, scaled seasonings and open-pot directio
   assert.match(copied, /lid off, select Sauté on High/);
   assert.match(copied, /return to a rolling boil\. Start a separate 3-minute timer/);
   assert.match(copied, /thoroughly cooked and tender/);
+});
+
+test("Version 2 scales the new seasonings and lighter salt for each type of greens", () => {
+  for (const greens of Object.keys(greensOptions)) {
+    const reference = scaleGreensSeasoning(greens, 250, 2);
+    assert.deepEqual(reference.filter(({ name }) => ["Viet Huong fish sauce", "Gochugaru", "Fine salt"].includes(name)), [
+      { name: "Viet Huong fish sauce", grams: 1.5, measure: "¼ tsp" },
+      { name: "Gochugaru", grams: 1, measure: "½ tsp" },
+      { name: "Fine salt", grams: 0.5, measure: "⅛ tsp" },
+    ]);
+  }
+  const copied = formatScaledGreensRecipe("sprouts", 500, 2);
+  assert.match(copied, /3 g \(½ tsp\) Viet Huong fish sauce/);
+  assert.match(copied, /2 g \(1 tsp\) gochugaru/);
+  assert.match(copied, /1 g \(⅛ tsp\) fine salt/);
+});
+
+test("Version 2 card and copy use the same cool rinse and draining directions", () => {
+  const copied = formatScaledGreensRecipe("microgreens", 250, 2);
+  for (const step of sesameGarlicGreensWithGochugaru.steps) assert.ok(copied.includes(step));
+  assert.match(copied, /cool running water for 15–30 seconds.*\n.*Drain for 2–3 minutes.*lightly press out any remaining water/);
+  assert.match(copied, /finish with toasted sesame seeds/);
+  assert.doesNotMatch(formatScaledGreensRecipe("microgreens", 250, 1), /gochugaru|fish sauce|cool running water/);
 });

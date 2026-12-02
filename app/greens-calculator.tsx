@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { Copy } from "lucide-react";
-import { defaultGreens, formatGrams, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens } from "../lib/sesame-garlic-greens";
+import { defaultGreens, formatGrams, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];
 
-export function GreensCalculator() {
+export function GreensCalculator({ version }: { version: GreensRecipeVersion }) {
   const [greens, setGreens] = useState<Greens>(defaultGreens);
   const [weight, setWeight] = useState(String(referenceWeight));
   const [copyStatus, setCopyStatus] = useState<"copied" | "manual">();
   const grams = Number(weight);
   const valid = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
-  const seasoning = valid ? scaleGreensSeasoning(greens, grams) : [];
+  const seasoning = valid ? scaleGreensSeasoning(greens, grams, version) : [];
 
   function changeWeight(value: string) {
     setWeight(value);
@@ -22,7 +22,7 @@ export function GreensCalculator() {
 
   async function copyRecipe() {
     try {
-      await navigator.clipboard.writeText(formatScaledGreensRecipe(greens, grams));
+      await navigator.clipboard.writeText(formatScaledGreensRecipe(greens, grams, version));
       setCopyStatus("copied");
     } catch {
       setCopyStatus("manual");
@@ -68,13 +68,15 @@ export function GreensCalculator() {
           <th scope="row">{name}</th><td>{formatGrams(amount)}</td><td>{measure}</td>
         </tr>)}</tbody>
       </table>
-      <p className="greens-help">Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG.</p>
+      <p className="greens-help">{version === 2
+        ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."
+        : "Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG."}</p>
       <div className="greens-actions">
         <button type="button" className="button secondary" onClick={() => void copyRecipe()}><Copy size={17} aria-hidden="true" /> Copy scaled recipe</button>
         <span role="status">{copyStatus === "copied" ? "Copied to clipboard." : copyStatus === "manual" ? "Select and copy the recipe below." : ""}</span>
       </div>
       {copyStatus === "manual" && <textarea aria-label="Scaled recipe to copy" readOnly rows={8}
-        value={formatScaledGreensRecipe(greens, grams)} onFocus={(event) => event.currentTarget.select()} />}
+        value={formatScaledGreensRecipe(greens, grams, version)} onFocus={(event) => event.currentTarget.select()} />}
       <details className="greens-rounding">
         <summary>Automatic rounding rules</summary>
         <dl>

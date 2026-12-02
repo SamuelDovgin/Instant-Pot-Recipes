@@ -11,6 +11,7 @@ export const greensOptions = {
 } as const;
 
 export type Greens = keyof typeof greensOptions;
+export type GreensRecipeVersion = 1 | 2;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -29,17 +30,20 @@ function roundedMeasure(amount: number, unit: "tsp" | "tbsp" | "clove", denomina
   return `${whole || ""}${fraction} ${label}`;
 }
 
-export function scaleGreensSeasoning(greens: Greens, rawGrams: number) {
+export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
   const { oil, garlic, salt } = greensOptions[greens];
   const factor = rawGrams / referenceWeight;
+  const updated = version === 2;
   // Approximate ingredient-specific weights for one US teaspoon or garlic clove.
   const seasonings = [
     { name: "Toasted sesame oil", baseGrams: oil, gramsPerUnit: 4.6, unit: "tsp" },
     { name: "Soy sauce", baseGrams: 7.19, gramsPerUnit: 6, unit: "tsp" },
+    ...(updated ? [{ name: "Viet Huong fish sauce", baseGrams: 1.5, gramsPerUnit: 6, unit: "tsp" } as const] : []),
     { name: "Minced garlic", baseGrams: garlic, gramsPerUnit: garlic, unit: "clove" },
     { name: "Chopped scallions", baseGrams: 10, gramsPerUnit: 2, unit: "tsp" },
     { name: "Toasted sesame seeds", baseGrams: 5, gramsPerUnit: 3, unit: "tsp" },
-    { name: "Fine salt", baseGrams: salt, gramsPerUnit: 6, unit: "tsp" },
+    ...(updated ? [{ name: "Gochugaru", baseGrams: 1, gramsPerUnit: 2, unit: "tsp" } as const] : []),
+    { name: "Fine salt", baseGrams: updated ? 0.5 : salt, gramsPerUnit: 6, unit: "tsp" },
     { name: "MSG", baseGrams: 0.4, gramsPerUnit: 4, unit: "tsp" },
   ] as const;
 
@@ -58,14 +62,38 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number) {
 
 const water = "1,420 g (about 6 US cups) water to start, or enough to cover the greens comfortably";
 
-export function greensDirections(greens: Greens) {
+export function greensDirections(greens: Greens, version: GreensRecipeVersion = 1) {
   const { name, boil } = greensOptions[greens];
   return [
     `Trim, rinse, and weigh the ${name.toLowerCase()} raw. Set a colander in the sink.`,
     "Pour the water into the inner pot. With the lid off, select Sauté on High and bring the water to a rolling boil.",
     `Add the greens and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. If the pot is crowded, blanch in batches and restart the timer after the water returns to a rolling boil for each batch.`,
-    "Press Cancel when done. Lift the greens into the colander and drain for 2–3 minutes. Shake off excess water gently.",
-    "Mix the seasonings and toss with the drained greens. Taste and adjust the salt and MSG.",
+    ...(version === 2 ? [
+      "Press Cancel when done. Transfer the greens to the colander and rinse under cool running water for 15–30 seconds to stop the cooking.",
+      "Drain for 2–3 minutes and shake the colander gently. For leafy microgreens, lightly press out any remaining water. For traditional sprouts, a gentle shake is enough.",
+      "Mix the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG. Toss with the drained greens and finish with toasted sesame seeds. Taste and adjust the salt and MSG.",
+      "Serve immediately or refrigerate for 30 minutes to let the flavors develop.",
+    ] : [
+      "Press Cancel when done. Lift the greens into the colander and drain for 2–3 minutes. Shake off excess water gently.",
+      "Mix the seasonings and toss with the drained greens. Taste and adjust the salt and MSG.",
+    ]),
+  ];
+}
+
+function ingredientLabel(name: string) {
+  return name === "MSG" || name.startsWith("Viet Huong") ? name : name.toLowerCase();
+}
+
+function cardIngredients(version: GreensRecipeVersion) {
+  return [
+    `${referenceWeight} g raw mung bean microgreens`,
+    water,
+    ...scaleGreensSeasoning(defaultGreens, referenceWeight, version).map(({ name, grams, measure }) => {
+      if (name === "Fine salt" && version === 2) return "Scant ⅛ tsp fine salt, then adjust to taste";
+      if (["Fine salt", "MSG", "Gochugaru"].includes(name)) return `${measure} ${ingredientLabel(name)}`;
+      if (name === "Viet Huong fish sauce") return `About ${formatGrams(grams)} (${measure}) ${name}`;
+      return `${formatGrams(grams)} (about ${measure}) ${ingredientLabel(name)}`;
+    }),
   ];
 }
 
@@ -82,16 +110,7 @@ export const sesameGarlicGreensRecipe: Entry = {
   keepWarm: "Not applicable",
   finish: "",
   equipment: "6-quart Instant Pot Pro, colander, and slotted spoon or tongs",
-  ingredients: [
-    `${referenceWeight} g raw mung bean microgreens`,
-    water,
-    ...scaleGreensSeasoning(defaultGreens, referenceWeight).map(({ name, grams, measure }) => {
-      const ingredient = name === "MSG" ? name : name.toLowerCase();
-      return ["Fine salt", "MSG"].includes(name)
-        ? `${measure} ${ingredient}`
-        : `${formatGrams(grams)} (about ${measure}) ${ingredient}`;
-    }),
-  ],
+  ingredients: cardIngredients(1),
   steps: greensDirections(defaultGreens),
   notes: "The card uses the 250 g mung bean microgreens batch. Use the calculator for other greens or batch weights. Use the same blanching method on the stovetop if you prefer.",
   change: "Added the open-pot Sauté High method, a 3-minute blanch, and a calculator for three greens.",
@@ -148,16 +167,79 @@ Grams | Nearest 0.01 g
 This keeps the recipe proportional while making it much easier to prepare without weighing every individual seasoning. The extra salt and MSG remain incorporated into your preferred recipe.`,
 };
 
-export function formatScaledGreensRecipe(greens: Greens, rawGrams: number) {
+const heatNotes = "Gochugaru per 250 g of raw greens: ¼ tsp for very mild, ½ tsp for mild, 1 tsp for medium, or 2 tsp for spicy.";
+
+export const sesameGarlicGreensWithGochugaru: Entry = {
+  ...sesameGarlicGreensRecipe,
+  description: "Blanch the greens with the lid off on Sauté High, then cool, drain, and toss with sesame oil, garlic, gochugaru, and a little Viet Huong fish sauce.",
+  ingredients: cardIngredients(2),
+  steps: greensDirections(defaultGreens, 2),
+  notes: `${sesameGarlicGreensRecipe.notes}\n\n${heatNotes} Start with ¼ tsp Viet Huong fish sauce per 250 g and taste before adding more salt.`,
+  change: "Added Viet Huong fish sauce and gochugaru, reduced the fine salt, and added a cool rinse and draining step after blanching.",
+  draft: `Korean Sesame-Garlic Greens — Updated Recipe
+
+Mung bean microgreens
+Traditional mung bean sprouts
+Pea microgreens
+
+Raw weight of greens
+Washed and trimmed, before blanching
+g
+100 g150 g200 g250 g300 g500 g1000 g
+
+Raw greens
+250 g
+
+Boiling time
+2–3 min
+
+Ingredient | Grams | Rounded measure
+Toasted sesame oil | 7.7 g | 1¾ tsp
+Soy sauce | 7.2 g | 1¼ tsp
+Viet Huong fish sauce | 1.5 g | ¼ tsp
+Minced garlic | 2.5 g | 1 cloves
+Chopped scallions | 10 g | 1¾ tbsp
+Toasted sesame seeds | 5 g | 1¾ tsp
+Gochugaru | 1 g | ½ tsp
+Fine salt | 0.5 g | ⅛ tsp
+MSG | 0.4 g | ⅛ tsp
+
+Weights for liquid seasonings and kitchen volume equivalents are approximate. Add salt to taste after mixing. Copy scaled recipe
+
+Preparation
+
+* Wash and weigh your raw greens.
+* Boil in plenty of water for the indicated time after the water returns to a boil, until thoroughly cooked and tender.
+* Cold rinse for 15–30 seconds to stop cooking and preserve texture.
+* Drain for 2–3 minutes. Gently press out excess water if using leafy microgreens.
+* Mix the seasonings — sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt and MSG.
+* Toss with the cooked greens and finish with toasted sesame seeds.
+* Taste and adjust salt and MSG as desired.
+* Serve immediately or refrigerate for 30 minutes to let the flavors develop.
+
+Adjusting the spiciness
+
+Heat level | Gochugaru per 250 g
+Very mild | ¼ tsp
+Mild and flavorful | ½ tsp
+Medium | 1 tsp
+Spicy | 2 tsp
+
+I would keep the fish sauce at ¼ tsp per 250 g for now. Between the soy sauce, fish sauce and MSG, you should get a really satisfying savory flavor.`,
+};
+
+export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
   return [
     sesameGarlicGreensRecipe.title,
     "",
     `${formatGrams(rawGrams)} raw ${greensOptions[greens].name.toLowerCase()}`,
     water,
-    ...scaleGreensSeasoning(greens, rawGrams).map(({ name, grams, measure }) => `${formatGrams(grams)} (${measure.toLowerCase()}) ${name === "MSG" ? name : name.toLowerCase()}`),
+    ...scaleGreensSeasoning(greens, rawGrams, version).map(({ name, grams, measure }) => `${formatGrams(grams)} (${measure.toLowerCase()}) ${ingredientLabel(name)}`),
     "",
-    "Use grams for accuracy, especially for salt and MSG. Spoon and clove measures are approximate.",
+    version === 2
+      ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."
+      : "Use grams for accuracy, especially for salt and MSG. Spoon and clove measures are approximate.",
     "",
-    ...greensDirections(greens).map((step, index) => `${index + 1}. ${step}`),
+    ...greensDirections(greens, version).map((step, index) => `${index + 1}. ${step}`),
   ].join("\n");
 }
