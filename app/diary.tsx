@@ -6,6 +6,8 @@ import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, ty
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
+import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
+import { GreensCalculator } from "./greens-calculator";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 import { RecipePrint } from "./recipe-print";
 
@@ -193,14 +195,20 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
         {browserStorage && <p className="storage-note">Recipes you add here are saved in this browser. <a href="https://pot-notes-recipe-diary.s3dovgin.chatgpt.site">Open the synced diary</a></p>}
         <div className="shelf-layout">
           <aside className="recipe-list" aria-label="Recipe list">
-            {filtered.map((recipe) => {
-              const item = latest(recipe);
-              const active = selected?.id === recipe.id;
-              return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
-                <Art recipe={recipe} />
-                <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {item.entry.minutes} min cook</span></span>
-                {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
-              </button>;
+            {[{ id: "pressure-cooking", title: "Pressure cooking", pressure: true }, { id: "without-pressure", title: "Cooking without pressure", pressure: false }].map((section) => {
+              const matches = filtered.filter((recipe) => (latest(recipe).entry.pressure !== "Not applicable") === section.pressure);
+              return matches.length > 0 && <section className="recipe-group" key={section.id} aria-labelledby={section.id}>
+                <h2 id={section.id}>{section.title}</h2>
+                {matches.map((recipe) => {
+                  const item = latest(recipe);
+                  const active = selected?.id === recipe.id;
+                  return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
+                    <Art recipe={recipe} />
+                    <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {item.entry.minutes} min cook</span></span>
+                    {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
+                  </button>;
+                })}
+              </section>;
             })}
           </aside>
           {selected && version
@@ -242,11 +250,14 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
   const { entry } = version;
   const versionDate = version.publishedOn ?? version.savedAt;
+  const noPressure = entry.pressure === "Not applicable";
+  const openSaute = noPressure && /^saut[eé](?:\s|$)/i.test(entry.program);
   const settings = [
-    { Icon: Gauge, label: "Program", value: entry.program, detail: `${entry.mode} · ${entry.pressure === "Not applicable" ? "No pressure" : `${entry.pressure} pressure`}` },
-    { Icon: Timer, label: "Cook time", value: `${entry.minutes} min`, detail: "Set on the cooker" },
-    { Icon: Wind, label: "Pressure release", value: entry.release },
-    { Icon: Flame, label: "Keep Warm", value: entry.keepWarm, detail: entry.finish },
+    { Icon: Gauge, label: "Program", value: entry.program, detail: openSaute ? "Lid off" : `${entry.mode} · ${noPressure ? "No pressure" : `${entry.pressure} pressure`}` },
+    { Icon: Timer, label: "Cook time", value: `${entry.minutes} min`, detail: openSaute ? "Start a separate timer" : "Set on the cooker" },
+    ...(!noPressure || entry.release !== "Not applicable" ? [{ Icon: Wind, label: "Pressure release", value: entry.release }] : []),
+    ...(entry.keepWarm !== "Not applicable" || !noPressure ? [{ Icon: Flame, label: "Keep Warm", value: entry.keepWarm, detail: entry.finish }] :
+      entry.finish ? [{ Icon: Flame, label: "Finish", value: entry.finish }] : []),
   ];
 
   function openPrint() {
@@ -290,7 +301,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     <div className="card-body">
       <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title"><CookingPot size={20} /> Instant Pot settings</h3>
-        <dl className="settings-grid">
+        <dl className={`settings-grid${openSaute ? " settings-grid-open" : ""}`}>
           {settings.map(({ Icon, label, value, detail }) => <div key={label}>
             <dt><Icon size={17} aria-hidden="true" />{label}</dt>
             <dd>{value}{detail && <small>{detail}</small>}</dd>
@@ -298,6 +309,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </dl>
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
       </section>
+      {recipe.id === sesameGarlicGreensId && version.number === 1 && <GreensCalculator />}
       <div className="recipe-instructions">
         <section>
           <h3>Ingredients</h3>

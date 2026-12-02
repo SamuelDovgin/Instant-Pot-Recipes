@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import { Copy } from "lucide-react";
+import { defaultGreens, formatGrams, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens } from "../lib/sesame-garlic-greens";
+
+const presets = [100, 150, 200, 250, 300, 500, 1000];
+const options = Object.keys(greensOptions) as Greens[];
+
+export function GreensCalculator() {
+  const [greens, setGreens] = useState<Greens>(defaultGreens);
+  const [weight, setWeight] = useState(String(referenceWeight));
+  const [copyStatus, setCopyStatus] = useState<"copied" | "manual">();
+  const grams = Number(weight);
+  const valid = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
+  const seasoning = valid ? scaleGreensSeasoning(greens, grams) : [];
+
+  function changeWeight(value: string) {
+    setWeight(value);
+    setCopyStatus(undefined);
+  }
+
+  async function copyRecipe() {
+    try {
+      await navigator.clipboard.writeText(formatScaledGreensRecipe(greens, grams));
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  }
+
+  return <section className="greens-calculator" aria-labelledby="greens-calculator-title">
+    <h3 id="greens-calculator-title">Greens calculator</h3>
+    <fieldset className="greens-options">
+      <legend>Type of greens</legend>
+      {options.map((option) => <label key={option}>
+        <input type="radio" name="greens-type" value={option} checked={greens === option}
+          onChange={() => { setGreens(option); setCopyStatus(undefined); }} />
+        {greensOptions[option].name}
+      </label>)}
+    </fieldset>
+    <div className="greens-weight">
+      <div>
+        <label htmlFor="greens-weight">Weight of greens</label>
+        <p id="greens-weight-help">Raw, before blanching</p>
+      </div>
+      <div className="greens-weight-input">
+        <input type="number" id="greens-weight" inputMode="decimal" step="any" value={weight}
+          aria-describedby="greens-weight-help greens-weight-unit" aria-invalid={!valid}
+          onChange={(event) => changeWeight(event.target.value)} />
+        <span id="greens-weight-unit">grams</span>
+      </div>
+    </div>
+    <div className="greens-presets" role="group" aria-label="Preset weights">
+      {presets.map((preset) => <button key={preset} type="button" className="button secondary"
+        aria-pressed={grams === preset} onClick={() => changeWeight(String(preset))}>{preset} g</button>)}
+    </div>
+    {valid ? <>
+      <dl className="greens-summary" aria-live="polite">
+        <div><dt>Raw greens</dt><dd>{formatGrams(grams)}</dd></div>
+        <div><dt>Suggested boiling time</dt><dd>{greensOptions[greens].boil}</dd></div>
+      </dl>
+      <p className="greens-help">Time the blanch once the water returns to a rolling boil. Start with 3 minutes and cook until thoroughly tender.</p>
+      <table>
+        <caption className="sr-only">Seasonings for {formatGrams(grams)} of {greensOptions[greens].name.toLowerCase()}</caption>
+        <thead><tr><th scope="col">Ingredient</th><th scope="col">Grams</th><th scope="col">Rounded measure</th></tr></thead>
+        <tbody>{seasoning.map(({ name, grams: amount, measure }) => <tr key={name}>
+          <th scope="row">{name}</th><td>{formatGrams(amount)}</td><td>{measure}</td>
+        </tr>)}</tbody>
+      </table>
+      <p className="greens-help">Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG.</p>
+      <div className="greens-actions">
+        <button type="button" className="button secondary" onClick={() => void copyRecipe()}><Copy size={17} aria-hidden="true" /> Copy scaled recipe</button>
+        <span role="status">{copyStatus === "copied" ? "Copied to clipboard." : copyStatus === "manual" ? "Select and copy the recipe below." : ""}</span>
+      </div>
+      {copyStatus === "manual" && <textarea aria-label="Scaled recipe to copy" readOnly rows={8}
+        value={formatScaledGreensRecipe(greens, grams)} onFocus={(event) => event.currentTarget.select()} />}
+      <details className="greens-rounding">
+        <summary>Automatic rounding rules</summary>
+        <dl>
+          <div><dt>Less than 1 tsp</dt><dd>Nearest ⅛ tsp</dd></div>
+          <div><dt>1 tsp or more</dt><dd>Nearest ¼ tsp</dd></div>
+          <div><dt>Tablespoons</dt><dd>Nearest ¼ tbsp</dd></div>
+          <div><dt>Garlic cloves</dt><dd>Nearest ½ clove</dd></div>
+          <div><dt>Very small amounts</dt><dd>Small pinch</dd></div>
+          <div><dt>Grams</dt><dd>Nearest 0.01 g</dd></div>
+        </dl>
+      </details>
+    </> : <p className="greens-help" role="status">Enter a positive weight in grams.</p>}
+  </section>;
+}
