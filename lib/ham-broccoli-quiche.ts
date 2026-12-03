@@ -1,5 +1,19 @@
 import type { Entry } from "./recipes";
 
+const quicheVariations = [
+  "Cheese options, ranked for one 200 g block\n1. Gruyère — nutty, savory, and smooth-melting.\n2. Swiss — the closest budget substitute, with a milder flavor.\n3. Sharp cheddar — bolder and tangier.",
+  "Two-cheese variation. Use 100 g Gruyère and 100 g sharp cheddar. From each cheese, use 75 g in the filling and 25 g for the topping across both quiches.",
+  "Richer custard variation. Replace the half-and-half with about 238 g (1 US cup) heavy cream plus about 244 g (1 US cup) whole milk.",
+];
+
+const fillCrusts = "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and 2 sliced green onions evenly in each crust.";
+const whiskCustard = "Gently whisk the eggs, about 484 g (2 US cups) half-and-half, 2 tsp chicken bouillon, and ½ tsp black pepper until smooth.";
+const quicheBakeSteps = [
+  "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.",
+  "Finish baking. Return to the oven for about 20–25 minutes more. Check the center of each quiche with an instant-read thermometer. Take each out when the center reaches 165°F (74°C). A slight jiggle is fine at that temperature.",
+  "Rest for 20–30 minutes before slicing so the custard can firm up.",
+];
+
 export const hamBroccoliQuiche: Entry = {
   title: "Ham, Broccoli & Cheese Quiche",
   category: "Breakfast",
@@ -30,16 +44,12 @@ export const hamBroccoliQuiche: Entry = {
   steps: [
     "Roast the broccoli. Heat the oven to 400°F (205°C). Spread the broccoli in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. Weigh out 400 g after roasting, chop it small, and let it cool slightly. Lower the oven to 350°F (175°C).",
     "Reserve the topping. Set aside 90 g ham and 50 g shredded cheese for later. Put the two frozen crusts on a rimmed baking sheet.",
-    "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and 2 sliced green onions evenly in each crust.",
-    "Make the custard. Gently whisk the eggs, about 484 g (2 US cups) half-and-half, 2 tsp chicken bouillon, and ½ tsp black pepper until smooth. Pour slowly into the two crusts, dividing it evenly and letting it settle around the filling. Stop below the rims and leave any excess custard in the bowl.",
-    "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.",
-    "Finish baking. Return to the oven for about 20–25 minutes more. Check the center of each quiche with an instant-read thermometer. Take each out when the center reaches 165°F (74°C). A slight jiggle is fine at that temperature.",
-    "Rest for 20–30 minutes before slicing so the custard can firm up.",
+    fillCrusts,
+    `Make the custard. ${whiskCustard} Pour slowly into the two crusts, dividing it evenly and letting it settle around the filling. Stop below the rims and leave any excess custard in the bowl.`,
+    ...quicheBakeSteps,
   ],
   notes: [
-    "Cheese options, ranked for one 200 g block\n1. Gruyère — nutty, savory, and smooth-melting.\n2. Swiss — the closest budget substitute, with a milder flavor.\n3. Sharp cheddar — bolder and tangier.",
-    "Two-cheese variation. Use 100 g Gruyère and 100 g sharp cheddar. From each cheese, use 75 g in the filling and 25 g for the topping across both quiches.",
-    "Richer custard variation. Replace the half-and-half with about 238 g (1 US cup) heavy cream plus about 244 g (1 US cup) whole milk.",
+    ...quicheVariations,
     "The ham, cheese, and bouillon supply the salt. The 50–55 minute bake starts once the filled crusts go into the oven. Allow extra time to roast the broccoli, assemble, and rest.",
   ].join("\n\n"),
   change: "Added the two-quiche oven recipe with half-and-half, a one-block Gruyère default, ranked single-cheese options, and the original blend as a variation.",
@@ -169,4 +179,189 @@ If Gruyère feels too expensive, my backup order would be:
 * Sharp cheddar if you want a stronger, more familiar cheesy flavor
 
 For your recipe, just use the full 200 g Gruyère block, shredded. Reserve about 50 g for the topping and use 150 g inside.`,
+};
+
+export const hamBroccoliQuicheWithPrebakedCrust: Entry = {
+  ...hamBroccoliQuiche,
+  description: "Two oven-baked quiches with roasted broccoli, diced ham, and a half-and-half custard. Pre-bake the frozen crusts before filling. One 200 g block of Gruyère covers both the filling and topping.",
+  temperature: "425°F crusts · 350°F quiches",
+  equipment: "Rimmed baking sheet, parchment, pie weights or dried beans, mixing bowl, whisk, instant-read thermometer, and a ramekin if needed",
+  steps: [
+    "Roast the broccoli. Heat the oven to 400°F (205°C). Spread the broccoli in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. Weigh out 400 g after roasting, chop it small, and let it cool slightly.",
+    "Pre-bake the crusts. Follow the package’s pre-baking directions if provided. Otherwise, heat the oven to 425°F (220°C). Set the two frozen shells on a rimmed baking sheet. Line each with oven-safe parchment, add pie weights or dried beans, and bake for 10–12 minutes.",
+    "Finish pre-baking. If using the fallback method, carefully lift out the parchment and weights, prick each bottom 8–12 times with a fork, and bake for 6–8 more minutes at 425°F, until dry and lightly golden. Let the shells cool slightly and lower the oven to 350°F (175°C).",
+    "Reserve the topping. Set aside 90 g ham and 50 g shredded cheese for later.",
+    fillCrusts,
+    `Make the custard. ${whiskCustard} Pour slowly into the crusts and divide it evenly, leaving about ¼ inch below each rim. Bake any extra custard in a greased oven-safe ramekin at 350°F. Check it separately and take it out once its center reaches 165°F (74°C).`,
+    ...quicheBakeSteps,
+  ],
+  notes: [
+    ...quicheVariations,
+    "The ham, cheese, and bouillon supply the salt. The 50–55 minute quiche bake starts when the filled crusts go in. The fallback crust pre-bake takes about 16–20 minutes of oven time. Allow extra time for roasting the broccoli, assembling, and resting.",
+  ].join("\n\n"),
+  change: "Added a pre-bake for the frozen pie crusts, a ¼-inch fill line, and a ramekin option for extra custard.",
+  draft: `Ham, Roasted Broccoli & Cheese Quiche
+
+Makes: 2 nine-inch quiches Eggs: 12 total Crust: Store-bought frozen, pre-baked Total baking temperature: 425°F for broccoli and crusts; 350°F for quiches
+
+Ingredients
+
+Ingredient checklist
+
+0 of 12
+
+Frozen 9-inch pie crusts
+
+2
+
+Large eggs
+
+12
+
+Heavy cream
+
+240 mL (1 cup)
+
+Whole milk
+
+240 mL (1 cup)
+
+Chicken bouillon / caldo de pollo
+
+2 tsp
+
+Ground black pepper
+
+½ tsp
+
+Diced ham
+
+360 g
+
+Swiss cheese
+
+120 g
+
+Sharp cheddar cheese
+
+80 g
+
+Green onions
+
+4
+
+Raw broccoli
+
+550–650 g
+
+Olive oil
+
+1–2 tbsp
+
+No additional salt: the chicken bouillon, ham and cheese provide the seasoning.
+
+1. Roast the broccoli
+
+* Preheat the oven to 425°F, conventional bake.
+* Chop 550–650 g raw broccoli into small, approximately ½-inch pieces.
+* Toss with 1–2 tablespoons of olive oil.
+* Spread evenly across a baking sheet without overcrowding.
+* Roast for 18–22 minutes, tossing halfway through.
+* Allow to cool so excess moisture can evaporate.
+
+Weigh out up to 400 g roasted broccoli (200 g per quiche). This is a generous amount; the actual quantity that fits depends on the depth of your crusts.
+
+2. Pre-bake the frozen pie crusts
+
+Follow the package’s pre-baking instructions if provided. Otherwise:
+
+* Keep the pie crusts frozen until ready to prepare.
+* Place both crusts on a rimmed baking sheet.
+* Line each crust with parchment paper and fill with pie weights or dried beans.
+* Bake at 425°F for 10–12 minutes.
+* Carefully remove the parchment and weights.
+* Prick the bottoms of the crusts 8–12 times with a fork.
+* Bake for another 6–8 minutes, until dry and lightly golden.
+* Remove and allow to cool slightly.
+
+Reduce the oven temperature to 350°F.
+
+3. Prepare the ham and cheese
+
+Freshly shred the Swiss and sharp cheddar and mix them together.
+
+Ingredient\tInside filling\tReserved topping\tTotal
+Ham\t270 g\t90 g\t360 g
+Cheese\t150 g\t50 g\t200 g
+Roasted broccoli\t400 g\t—\t400 g
+Green onions\t4\t—\t4
+
+4. Make the egg custard
+
+In a large mixing bowl, thoroughly whisk together:
+
+* 12 large eggs
+* 240 mL heavy cream
+* 240 mL whole milk
+* 2 tsp chicken bouillon powder
+* ½ tsp black pepper
+
+Once evenly combined, stir in the 270 g ham, 150 g shredded cheese, 400 g roasted broccoli and four thinly sliced green onions.
+
+5. Fill the pre-baked crusts
+
+Divide the filling evenly between the two crusts.
+
+Each quiche should receive approximately:
+
+Ingredient\tPer quiche
+Eggs\t6
+Heavy cream\t120 mL
+Whole milk\t120 mL
+Chicken bouillon\t1 tsp
+Black pepper\t¼ tsp
+Ham\t135 g
+Cheese\t75 g
+Roasted broccoli\t200 g
+Green onions\t2
+
+Leave approximately ¼ inch of space below the rim. Standard frozen pie crusts may not accommodate all the filling. Bake any excess separately in a greased ramekin.
+
+6. Bake the quiches
+
+Oven temperature
+
+350°F
+
+Initial bake
+
+Bake without reserved toppings.
+
+30 min
+
+Add toppings to each quiche:
+
+* 45 g diced ham
+* 25 g shredded cheese
+    Final bake
+    Continue at 350°F.
+    20–25 min
+    Total baking time
+    50–55 min
+
+Check for doneness at 50 minutes. Add another 5 minutes if necessary. Cover the crust edges with foil if they’re browning excessively.
+
+7. Check internal temperature
+
+Recommended internal temperature at removal
+
+165–170°F
+
+Measure in the center of the custard.
+
+The quiches should be slightly puffed, with firm edges and a gentle wobble in the center, but no liquid movement.
+
+8. Rest before slicing
+
+Allow the quiches to rest for 25–30 minutes before cutting. This allows the custard to finish setting and gives you cleaner slices.`,
 };
