@@ -265,9 +265,9 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [salmonWeight, setSalmonWeight] = useState(String(salmonReferenceGrams));
   const grams = Number(salmonWeight);
   const validSalmonWeight = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
-  const canScaleSalmon = recipe.id === cajunBlackenedSalmonId && version.number === 1;
-  const entry = canScaleSalmon && validSalmonWeight && grams !== salmonReferenceGrams
-    ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams) }
+  const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
+  const entry = salmonVersion && validSalmonWeight && grams !== salmonReferenceGrams
+    ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
     : version.entry;
   const versionDate = version.publishedOn ?? version.savedAt;
   const instantPot = !entry.cookingMethod || entry.cookingMethod === "Instant Pot";
@@ -283,7 +283,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   ] : [
     { Icon: Gauge, label: "Mode", value: entry.program },
     ...(entry.temperature ? [{ Icon: Thermometer, label: "Temperature", value: entry.temperature }] : []),
-    { Icon: Timer, label: "Cook time", value: cookTime, detail: canScaleSalmon ? "For roughly 1-inch fillets" : undefined },
+    { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
     ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
 
@@ -338,7 +338,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       </section>
       {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4)
         && <GreensCalculator key={version.number} version={version.number} />}
-      {canScaleSalmon && <section className="salmon-scaler" aria-labelledby="salmon-scaler-title">
+      {salmonVersion && <section className="salmon-scaler" aria-labelledby="salmon-scaler-title">
         <h3 id="salmon-scaler-title">Scale by salmon weight</h3>
         <div className="greens-weight">
           <label htmlFor="salmon-weight">Raw salmon weight</label>
@@ -362,7 +362,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           <h3>Ingredients</h3>
           <IngredientChecklist ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
-            <h4 className="optional-ingredients">{canScaleSalmon ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
+            <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
             <IngredientChecklist ingredients={entry.optionalIngredients} />
           </>}
         </section>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe } from "./cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
@@ -457,6 +457,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-02",
     illustration: "fish",
     entry: cajunBlackenedSalmonRecipe,
+    revisions: [{ entry: cajunBlackenedSalmonSheetPan, publishedOn: "2026-12-02" }],
   },
 ];
 

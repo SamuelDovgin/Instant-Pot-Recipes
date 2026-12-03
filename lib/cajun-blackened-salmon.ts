@@ -4,6 +4,21 @@ import { formatGrams } from "./sesame-garlic-greens";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";
 export const salmonReferenceGrams = 1134;
+type SalmonRecipeVersion = 1 | 2;
+
+const sheetPanRoastMinutes = 17;
+const highBroilMinutes = "1½ minutes";
+const v1Timing = "Estimated oven time by fillet thickness\n½–¾ inch · 7–10 min\n1 inch · 10–14 min\n1½ inches · 14–18 min";
+const v2Timing = `Sheet-pan test\nAbout ${sheetPanRoastMinutes} minutes at 425°F, followed by ${highBroilMinutes} on High Broil. Check thinner fillets earlier. The thermometer and crust color will tell you when to switch to broil or pull the pan.`;
+const v1Finish = [
+  "Roast. Carefully remove the hot sheet and lightly coat it with the remaining avocado oil. Set the fillets directly on the metal with space between each one. Return the sheet to the upper-middle rack and cook without flipping. Use the thickness guide below and check the thickest part with a thermometer.",
+  "Finish. If the fillets are almost done and you want a darker crust, broil for 30–60 seconds and watch closely. Cook the thickest part to 145°F (63°C). Rest uncovered for 2–3 minutes, then finish with fresh lemon or lime juice.",
+];
+const v2Finish = [
+  `Roast. Carefully remove the hot sheet and lightly coat it with the remaining avocado oil. Space the fillets directly on the metal and roast without flipping on the upper-middle rack. Your batch took about ${sheetPanRoastMinutes} minutes at 425°F. Check the thickest part early so you can catch it around 135–140°F if you plan to broil.`,
+  `Broil. If you want a darker crust and the salmon is around 135–140°F, switch to High Broil. Keep the pan on the upper-middle rack, about 6–8 inches from the element if your oven allows it. Broil for up to ${highBroilMinutes}, checking every 15–20 seconds for a deep reddish-brown crust with scattered dark patches. Skip the broil if the fish has reached 145°F (63°C). If the crust finishes first, switch back to 425°F convection or air fry and cook until the thickest part reaches 145°F.`,
+  "Transfer and rest. Lift the salmon off the sheet pan as soon as it reaches 145°F using a thin metal spatula. If the crust is sticking and the fish is still just below 145°F when the pan comes out, give it 1–2 minutes to release, then recheck. Return it to the oven if it still needs to reach 145°F. Rest uncovered on a wire rack for 2–3 minutes and finish with lemon or lime juice.",
+];
 
 const fineSalt = { name: "fine salt", grams: 8.8, teaspoons: 1.5 };
 const avocadoOil = { name: "avocado oil", grams: 34, teaspoons: 7.5 };
@@ -50,7 +65,7 @@ function approximateMeasure(measure: string) {
   return measure === "small pinch" ? "a small pinch" : `about ${measure}`;
 }
 
-export function scaleCajunBlackenedSalmon(salmonGrams: number) {
+export function scaleCajunBlackenedSalmon(salmonGrams: number, version: SalmonRecipeVersion = 1) {
   const factor = salmonGrams / salmonReferenceGrams;
   const pounds = salmonGrams / 453.59237;
   const salmonWeight = `${formatGrams(salmonGrams)} (${pounds < 0.005 ? "under 0.01" : poundsFormat.format(pounds)} lb)`;
@@ -80,15 +95,14 @@ export function scaleCajunBlackenedSalmon(salmonGrams: number) {
       `Dry-brine. Cut the salmon into serving-size fillets and pat thoroughly dry. Distribute ${formatGrams(fineSalt.grams * factor)} fine salt evenly over both sides. Refrigerate uncovered for 20–30 minutes. Pat off any surface moisture without rinsing.`,
       `Season. Mix the dry spices and MSG without adding more salt. Rub the fillets with ${formatGrams(oilForFish)} (${approximateMeasure(spoonMeasure(oilForFishTeaspoons))}) avocado oil and reserve the rest for the sheet. Coat both sides and the edges evenly with the rub and gently press it into the fish.`,
       "Preheat. Set the oven to 425°F convection or air-fry mode. Preheat a heavy, rimmed metal baking sheet on the upper-middle rack. Use bare metal for better browning.",
-      "Roast. Carefully remove the hot sheet and lightly coat it with the remaining avocado oil. Set the fillets directly on the metal with space between each one. Return the sheet to the upper-middle rack and cook without flipping. Use the thickness guide below and check the thickest part with a thermometer.",
-      "Finish. If the fillets are almost done and you want a darker crust, broil for 30–60 seconds and watch closely. Cook the thickest part to 145°F (63°C). Rest uncovered for 2–3 minutes, then finish with fresh lemon or lime juice.",
+      ...(version === 2 ? v2Finish : v1Finish),
       "Optional Cajun lime crema. Mix the optional ingredients and serve the crema on the side.",
     ],
-    notes: `Estimated oven time by fillet thickness\n½–¾ inch · 7–10 min\n1 inch · 10–14 min\n1½ inches · 14–18 min\n\nFor milder salmon, reduce cayenne to ${formatGrams(0.5 * factor)} to ${formatGrams(factor)} (${milderMeasure}). Keep the MSG in the rub for a savory crust.`,
+    notes: `${version === 2 ? v2Timing : v1Timing}\n\nFor milder salmon, reduce cayenne to ${formatGrams(0.5 * factor)} to ${formatGrams(factor)} (${milderMeasure}). Keep the MSG in the rub for a savory crust.`,
   };
 }
 
-export const cajunBlackenedSalmonRecipe: Entry = {
+const salmonSettings = {
   title: "Cajun Blackened Salmon",
   category: "Main dish",
   description: "Smoky, savory, moderately spicy salmon with a dark Cajun spice crust roasted directly on the fish.",
@@ -97,14 +111,27 @@ export const cajunBlackenedSalmonRecipe: Entry = {
   temperature: "425°F",
   mode: "Custom",
   pressure: "Not applicable",
-  minutes: 10,
-  maxMinutes: 14,
   release: "Not applicable",
   keepWarm: "Not applicable",
-  finish: "Rest uncovered for 2–3 minutes",
   equipment: "Heavy, rimmed metal baking sheet and food thermometer",
-  ...scaleCajunBlackenedSalmon(salmonReferenceGrams),
-  change: "Added the oven-roasted 2.5 lb batch with a salmon-weight scaler and optional Cajun lime crema.",
   source: "",
   draft: cajunBlackenedSalmonDraft,
+} as const;
+
+export const cajunBlackenedSalmonRecipe: Entry = {
+  ...salmonSettings,
+  minutes: 10,
+  maxMinutes: 14,
+  finish: "Rest uncovered for 2–3 minutes",
+  ...scaleCajunBlackenedSalmon(salmonReferenceGrams),
+  change: "Added the oven-roasted 2.5 lb batch with a salmon-weight scaler and optional Cajun lime crema.",
+};
+
+export const cajunBlackenedSalmonSheetPan: Entry = {
+  ...salmonSettings,
+  minutes: sheetPanRoastMinutes,
+  finish: "Optional High Broil up to 1½ min, then rest 2–3 min",
+  equipment: "Heavy, broiler-safe rimmed metal baking sheet, food thermometer, thin metal spatula, and wire rack",
+  ...scaleCajunBlackenedSalmon(salmonReferenceGrams, 2),
+  change: `Recorded the sheet-pan test of about ${sheetPanRoastMinutes} minutes at 425°F and ${highBroilMinutes} on High Broil. Added thermometer checks and directions for transferring and resting the fillets.`,
 };
