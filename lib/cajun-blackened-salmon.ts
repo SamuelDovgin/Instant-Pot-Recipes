@@ -1,5 +1,6 @@
 import { cajunBlackenedSalmonDraft } from "./cajun-blackened-salmon-draft";
 import type { Entry } from "./recipes";
+import { gramsPerPound } from "./salmon-weight";
 import { formatGrams } from "./sesame-garlic-greens";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";
@@ -67,7 +68,7 @@ function approximateMeasure(measure: string) {
 
 export function scaleCajunBlackenedSalmon(salmonGrams: number, version: SalmonRecipeVersion = 1) {
   const factor = salmonGrams / salmonReferenceGrams;
-  const pounds = salmonGrams / 453.59237;
+  const pounds = salmonGrams / gramsPerPound;
   const salmonWeight = `${formatGrams(salmonGrams)} (${pounds < 0.005 ? "under 0.01" : poundsFormat.format(pounds)} lb)`;
   const scaled = ({ name, grams, teaspoons, useCups }: (typeof crema)[number]) =>
     `${formatGrams(grams * factor)} (${approximateMeasure(spoonMeasure(teaspoons * factor, useCups))}) ${name}`;

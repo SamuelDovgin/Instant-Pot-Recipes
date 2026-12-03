@@ -7,6 +7,7 @@ import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipe
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
+import { salmonWeightInGrams, salmonWeightInputValue, type SalmonWeightUnit } from "../lib/salmon-weight";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { GreensCalculator } from "./greens-calculator";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
@@ -14,7 +15,8 @@ import { RecipePrint } from "./recipe-print";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 const weightFormat = new Intl.NumberFormat("en-US");
-const salmonPresets = [454, 680, 907, salmonReferenceGrams];
+const salmonUnits = ["g", "lb"] as const;
+const salmonPresets = { g: [454, 680, 907, salmonReferenceGrams], lb: [1, 1.5, 2, 2.5] };
 const recipeSections = [
   { id: "pressure-cooking", title: "Instant Pot · Pressure cooking" },
   { id: "without-pressure", title: "Instant Pot · Cooking without pressure" },
@@ -262,11 +264,14 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
   const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
-  const [salmonWeight, setSalmonWeight] = useState(String(salmonReferenceGrams));
-  const grams = Number(salmonWeight);
-  const validSalmonWeight = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
+  const [salmonUnit, setSalmonUnit] = useState<SalmonWeightUnit>("g");
+  const [salmonWeight, setSalmonWeight] = useState<{ input: string; unit: SalmonWeightUnit }>({ input: String(salmonReferenceGrams), unit: "g" });
+  const grams = salmonWeightInGrams(salmonWeight.input, salmonWeight.unit);
+  const weightInput = grams !== undefined && salmonWeight.unit !== salmonUnit
+    ? salmonWeightInputValue(grams, salmonUnit)
+    : salmonWeight.input;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
-  const entry = salmonVersion && validSalmonWeight && grams !== salmonReferenceGrams
+  const entry = salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
     : version.entry;
   const versionDate = version.publishedOn ?? version.savedAt;
@@ -343,19 +348,25 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <div className="greens-weight">
           <label htmlFor="salmon-weight">Raw salmon weight</label>
           <div className="greens-weight-input">
-            <input id="salmon-weight" type="number" inputMode="decimal" step="any" value={salmonWeight}
-              aria-describedby="salmon-weight-unit salmon-weight-help" aria-invalid={!validSalmonWeight}
-              onChange={(event) => setSalmonWeight(event.target.value)} />
-            <span id="salmon-weight-unit">grams</span>
+            <input id="salmon-weight" type="number" inputMode="decimal" step="any" value={weightInput}
+              aria-describedby="salmon-current-unit salmon-weight-help" aria-invalid={grams === undefined}
+              onChange={(event) => setSalmonWeight({ input: event.target.value, unit: salmonUnit })} />
+            <span className="sr-only" id="salmon-current-unit">{salmonUnit === "lb" ? "Weight in pounds" : "Weight in grams"}</span>
+            <div className="salmon-weight-units" role="group" aria-label="Salmon weight units">
+              {salmonUnits.map((unit) => <button key={unit} type="button" className="button secondary"
+                aria-pressed={salmonUnit === unit} onClick={() => setSalmonUnit(unit)}>{unit}</button>)}
+            </div>
           </div>
         </div>
         <div className="greens-presets" role="group" aria-label="Preset salmon weights">
-          {salmonPresets.map((preset) => <button key={preset} type="button" className="button secondary"
-            aria-pressed={grams === preset} onClick={() => setSalmonWeight(String(preset))}>{weightFormat.format(preset)} g</button>)}
+          {salmonPresets[salmonUnit].map((preset) => <button key={preset} type="button" className="button secondary"
+            aria-pressed={Number(weightInput) === preset} onClick={() => setSalmonWeight({ input: String(preset), unit: salmonUnit })}>
+            {weightFormat.format(preset)} {salmonUnit}
+          </button>)}
         </div>
-        <p className="greens-help" id="salmon-weight-help" role="status">{validSalmonWeight
-          ? "Ingredient amounts below update automatically. Spoon measures are approximate."
-          : "Enter a positive weight in grams. Showing the original 1,134 g batch."}</p>
+        <p className="greens-help" id="salmon-weight-help" role="status">{grams !== undefined
+          ? "Ingredient amounts below update automatically. Spoon and cup measures are approximate."
+          : "Enter a weight greater than zero. Showing the original 1,134 g (2.5 lb) batch."}</p>
       </section>}
       <div className="recipe-instructions">
         <section>

@@ -152,10 +152,14 @@ h1, h2, h3 { font-weight: 500; }
 .greens-weight-input { display: flex; align-items: center; gap: .5rem; }
 .greens-weight-input input, .greens-calculator textarea { min-height: 2.75rem; padding: .4rem .6rem; border: 1px solid #c9bba9; border-radius: .5rem; background: var(--card); }
 .greens-weight-input input { width: 7rem; }
+.salmon-scaler .greens-weight-input { max-width: 100%; }
+.salmon-scaler .greens-weight-input input { min-width: 0; }
+.salmon-weight-units { display: inline-flex; gap: .25rem; }
+.salmon-weight-units .button { min-width: 2.75rem; min-height: 2.75rem; padding-inline: .5rem; }
 .greens-calculator textarea { width: 100%; resize: vertical; }
 .greens-presets, .greens-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 .greens-presets button { padding-inline: .65rem; }
-.greens-presets button[aria-pressed="true"] { background: var(--rust-tint); border-color: #cc987f; color: var(--rust-dark); }
+:is(.greens-presets, .salmon-weight-units) button[aria-pressed="true"] { background: var(--rust-tint); border-color: #cc987f; color: var(--rust-dark); }
 .greens-summary { display: flex; flex-wrap: wrap; gap: .5rem 2rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .greens-summary dd { font: 500 1.45rem/1.3 var(--display); }
 .greens-calculator table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.35; }
