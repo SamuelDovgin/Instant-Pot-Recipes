@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
-import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust } from "./ham-broccoli-quiche";
+import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithWeighedGreenOnions } from "./ham-broccoli-quiche";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
@@ -465,7 +465,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-02",
     illustration: "egg",
     entry: hamBroccoliQuiche,
-    revisions: [{ entry: hamBroccoliQuicheWithPrebakedCrust, publishedOn: "2026-12-03" }],
+    revisions: [
+      { entry: hamBroccoliQuicheWithPrebakedCrust, publishedOn: "2026-12-03" },
+      { entry: hamBroccoliQuicheWithWeighedGreenOnions, publishedOn: "2026-12-03" },
+    ],
   },
 ];
 

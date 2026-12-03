@@ -7,6 +7,7 @@ const quicheVariations = [
 ];
 
 const fillCrusts = "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and 2 sliced green onions evenly in each crust.";
+const greenOnionCount = "4 green onions, thinly sliced";
 const whiskCustard = "Gently whisk the eggs, about 484 g (2 US cups) half-and-half, 2 tsp chicken bouillon, and ½ tsp black pepper until smooth.";
 const quicheBakeSteps = [
   "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.",
@@ -36,7 +37,7 @@ export const hamBroccoliQuiche: Entry = {
     "200 g (one block) Gruyère, freshly shredded",
     "360 g (about 2½ US cups) fully cooked ham, diced",
     "400 g roasted broccoli, weighed after roasting and chopped small",
-    "4 green onions, thinly sliced",
+    greenOnionCount,
     "2 tsp chicken bouillon",
     "½ tsp black pepper",
     "2 frozen 9-inch pie crusts",
@@ -364,4 +365,17 @@ The quiches should be slightly puffed, with firm edges and a gentle wobble in th
 8. Rest before slicing
 
 Allow the quiches to rest for 25–30 minutes before cutting. This allows the custard to finish setting and gives you cleaner slices.`,
+};
+
+export const hamBroccoliQuicheWithWeighedGreenOnions: Entry = {
+  ...hamBroccoliQuicheWithPrebakedCrust,
+  ingredients: hamBroccoliQuicheWithPrebakedCrust.ingredients.map((ingredient) =>
+    ingredient === greenOnionCount ? "About 60 g (4 medium) green onions, trimmed and thinly sliced" : ingredient
+  ),
+  steps: hamBroccoliQuicheWithPrebakedCrust.steps.map((step) =>
+    step === fillCrusts
+      ? "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and about 30 g sliced green onions evenly in each crust."
+      : step
+  ),
+  change: "Added the estimated trimmed weight for the green onions, about 60 g total and 30 g per quiche.",
 };
