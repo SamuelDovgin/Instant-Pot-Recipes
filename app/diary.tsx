@@ -1,17 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
-import { latest, searchRecipes, starterRecipes, type Recipe, type SaveResult, type Version } from "../lib/recipes";
+import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
+import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
+import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { GreensCalculator } from "./greens-calculator";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 import { RecipePrint } from "./recipe-print";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
+const weightFormat = new Intl.NumberFormat("en-US");
+const salmonPresets = [454, 680, 907, salmonReferenceGrams];
+const recipeSections = [
+  { id: "pressure-cooking", title: "Instant Pot · Pressure cooking" },
+  { id: "without-pressure", title: "Instant Pot · Cooking without pressure" },
+  { id: "other-recipes", title: "Other recipes" },
+] as const;
+
+function recipeSection({ cookingMethod = "Instant Pot", pressure }: Entry) {
+  if (cookingMethod !== "Instant Pot") return "other-recipes";
+  return pressure === "Not applicable" ? "without-pressure" : "pressure-cooking";
+}
+
 function versionDateLabel({ publishedOn, savedAt }: Version) {
   if (publishedOn) return dateFormat.format(new Date(`${publishedOn}T12:00:00Z`));
   return savedAt ? dateFormat.format(new Date(savedAt)) : "";
@@ -24,7 +38,7 @@ const scrollToCard = () => {
 };
 
 function Art({ recipe, large = false }: { recipe: Recipe; large?: boolean }) {
-  const Icon = { egg: Egg, rice: Soup, potato: Sprout, pot: CookingPot }[recipe.illustration];
+  const Icon = { egg: Egg, fish: Fish, rice: Soup, potato: Sprout, pot: CookingPot }[recipe.illustration];
   return <span className={`recipe-art art-${recipe.illustration}${large ? " art-large" : ""}`}>{recipe.image
     ? <img src={recipe.image} alt={large ? "Halved hard-boiled eggs with dill and black pepper" : ""} />
     : <Icon aria-hidden="true" strokeWidth={1.45} />}</span>;
@@ -166,7 +180,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     <a className="skip-link" href="#recipes">Skip to recipes</a>
     <header className="site-header">
       <div className="shell header-inner">
-        <a className="brand" href="#top" aria-label="Pot Notes home"><img src="./pot-notes.svg" width={42} height={42} alt="" /><span>pot notes<span className="brand-period">.</span><small>THE INSTANT POT DIARY</small></span></a>
+        <a className="brand" href="#top" aria-label="Pot Notes home"><img src="./pot-notes.svg" width={42} height={42} alt="" /><span>pot notes<span className="brand-period">.</span><small>THE RECIPE DIARY</small></span></a>
         <nav aria-label="Main navigation" className="header-nav">
           <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
           <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
@@ -179,7 +193,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
       <section id="recipes" aria-labelledby="shelf-title" className="shelf">
         <div className="shelf-heading">
           <div>
-            <h1 id="shelf-title">Recipe shelf</h1>
+            <h1 id="shelf-title">Instant Pot and Other Recipes</h1>
             <p aria-live="polite">{query.trim() ? `${filtered.length} of ` : ""}{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"} in your diary</p>
           </div>
           <label className="search">
@@ -195,8 +209,8 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
         {browserStorage && <p className="storage-note">Recipes you add here are saved in this browser. <a href="https://pot-notes-recipe-diary.s3dovgin.chatgpt.site">Open the synced diary</a></p>}
         <div className="shelf-layout">
           <aside className="recipe-list" aria-label="Recipe list">
-            {[{ id: "pressure-cooking", title: "Pressure cooking", pressure: true }, { id: "without-pressure", title: "Cooking without pressure", pressure: false }].map((section) => {
-              const matches = filtered.filter((recipe) => (latest(recipe).entry.pressure !== "Not applicable") === section.pressure);
+            {recipeSections.map((section) => {
+              const matches = filtered.filter((recipe) => recipeSection(latest(recipe).entry) === section.id);
               return matches.length > 0 && <section className="recipe-group" key={section.id} aria-labelledby={section.id}>
                 <h2 id={section.id}>{section.title}</h2>
                 {matches.map((recipe) => {
@@ -204,7 +218,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
                   const active = selected?.id === recipe.id;
                   return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
                     <Art recipe={recipe} />
-                    <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {item.entry.minutes} min cook</span></span>
+                    <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {cookTimeLabel(item.entry)} cook</span></span>
                     {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
                   </button>;
                 })}
@@ -212,7 +226,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
             })}
           </aside>
           {selected && version
-            ? <RecipeCard recipe={selected} version={version} canSave={canSave && !backupBusy}
+            ? <RecipeCard key={`${selected.id}-${version.number}`} recipe={selected} version={version} canSave={canSave && !backupBusy}
                 onVersion={(number) => setSelection({ id: selected.id, number })}
                 onEdit={() => setEditor({ id: selected.id, expectedVersion: latest(selected).number, entry: version.entry })} />
             : <div className="empty"><Search size={25} /><h3>No recipes found</h3><p>Try a different recipe name or ingredient.</p><button type="button" className="button secondary" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button></div>}
@@ -234,7 +248,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     {editor && <RecipeEditor editor={editor} browserStorage={browserStorage} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
       <div className="modal-body guide-content">
-        <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Use headings like Ingredients, Instructions, and Instant Pot Settings so the editor can fill matching fields. Check the settings before saving.</p></section>
+        <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Set the cooking method and review the settings before saving. Use headings like Ingredients, Instructions, and Settings so the editor can fill matching fields.</p></section>
         <section><h3>Measure ingredients</h3><p>Put grams first for larger amounts, including liquids. Add cups in parentheses where volume is practical. Use a spoon measure for small amounts of spice, like <strong>1 tsp ground cumin</strong>, and count whole items, like <strong>1 bay leaf</strong>.</p></section>
         <section><h3>Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
         <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
@@ -248,16 +262,29 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
   const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
-  const { entry } = version;
+  const [salmonWeight, setSalmonWeight] = useState(String(salmonReferenceGrams));
+  const grams = Number(salmonWeight);
+  const validSalmonWeight = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
+  const canScaleSalmon = recipe.id === cajunBlackenedSalmonId && version.number === 1;
+  const entry = canScaleSalmon && validSalmonWeight && grams !== salmonReferenceGrams
+    ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams) }
+    : version.entry;
   const versionDate = version.publishedOn ?? version.savedAt;
+  const instantPot = !entry.cookingMethod || entry.cookingMethod === "Instant Pot";
   const noPressure = entry.pressure === "Not applicable";
   const openSaute = noPressure && /^saut[eé](?:\s|$)/i.test(entry.program);
-  const settings = [
+  const cookTime = cookTimeLabel(entry);
+  const settings: { Icon: typeof Gauge; label: string; value: string; detail?: string }[] = instantPot ? [
     { Icon: Gauge, label: "Program", value: entry.program, detail: openSaute ? "Lid off" : `${entry.mode} · ${noPressure ? "No pressure" : `${entry.pressure} pressure`}` },
-    { Icon: Timer, label: "Cook time", value: `${entry.minutes} min`, detail: openSaute ? "Start a separate timer" : "Set on the cooker" },
+    { Icon: Timer, label: "Cook time", value: cookTime, detail: openSaute ? "Start a separate timer" : "Set on the cooker" },
     ...(!noPressure || entry.release !== "Not applicable" ? [{ Icon: Wind, label: "Pressure release", value: entry.release }] : []),
     ...(entry.keepWarm !== "Not applicable" || !noPressure ? [{ Icon: Flame, label: "Keep Warm", value: entry.keepWarm, detail: entry.finish }] :
       entry.finish ? [{ Icon: Flame, label: "Finish", value: entry.finish }] : []),
+  ] : [
+    { Icon: Gauge, label: "Mode", value: entry.program },
+    ...(entry.temperature ? [{ Icon: Thermometer, label: "Temperature", value: entry.temperature }] : []),
+    { Icon: Timer, label: "Cook time", value: cookTime, detail: canScaleSalmon ? "For roughly 1-inch fillets" : undefined },
+    ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
 
   function openPrint() {
@@ -292,7 +319,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <h2 id="recipe-title">{entry.title}</h2>
         <p>{entry.description}</p>
         <div className="recipe-meta">
-          <span><Clock3 size={17} /> {entry.minutes} min cook</span>
+          <span><Clock3 size={17} /> {cookTime} cook</span>
           {entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
         </div>
       </div>
@@ -300,7 +327,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     </div>
     <div className="card-body">
       <section className="settings" aria-labelledby="settings-title">
-        <h3 id="settings-title"><CookingPot size={20} /> Instant Pot settings</h3>
+        <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
         <dl className={`settings-grid${openSaute ? " settings-grid-open" : ""}`}>
           {settings.map(({ Icon, label, value, detail }) => <div key={label}>
             <dt><Icon size={17} aria-hidden="true" />{label}</dt>
@@ -311,12 +338,33 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       </section>
       {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4)
         && <GreensCalculator key={version.number} version={version.number} />}
+      {canScaleSalmon && <section className="salmon-scaler" aria-labelledby="salmon-scaler-title">
+        <h3 id="salmon-scaler-title">Scale by salmon weight</h3>
+        <div className="greens-weight">
+          <label htmlFor="salmon-weight">Raw salmon weight</label>
+          <div className="greens-weight-input">
+            <input id="salmon-weight" type="number" inputMode="decimal" step="any" value={salmonWeight}
+              aria-describedby="salmon-weight-unit salmon-weight-help" aria-invalid={!validSalmonWeight}
+              onChange={(event) => setSalmonWeight(event.target.value)} />
+            <span id="salmon-weight-unit">grams</span>
+          </div>
+        </div>
+        <div className="greens-presets" role="group" aria-label="Preset salmon weights">
+          {salmonPresets.map((preset) => <button key={preset} type="button" className="button secondary"
+            aria-pressed={grams === preset} onClick={() => setSalmonWeight(String(preset))}>{weightFormat.format(preset)} g</button>)}
+        </div>
+        <p className="greens-help" id="salmon-weight-help" role="status">{validSalmonWeight
+          ? "Ingredient amounts below update automatically. Spoon measures are approximate."
+          : "Enter a positive weight in grams. Showing the original 1,134 g batch."}</p>
+      </section>}
       <div className="recipe-instructions">
         <section>
           <h3>Ingredients</h3>
-          <ul className="ingredients" key={`${recipe.id}-${version.number}`}>
-            {entry.ingredients.map((ingredient, index) => <li key={index}><label><input type="checkbox" /><span>{ingredient}</span></label></li>)}
-          </ul>
+          <IngredientChecklist ingredients={entry.ingredients} />
+          {entry.optionalIngredients && <>
+            <h4 className="optional-ingredients">{canScaleSalmon ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
+            <IngredientChecklist ingredients={entry.optionalIngredients} />
+          </>}
         </section>
         <section><h3>Directions</h3>
           <ol className="steps" role="list">{entry.steps.map((step, index) => <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{step}</span></li>)}</ol>
@@ -330,6 +378,12 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
       {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
     </div>
-    {printOptions && <RecipePrint version={version} date={versionDateLabel(version)} {...printOptions} onClose={() => setPrintOptions(undefined)} />}
+    {printOptions && <RecipePrint version={entry === version.entry ? version : { ...version, entry }} date={versionDateLabel(version)} {...printOptions} onClose={() => setPrintOptions(undefined)} />}
   </article>;
+}
+
+function IngredientChecklist({ ingredients }: { ingredients: string[] }) {
+  return <ul className="ingredients">
+    {ingredients.map((ingredient, index) => <li key={index}><label><input type="checkbox" /><span>{ingredient}</span></label></li>)}
+  </ul>;
 }

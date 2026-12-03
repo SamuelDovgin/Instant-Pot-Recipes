@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ClipboardPaste, X } from "lucide-react";
 import { saveBrowserRecipe } from "../lib/browser-recipes";
 import { parseDraft } from "../lib/paste";
-import { categories, entrySchema, modes, pressures, warmOptions, type Entry, type SaveResult } from "../lib/recipes";
+import { categories, cookingMethods, cookingSettingsTitle, entrySchema, modes, pressures, warmOptions, type Entry, type SaveResult } from "../lib/recipes";
 
 export function Modal({ label, onClose, children, className = "" }: {
   label: string; onClose: () => void; children: ReactNode; className?: string;
@@ -35,6 +35,8 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
   const [pasteStatus, setPasteStatus] = useState("");
   const [openPaste, setOpenPaste] = useState(false);
   const current = editor.entry;
+  const [cookingMethod, setCookingMethod] = useState<NonNullable<Entry["cookingMethod"]>>(current?.cookingMethod ?? "Instant Pot");
+  const instantPot = cookingMethod === "Instant Pot";
   const title = editor.expectedVersion ? `New version · Version ${editor.expectedVersion + 1}` : "New recipe";
 
   function fillDraft() {
@@ -62,8 +64,16 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
     const fields = new FormData(form);
     const field = (name: string) => String(fields.get(name) ?? "");
     const lines = (name: string) => field(name).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const optionalIngredients = lines("optionalIngredients");
+    const temperature = field("temperature").trim();
+    const maxMinutes = field("maxMinutes");
+    for (const name of ["optionalIngredients", "temperature", "maxMinutes"]) fields.delete(name);
     const checked = entrySchema.safeParse({
       ...Object.fromEntries(fields),
+      ...(!instantPot ? { cookingMethod, mode: "Custom", pressure: "Not applicable", release: "Not applicable", keepWarm: "Not applicable" } : {}),
+      ...(temperature ? { temperature } : {}),
+      ...(maxMinutes ? { maxMinutes: Number(maxMinutes) } : {}),
+      ...(optionalIngredients.length ? { optionalIngredients } : {}),
       minutes: Number(field("minutes")),
       ingredients: lines("ingredients"),
       steps: lines("steps"),
@@ -72,7 +82,8 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
       const key = String(checked.error.issues[0]?.path[0] ?? "");
       const input = form.elements.namedItem(key);
       if (input instanceof HTMLElement) input.focus();
-      setError(`Check ${key === "yield" ? "the batch size" : key === "source" ? "the source URL" : key || "the recipe fields"}. Each ingredient or step should be on its own line.`);
+      setError(key === "maxMinutes" ? "The upper cook time must be greater than the starting cook time."
+        : `Check ${key === "yield" ? "the batch size" : key === "source" ? "the source URL" : key || "the recipe fields"}. Each ingredient or step should be on its own line.`);
       return;
     }
 
@@ -120,16 +131,24 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
           <label>Category <select name="category" defaultValue={current?.category ?? ""} required><option value="" disabled>Select a category</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
           <label>Batch size <input name="yield" maxLength={80} defaultValue={current?.yield} placeholder="e.g. 6 eggs" /></label>
           <label className="span-two">Description <textarea name="description" rows={2} maxLength={500} defaultValue={current?.description} required placeholder="What is it like, and how do you use it?" /></label>
+          <label>Cooking method <select value={cookingMethod} onChange={(event) => setCookingMethod(event.target.value as typeof cookingMethod)}>
+            {cookingMethods.map((method) => <option key={method}>{method}</option>)}
+          </select></label>
         </div>
         <fieldset>
-          <legend>Instant Pot settings</legend>
+          <legend>{cookingSettingsTitle({ cookingMethod })}</legend>
           <div className="form-grid">
-            <label>Program or button <input name="program" maxLength={80} defaultValue={current?.program} required placeholder="e.g. Pressure Cook / Manual" /></label>
-            <Choice title="Custom or preset" name="mode" options={modes} value={current?.mode} />
-            <Choice title="Pressure" name="pressure" options={pressures} value={current?.pressure} />
+            <label>{instantPot ? "Program or button" : "Program or mode"} <input name="program" maxLength={80} defaultValue={current?.program} required placeholder={instantPot ? "e.g. Pressure Cook / Manual" : "e.g. Convection"} /></label>
+            {instantPot && <>
+              <Choice title="Custom or preset" name="mode" options={modes} value={current?.mode} />
+              <Choice title="Pressure" name="pressure" options={pressures} value={current?.pressure} />
+            </>}
+            {!instantPot && <label>Temperature <input name="temperature" maxLength={40} defaultValue={current?.temperature} placeholder="e.g. 425°F" /></label>}
             <label>Cook time (minutes) <input name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={current?.minutes} required placeholder="e.g. 5" /></label>
-            <label>Release method <input name="release" maxLength={180} defaultValue={current?.release} required placeholder="e.g. 5 min natural, then quick" /></label>
-            <Choice title="Keep Warm" name="keepWarm" options={warmOptions} value={current?.keepWarm} />
+            {instantPot ? <>
+              <label>Release method <input name="release" maxLength={180} defaultValue={current?.release} required placeholder="e.g. 5 min natural, then quick" /></label>
+              <Choice title="Keep Warm" name="keepWarm" options={warmOptions} value={current?.keepWarm} />
+            </> : <label>Upper cook time (optional) <input name="maxMinutes" type="number" inputMode="numeric" min={1} max={1440} step={1} defaultValue={current?.maxMinutes} placeholder="Minutes, for a range" /></label>}
             <label>After cooking <input name="finish" maxLength={180} defaultValue={current?.finish} placeholder="e.g. 5 min in an ice bath" /></label>
             <label>Equipment or model <input name="equipment" maxLength={180} defaultValue={current?.equipment} placeholder="e.g. Trivet, 6-quart Duo" /></label>
           </div>
@@ -138,6 +157,7 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
           <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required aria-describedby="ingredient-measurement-hint" placeholder={"237 g (1 cup) water\n1 tsp ground cumin\n1 bay leaf"} /></label>
           <p className="field-hint" id="ingredient-measurement-hint">One ingredient per line. Use grams for larger amounts, with cups where practical. Use teaspoons for small amounts of spice and counts for whole items like bay leaves.</p>
         </div>
+        {(!instantPot || current?.optionalIngredients) && <label>Optional ingredients <textarea name="optionalIngredients" rows={2} defaultValue={current?.optionalIngredients?.join("\n")} placeholder="One ingredient per line" /></label>}
         <label>Directions <textarea name="steps" rows={5} defaultValue={current?.steps.join("\n")} required placeholder="One step per line" /></label>
         <label>Cooking notes <textarea name="notes" maxLength={2000} rows={3} defaultValue={current?.notes} placeholder="What worked, or what to try next?" /></label>
         {editor.expectedVersion ? <label>What changed in this version? <textarea name="change" maxLength={500} rows={2} placeholder="e.g. Reduced the cooking time by one minute" /></label> : <input type="hidden" name="change" value="" />}

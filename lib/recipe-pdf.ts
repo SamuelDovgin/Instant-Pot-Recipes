@@ -1,5 +1,5 @@
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
-import type { Version } from "./recipes";
+import { cookingSettingsTitle, type Version } from "./recipes";
 
 export async function recipePdf(version: Version, date: string, settings: string[]) {
   const [{ default: pdfMake }, { default: fonts }] = await Promise.all([
@@ -26,11 +26,15 @@ export async function recipePdf(version: Version, date: string, settings: string
       { text: entry.title, style: "title" },
       { text: entry.description, margin: [0, 0, 0, 6] },
       ...(entry.yield ? [{ text: entry.yield, style: "meta" }] : []),
-      heading("Instant Pot settings"),
+      heading(cookingSettingsTitle(entry)),
       ...settings.map((text) => ({ text, style: "listItem" })),
       ...(entry.equipment ? [{ text: `Equipment  ${entry.equipment}` }] : []),
       heading("Ingredients"),
       { ul: entry.ingredients.map((text) => ({ text, style: "listItem" })) },
+      ...(entry.optionalIngredients ? [
+        heading("Optional ingredients"),
+        { ul: entry.optionalIngredients.map((text) => ({ text, style: "listItem" })) },
+      ] : []),
       heading("Directions"),
       { ol: entry.steps.map((text) => ({ text, style: "listItem" })) },
       ...(entry.notes || entry.change ? [

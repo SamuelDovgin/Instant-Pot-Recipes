@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Pot Notes – Instant Pot Recipe Diary",
+  "name": "Pot Notes – Instant Pot and Other Recipes",
   "short_name": "Pot Notes",
-  "description": "Instant Pot recipes, settings, and cooking notes.",
+  "description": "Recipes, cooking settings, and notes.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

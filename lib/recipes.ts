@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
@@ -9,6 +10,7 @@ export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack
 export const pressures = ["High", "Low", "Not applicable"] as const;
 export const warmOptions = ["Off", "On", "Not applicable"] as const;
 export const modes = ["Custom", "Preset"] as const;
+export const cookingMethods = ["Instant Pot", "Oven", "Stovetop", "Other"] as const;
 
 const optionalText = (max: number) => z.string().trim().max(max);
 const requiredText = (max: number) => optionalText(max).min(1);
@@ -19,14 +21,18 @@ export const entrySchema = z.object({
   description: requiredText(500),
   yield: optionalText(80),
   program: requiredText(80),
+  cookingMethod: z.enum(cookingMethods).optional(),
+  temperature: optionalText(40).optional(),
   mode: z.enum(modes),
   pressure: z.enum(pressures),
   minutes: z.number().int().min(0).max(1440),
+  maxMinutes: z.number().int().min(0).max(1440).optional(),
   release: requiredText(180),
   keepWarm: z.enum(warmOptions),
   finish: optionalText(180),
   equipment: optionalText(180),
   ingredients: z.array(requiredText(300)).min(1).max(60),
+  optionalIngredients: z.array(requiredText(300)).min(1).max(60).optional(),
   steps: z.array(requiredText(1000)).min(1).max(60),
   notes: optionalText(2000),
   change: optionalText(500),
@@ -36,12 +42,20 @@ export const entrySchema = z.object({
     catch { return false; }
   }),
   draft: optionalText(15000),
-});
+}).refine(({ minutes, maxMinutes }) => maxMinutes === undefined || maxMinutes > minutes, { path: ["maxMinutes"] });
 
 export type Entry = z.infer<typeof entrySchema>;
 export type Version = { number: number; entry: Entry; savedAt?: string; publishedOn?: string };
-export type Recipe = { id: string; image?: string; illustration: "egg" | "rice" | "potato" | "pot"; versions: Version[] };
+export type Recipe = { id: string; image?: string; illustration: "egg" | "fish" | "rice" | "potato" | "pot"; versions: Version[] };
 export type SaveResult = { recipe: Recipe; version: number };
+
+export function cookTimeLabel({ minutes, maxMinutes }: Entry) {
+  return `${minutes}${maxMinutes === undefined ? "" : `–${maxMinutes}`} min`;
+}
+
+export function cookingSettingsTitle({ cookingMethod = "Instant Pot" }: Pick<Entry, "cookingMethod">) {
+  return cookingMethod === "Other" ? "Cooking settings" : `${cookingMethod} settings`;
+}
 
 const potRoast: Entry = {
   title: "Ultimate Instant Pot pot roast",
@@ -438,6 +452,12 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: sesameGarlicGreensStandard, publishedOn: "2026-12-01" },
     ],
   },
+  {
+    id: cajunBlackenedSalmonId,
+    publishedOn: "2026-12-02",
+    illustration: "fish",
+    entry: cajunBlackenedSalmonRecipe,
+  },
 ];
 
 export const starterRecipes: Recipe[] = starters.map(({ entry, publishedOn, initialVersion = 1, revisions = [], ...recipe }) => ({
@@ -461,7 +481,7 @@ export const latest = (recipe: Recipe) => recipe.versions[recipe.versions.length
 export function searchRecipes(recipes: Recipe[], query: string) {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   return recipes.filter((recipe) => words.every((word) => recipe.versions.some(({ entry }) => {
-    const { title, category, description, ingredients, program, notes } = entry;
-    return [title, category, description, ...ingredients, program, notes].join(" ").toLowerCase().includes(word);
+    const { title, category, description, ingredients, optionalIngredients = [], cookingMethod, program, notes } = entry;
+    return [title, category, description, ...ingredients, ...optionalIngredients, cookingMethod, program, notes].join(" ").toLowerCase().includes(word);
   })));
 }

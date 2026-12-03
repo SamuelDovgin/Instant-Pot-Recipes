@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pot Notes · Instant Pot Recipe Diary",
-  description: "Keep your Instant Pot recipes, exact settings, and cooking notes in one personal diary.",
+  title: "Pot Notes · Instant Pot and Other Recipes",
+  description: "Keep your recipes, cooking settings, and notes in one personal diary.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/pot-notes.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Pot Notes" },
