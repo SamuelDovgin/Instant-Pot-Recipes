@@ -7,9 +7,11 @@ import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipe
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
+import { beanBowlCapacity, beanBowlDefaultMl, mexicanPintoBeansId, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { salmonWeightInGrams, salmonWeightInputValue, type SalmonWeightUnit } from "../lib/salmon-weight";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { GreensCalculator } from "./greens-calculator";
+import { BeanBowlControls } from "./bean-bowl-controls";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 import { RecipePrint } from "./recipe-print";
 
@@ -264,6 +266,9 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
   const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
+  const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
+  const [scaleBeansForStorage, setScaleBeansForStorage] = useState(false);
+  const [beanCapacity, setBeanCapacity] = useState(String(beanBowlDefaultMl));
   const [salmonUnit, setSalmonUnit] = useState<SalmonWeightUnit>("g");
   const [salmonWeight, setSalmonWeight] = useState<{ input: string; unit: SalmonWeightUnit }>({ input: String(salmonReferenceGrams), unit: "g" });
   const grams = salmonWeightInGrams(salmonWeight.input, salmonWeight.unit);
@@ -271,9 +276,16 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     ? salmonWeightInputValue(grams, salmonUnit)
     : salmonWeight.input;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
-  const entry = salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
+  const beanControls = recipe.id === mexicanPintoBeansId && version.number === 2 && !version.savedAt;
+  const scaleBeans = beanControls && (beanMethod === "pot-in-pot" || scaleBeansForStorage);
+  const capacityMl = beanBowlCapacity(beanCapacity);
+  const beanBatch = scaleBeans && capacityMl !== undefined
+    ? scaleMexicanPintoBeans(capacityMl, beanMethod === "pot-in-pot" ? beanMethod : "storage")
+    : undefined;
+  const recipeReady = !scaleBeans || beanBatch !== undefined;
+  const entry = beanBatch?.entry ?? (salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
-    : version.entry;
+    : version.entry);
   const versionDate = version.publishedOn ?? version.savedAt;
   const instantPot = !entry.cookingMethod || entry.cookingMethod === "Instant Pot";
   const noPressure = entry.pressure === "Not applicable";
@@ -314,7 +326,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       <div className="card-actions">
-        <button type="button" className="icon-button print-button" onClick={openPrint} aria-label="Print recipe card" aria-haspopup="dialog" title="Print recipe card"><Printer size={19} /></button>
+        <button type="button" className="icon-button print-button" onClick={openPrint} disabled={!recipeReady} aria-label="Print recipe card" aria-haspopup="dialog" title="Print recipe card"><Printer size={19} /></button>
         <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
       </div>
     </div>
@@ -331,6 +343,9 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {recipe.image && <Art recipe={recipe} large />}
     </div>
     <div className="card-body">
+      {beanControls && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
+        onScaleForStorage={setScaleBeansForStorage} capacity={beanCapacity} onCapacity={setBeanCapacity} batch={beanBatch} />}
+      {recipeReady && <>
       <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
         <dl className={`settings-grid${openSaute ? " settings-grid-open" : ""}`}>
@@ -371,7 +386,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       <div className="recipe-instructions">
         <section>
           <h3>Ingredients</h3>
-          <IngredientChecklist ingredients={entry.ingredients} />
+          <IngredientChecklist key={beanBatch && `${beanMethod}-${beanBatch.beansGrams}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
             <IngredientChecklist ingredients={entry.optionalIngredients} />
@@ -388,6 +403,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       </section>}
       {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
       {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
+      </>}
     </div>
     {printOptions && <RecipePrint version={entry === version.entry ? version : { ...version, entry }} date={versionDateLabel(version)} {...printOptions} onClose={() => setPrintOptions(undefined)} />}
   </article>;

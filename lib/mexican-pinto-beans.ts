@@ -1,0 +1,162 @@
+import type { Entry } from "./recipes";
+
+export const mexicanPintoBeansId = "mexican-pinto-beans";
+export const mexicanPintoBeansOriginal: Entry = {
+  title: "Mexican pinto beans",
+  category: "Side dish",
+  description: "No-soak pinto beans with a mild cumin and oregano seasoning, chicken bouillon, and enough broth to serve with the beans.",
+  yield: "",
+  program: "Pressure Cook · Beans",
+  mode: "Preset",
+  pressure: "High",
+  minutes: 45,
+  release: "Full natural release",
+  keepWarm: "Off",
+  finish: "Remove the bay leaf, stir, and keep the broth",
+  equipment: "Instant Pot Pro",
+  ingredients: [
+    "454 g (1 lb) dry pinto beans",
+    "1,185 g (about 5 US cups) water",
+    "About 150 g (1 medium) white onion, diced",
+    "About 10 g (3 cloves) garlic, minced",
+    "14 g (1 tbsp) olive oil",
+    "1 tsp chicken bouillon powder",
+    "¾ tsp salt",
+    "1 tsp ground cumin",
+    "½ tsp Mexican oregano",
+    "½ tsp chili powder",
+    "¼ tsp MSG (optional)",
+    "1 bay leaf",
+  ],
+  steps: [
+    "Sort and rinse the dry pinto beans. Dice the onion and mince the garlic.",
+    "Add all the ingredients to the inner pot. Keep the contents at or below the pressure-cooking half-full mark.",
+    "Lock the lid and set the steam-release switch to Seal. Select Pressure Cook and the Beans preset. Set High pressure and 45 minutes, with Reminder, Keep Warm, and Delay Start off. Press Start.",
+    "Let pressure release fully on its own. This takes about 15–30 minutes. Wait for the float valve to drop before opening.",
+    "Remove the bay leaf, check that the beans are tender, and stir. Keep the cooking liquid and adjust the salt to taste.",
+  ],
+  notes: "If your model has no Beans preset, use custom Pressure Cook on High for the same 45 minutes.",
+  change: "",
+  source: "",
+  draft: "",
+};
+
+export const beanBowlDefaultMl = 800;
+export const beanBowlMinMl = 400;
+export const beanBowlMaxMl = 2500;
+export const instantPotProManual = "https://www.williams-sonoma.com/netstorage/pdf/Instant-Pot-Pro-Multi-Use-Pressure-Cooker-EN-US-UserManual.pdf";
+export const pyrexCare = "https://pyrexhome.com/pages/product-warranties-safety-and-usage";
+export const leftoverCare = "https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely/";
+
+const minimumPotWater = 375;
+const originalBeansGrams = 454;
+const originalWaterGrams = 1185;
+const cupMl = 236.588;
+const prep = mexicanPintoBeansOriginal.steps[0];
+const coolLeftovers = "Cover and refrigerate leftovers in a shallow container at 40°F (4°C) or below within 2 hours of cooking (1 hour above 90°F/32°C). Use within 3–4 days.";
+const release = "Leave the switch at Seal for a full natural release. Allow roughly 15–30 minutes after cooking. Open only once the float valve drops.";
+const finish = "Remove the bay leaf, stir, and check that the beans are tender throughout. Keep the broth and adjust the salt to taste.";
+
+export const mexicanPintoBeans: Entry = {
+  ...mexicanPintoBeansOriginal,
+  equipment: "6-quart Instant Pot Pro with its stainless steel inner pot",
+  steps: [
+    prep,
+    "Add all ingredients to the stainless steel inner pot. Check that the beans are submerged and the contents are at or below the Half Fill line.",
+    mexicanPintoBeansOriginal.steps[2],
+    release,
+    finish,
+    coolLeftovers,
+  ],
+  notes: "From Start, plan on roughly 10–20 minutes to pressurize, 45 minutes at High pressure, and 15–30 minutes for full natural release (about 70–95 minutes total). Set a phone check-in for 70 minutes after pressing Start. If your model has no Beans preset, use custom Pressure Cook on High for 45 minutes.",
+  change: "Added bowl-volume scaling, a stainless steel pot-in-pot method, and timing and leftover storage guidance.",
+  source: instantPotProManual,
+};
+
+export function beanBowlCapacity(input: string) {
+  const ml = Number(input);
+  return Number.isInteger(ml) && ml >= beanBowlMinMl && ml <= beanBowlMaxMl ? ml : undefined;
+}
+
+const fractions = ["", "¹⁄₁₆", "⅛", "³⁄₁₆", "¼", "⁵⁄₁₆", "⅜", "⁷⁄₁₆", "½", "⁹⁄₁₆", "⅝", "¹¹⁄₁₆", "¾", "¹³⁄₁₆", "⅞", "¹⁵⁄₁₆"] as const;
+
+function fraction(value: number, denominator: 8 | 16) {
+  const units = Math.round(value * denominator);
+  const whole = Math.floor(units / denominator);
+  const remainder = fractions[(units % denominator) * (16 / denominator)];
+  return [whole || "", remainder].filter(Boolean).join(" ");
+}
+
+function spoon(tsp: number, ingredient: string) {
+  const amount = fraction(tsp, 16);
+  return amount ? `About ${amount} tsp ${ingredient}` : `A small pinch of ${ingredient}`;
+}
+
+function water(grams: number) {
+  const cups = Number((grams / cupMl).toFixed(2));
+  return `${grams} g (about ${cups} US ${cups === 1 ? "cup" : "cups"}) water`;
+}
+
+function cups(value: number) {
+  const amount = fraction(value, 8);
+  return `${amount} US ${value >= 1.0625 ? "cups" : "cup"}`;
+}
+
+export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "pot-in-pot") {
+  const potInPot = method === "pot-in-pot";
+  const halfFillMl = Math.floor(capacityMl / 2);
+  // Budget 5 mL per gram of dry beans for the combined starting ingredients.
+  // Round down to 5 g and verify the real fill against the bowl in the kitchen.
+  const beansGrams = Math.floor(halfFillMl / 25) * 5;
+  const ratio = beansGrams / originalBeansGrams;
+  const recipeWater = Math.round(originalWaterGrams * ratio);
+  const cookingWater = potInPot ? recipeWater : Math.max(recipeWater, minimumPotWater);
+  const potWater = water(minimumPotWater);
+  const extraBroth = !potInPot && recipeWater < minimumPotWater;
+  const ingredients = [
+    `${beansGrams} g (about ${cups(ratio * 2)}) dry pinto beans`,
+    `${water(cookingWater)} ${potInPot ? "for the beans in the bowl" : "for the beans"}`,
+    `About ${Math.round(150 * ratio)} g (about ${cups(ratio * 1.5)}) white onion, diced`,
+    `About ${Math.round(10 * ratio)} g (about ${fraction(ratio * 3, 8)} clove${ratio * 3 > 1 ? "s" : ""}) garlic, minced`,
+    `${Math.max(1, Math.round(14 * ratio))} g (about ${fraction(ratio * 3, 8)} tsp) olive oil`,
+    spoon(ratio, "chicken bouillon powder"),
+    spoon(0.75 * ratio, "salt"),
+    spoon(ratio, "ground cumin"),
+    spoon(0.5 * ratio, "Mexican oregano"),
+    spoon(0.5 * ratio, "chili powder"),
+    spoon(0.25 * ratio, "MSG (optional)"),
+    "1 small piece of bay leaf (optional)",
+  ];
+  if (potInPot) ingredients.push(`${potWater} for the stainless steel pot beneath the trivet`);
+
+  const entry: Entry = {
+    ...mexicanPintoBeans,
+    yield: `Small batch from ${beansGrams} g dry beans`,
+    equipment: potInPot
+      ? "6-quart Instant Pot Pro, its stainless steel inner pot, trivet with handles, and a compatible stainless steel pressure-cooking insert"
+      : mexicanPintoBeans.equipment,
+    program: potInPot ? "Pressure Cook" : mexicanPintoBeans.program,
+    mode: potInPot ? "Custom" : mexicanPintoBeans.mode,
+    ingredients,
+    steps: [
+      prep,
+      ...(potInPot ? [
+        `Put the beans, their cooking water, and the seasonings in the steel bowl. Submerge the beans and keep the combined starting ingredients at or below ${halfFillMl} mL (half your bowl's brim capacity) or the insert's lower fill limit. Check the level before cooking. Scale down if needed.`,
+        `Pour the separate ${potWater} into the main steel pot. Set the bowl uncovered on a stable trivet above the water, with clearance around it and below the lid and valves. Follow the insert's fit and use instructions.`,
+        "Lock the cooker lid, set the switch to Seal, and select custom Pressure Cook on High for 45 minutes. Turn Reminder, Keep Warm, and Delay Start off, then press Start.",
+      ] : mexicanPintoBeans.steps.slice(1, 3)),
+      release,
+      ...(potInPot ? ["Lift the bowl out with the trivet handles and dry oven mitts. Set it on a heat-safe surface."] : []),
+      finish + " If any beans are firm, simmer them in a saucepan until tender, adding water as needed.",
+      potInPot
+        ? `Serve a portion and use the same bowl for the leftovers if it is shallow and rated for fridge storage. Divide into shallow containers if needed. ${coolLeftovers}`
+        : `Ladle into a shallow storage bowl, leaving room for the lid. Split the batch if needed. For Pyrex, use a room-temperature dish and follow its cooling directions before refrigerating. ${coolLeftovers}`,
+    ],
+    notes: [
+      "From Start, plan on roughly 10–20 minutes to pressurize, 45 minutes at High pressure, and 15–30 minutes for full natural release (about 70–95 minutes total). Set a phone check-in for 70 minutes after pressing Start.",
+      potInPot ? "Pot-in-pot timing is a starting estimate based on the direct recipe. The beans’ tenderness is the test." : "Use custom Pressure Cook on High for 45 minutes if your model has no Beans preset.",
+      extraBroth ? "This small batch uses the 6-quart Pro’s 375 mL minimum, so it makes extra broth." : "",
+    ].filter(Boolean).join(" "),
+  };
+  return { entry, beansGrams, halfFillMl, extraBroth };
+}

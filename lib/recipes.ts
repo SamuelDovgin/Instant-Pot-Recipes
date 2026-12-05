@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithWeighedGreenOnions } from "./ham-broccoli-quiche";
+import { mexicanPintoBeans, mexicanPintoBeansId, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
@@ -212,48 +213,11 @@ const minimumWaterPlainChicken: Entry = {
 
 const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
-    id: "mexican-pinto-beans",
+    id: mexicanPintoBeansId,
     publishedOn: "2026-11-28",
     illustration: "pot",
-    entry: {
-      title: "Mexican pinto beans",
-      category: "Side dish",
-      description: "No-soak pinto beans with a mild cumin and oregano seasoning, chicken bouillon, and enough broth to serve with the beans.",
-      yield: "",
-      program: "Pressure Cook · Beans",
-      mode: "Preset",
-      pressure: "High",
-      minutes: 45,
-      release: "Full natural release",
-      keepWarm: "Off",
-      finish: "Remove the bay leaf, stir, and keep the broth",
-      equipment: "Instant Pot Pro",
-      ingredients: [
-        "454 g (1 lb) dry pinto beans",
-        "1,185 g (about 5 US cups) water",
-        "About 150 g (1 medium) white onion, diced",
-        "About 10 g (3 cloves) garlic, minced",
-        "14 g (1 tbsp) olive oil",
-        "1 tsp chicken bouillon powder",
-        "¾ tsp salt",
-        "1 tsp ground cumin",
-        "½ tsp Mexican oregano",
-        "½ tsp chili powder",
-        "¼ tsp MSG (optional)",
-        "1 bay leaf",
-      ],
-      steps: [
-        "Sort and rinse the dry pinto beans. Dice the onion and mince the garlic.",
-        "Add all the ingredients to the inner pot. Keep the contents at or below the pressure-cooking half-full mark.",
-        "Lock the lid and set the steam-release switch to Seal. Select Pressure Cook and the Beans preset. Set High pressure and 45 minutes, with Reminder, Keep Warm, and Delay Start off. Press Start.",
-        "Let pressure release fully on its own. This takes about 15–30 minutes. Wait for the float valve to drop before opening.",
-        "Remove the bay leaf, check that the beans are tender, and stir. Keep the cooking liquid and adjust the salt to taste.",
-      ],
-      notes: "If your model has no Beans preset, use custom Pressure Cook on High for the same 45 minutes.",
-      change: "",
-      source: "",
-      draft: "",
-    },
+    entry: mexicanPintoBeansOriginal,
+    revisions: [{ entry: mexicanPintoBeans, publishedOn: "2026-12-05" }],
   },
   {
     id: "hard-boiled-eggs-4-5-5",

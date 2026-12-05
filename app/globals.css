@@ -142,7 +142,10 @@ h1, h2, h3 { font-weight: 500; }
 .settings-grid dd small { display: block; margin-top: .3rem; color: var(--muted); font-size: .83rem; font-weight: 500; }
 .equipment { margin-top: .6rem; font-size: .9rem; color: var(--muted); }
 .equipment strong { color: var(--ink); margin-right: .26rem; }
-.greens-calculator, .salmon-scaler { display: grid; gap: .85rem; margin-top: 1.55rem; padding: clamp(.75rem, 3vw, 1.25rem); border: 1px solid var(--line); border-radius: .75rem; background: #fbf7ee; }
+.greens-calculator, .salmon-scaler, .bean-bowl-controls { display: grid; gap: .85rem; margin-top: 1.55rem; padding: clamp(.75rem, 3vw, 1.25rem); border: 1px solid var(--line); border-radius: .75rem; background: #fbf7ee; }
+.bean-bowl-controls { margin: 0 0 1.55rem; }
+.bean-bowl-controls a { color: var(--rust-dark); text-decoration: underline; text-underline-offset: .15em; }
+.bean-bowl-controls .greens-rounding p { margin-top: .45rem; }
 .greens-options { display: grid; gap: .15rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .greens-options legend, .greens-weight label { padding: 0; font-weight: 700; }
 .greens-options label { display: flex; align-items: center; gap: .55rem; width: fit-content; min-height: 2.3rem; cursor: pointer; }
@@ -302,7 +305,7 @@ body:has(.modal[open]) { overflow: hidden; }
 
 @media print {
   body, body:has(.modal[open]) { background: #fff; color: #111; overflow: visible; }
-  .site-header, .site-footer, .shelf-heading, .storage-note, .recipe-list, .card-actions, .load-error, .skip-link, .modal, .modal::backdrop, .greens-calculator, .salmon-scaler { display: none !important; }
+  .site-header, .site-footer, .shelf-heading, .storage-note, .recipe-list, .card-actions, .load-error, .skip-link, .modal, .modal::backdrop, .greens-calculator, .salmon-scaler, .bean-bowl-controls { display: none !important; }
   .shell, .shelf, .shelf-layout { display: block; width: 100%; margin: 0; }
   .recipe-card { box-shadow: none; overflow: visible; }
   .card-intro, .settings { break-inside: avoid; }
