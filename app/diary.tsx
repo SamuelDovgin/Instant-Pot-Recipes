@@ -8,7 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
 import { beanBowlCapacity, beanBowlDefaultMl, mexicanPintoBeansId, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
-import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBrothVersion, potRoastGravyNoteVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
+import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
@@ -266,7 +266,8 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
 function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
-  const potRoastVersion = version.number === potRoastGravyNoteVersion ? potRoastBrothVersion : version.number;
+  const potRoastVersion = version.number >= potRoastBrothVersion && version.number <= latestPotRoastBrothVersion
+    ? potRoastBrothVersion : version.number;
   const roastVersion = recipe.id === potRoastId && !version.savedAt &&
     (potRoastVersion === potRoastSteamerVersion || potRoastVersion === potRoastBrothVersion) ? potRoastVersion : undefined;
   const roastScaler = roastVersion !== undefined;

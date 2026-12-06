@@ -291,6 +291,15 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
         entry: { ...potRoastWithBrothCookedVegetables, change: "Gravy is “optional”." },
         publishedOn: "2026-12-06",
       },
+      {
+        entry: {
+          ...potRoastWithBrothCookedVegetables,
+          finish: "Vegetables cook on High for 4 min in broth. Quick-release right away if suitable, or use full natural release.",
+          notes: `The potatoes and carrots came out perfect after 4 minutes on High in the broth followed by an immediate quick release.\n\nGravy is “optional”.\n\n${potRoastWithBrothCookedVegetables.notes}`,
+          change: "Recorded the result of the December 6 vegetable cook.",
+        },
+        publishedOn: "2026-12-06",
+      },
     ],
   },
   {

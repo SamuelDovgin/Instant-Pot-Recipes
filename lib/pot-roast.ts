@@ -4,7 +4,7 @@ import { gramsPerPound } from "./weight";
 export const potRoastId = "ultimate-instant-pot-pot-roast";
 export const potRoastSteamerVersion = 4;
 export const potRoastBrothVersion = 5;
-export const potRoastGravyNoteVersion = 6;
+export const latestPotRoastBrothVersion = 7;
 export const potRoastReferenceGrams = 1742;
 export const defaultPotRoastPounds = 5;
 export const defaultPotRoastGrams = defaultPotRoastPounds * gramsPerPound;
