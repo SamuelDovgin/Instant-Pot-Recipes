@@ -5,6 +5,7 @@ import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuich
 import { mexicanPintoBeans, mexicanPintoBeansId, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
+import { defaultPotRoastGrams, potRoastId, scalePotRoast } from "./pot-roast";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
 
@@ -141,6 +142,15 @@ const timedReleasePotRoast: Entry = {
   change: "Added a 30-minute timed release option for the beef and updated the cooking-day estimate. The beef and vegetable cook settings and Version 2 ingredient amounts carry forward.",
 };
 
+const scalablePotRoast: Entry = {
+  ...timedReleasePotRoast,
+  ...scalePotRoast(defaultPotRoastGrams),
+  finish: "Vegetables: High for 4 min over fresh water, then quick release if suitable",
+  equipment: "6-quart Instant Pot Pro, wire rack, rimmed tray, steamer basket, and food thermometer",
+  notes: "Beef timing per batch from Start: roughly 15–20 min to pressurize, 60 min on High, and 20–40 min for full natural release, or about 95–120 min total. Use the 95-minute phone timer to check in. Start the separate 30-minute release timer at the cooker’s cycle end if using the timed option. Wait for the float valve before opening. A fuller or fattier batch can take longer.\n\nFor one batch, plan on another 40–50 min for prep, searing, and building the braise, 15–20 min to steam the vegetables including pressure build and release, and about 25–30 min for the gravy and rest. Add time for extra batches or if the beef needs more cooking. Keep the same beef cook time for pieces about 2–2½ inches thick.",
+  change: "Added a raw chuck roast weight input in pounds and grams, starting at 5 lb. Scaled the brine, produce, seasonings, and gravy. Added fill-line and batch instructions and steamed the vegetables separately over fresh water.",
+};
+
 const plainChicken: Entry = {
   title: "Plain boiled chicken",
   category: "Main dish",
@@ -257,13 +267,14 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     },
   },
   {
-    id: "ultimate-instant-pot-pot-roast",
+    id: potRoastId,
     publishedOn: "2026-11-29",
     illustration: "pot",
     entry: potRoast,
     revisions: [
       { entry: balancedPotRoast, publishedOn: "2026-11-29" },
       { entry: timedReleasePotRoast, publishedOn: "2026-11-29" },
+      { entry: scalablePotRoast, publishedOn: "2026-12-05" },
     ],
   },
   {

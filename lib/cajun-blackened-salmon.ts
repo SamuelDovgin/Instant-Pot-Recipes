@@ -1,6 +1,6 @@
 import { cajunBlackenedSalmonDraft } from "./cajun-blackened-salmon-draft";
 import type { Entry } from "./recipes";
-import { gramsPerPound } from "./salmon-weight";
+import { gramsPerPound } from "./weight";
 import { formatGrams } from "./sesame-garlic-greens";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";

@@ -1,12 +1,12 @@
 export const gramsPerPound = 453.59237;
-export type SalmonWeightUnit = "g" | "lb";
+export type WeightUnit = "g" | "lb";
 
-export function salmonWeightInGrams(input: string, unit: SalmonWeightUnit) {
+export function weightInGrams(input: string, unit: WeightUnit) {
   const grams = Number(input) * (unit === "lb" ? gramsPerPound : 1);
   return grams > 0 && Number.isSafeInteger(Math.ceil(grams)) ? grams : undefined;
 }
 
-export function salmonWeightInputValue(grams: number, unit: SalmonWeightUnit) {
+export function weightInputValue(grams: number, unit: WeightUnit) {
   const converted = unit === "lb" ? grams / gramsPerPound : grams;
   const rounded = Number(converted.toFixed(unit === "lb" ? 4 : 2));
   return String(rounded || converted);
