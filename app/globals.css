@@ -115,9 +115,7 @@ h1, h2, h3 { font-weight: 500; }
 .version-select { position: relative; max-width: 100%; color: var(--rust-dark); }
 .version-select select { appearance: none; padding: .36rem 2.04rem .36rem .68rem; min-height: 2.44rem; max-width: 100%; border: 1px solid #eed6ca; border-radius: .55rem; background: #fbede5; font-weight: 700; font-size: .91rem; cursor: pointer; }
 .version-select svg { position: absolute; top: 50%; transform: translateY(-50%); right: .53rem; pointer-events: none; }
-.card-actions { display: flex; gap: .43rem; align-items: center; }
-.card-actions .button, .card-actions .icon-button { min-height: 2.44rem; }
-.card-actions .icon-button { width: 2.44rem; }
+.card-toolbar .version-button { min-height: 2.44rem; }
 .card-intro { display: grid; padding: 1.4rem 1.4rem 1.32rem; gap: 1.35rem; align-items: center; background: #fffaf3; border-bottom: 1px solid var(--line); }
 .card-intro.has-photo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .category { display: inline-block; color: var(--rust-dark); font-size: .76rem; line-height: 1.2; font-weight: 700; letter-spacing: .105em; text-transform: uppercase; }
@@ -212,10 +210,6 @@ body:has(.modal[open]) { overflow: hidden; }
 .modal-heading { display: flex; justify-content: space-between; align-items: center; gap: .9rem; padding: .78rem 1.35rem; position: sticky; top: 0; z-index: 1; background: var(--card); border-bottom: 1px solid var(--line); }
 .modal-heading h2 { font: 500 clamp(1.64rem, 4vw, 2.25rem)/1.12 var(--display); letter-spacing: -.045em; }
 .modal-body { padding: 1rem 1.35rem 1.35rem; }
-.print-dialog { display: grid; gap: .6rem; }
-.print-dialog > p + p { color: var(--muted); }
-.print-status:empty { display: none; }
-.print-options { display: flex; flex-wrap: wrap; gap: .55rem; }
 .guide-content { display: grid; gap: 1rem; }
 .guide-content h3 { font: 500 1.35rem/1.15 var(--display); }
 .guide-content p { margin-top: .32rem; color: var(--muted); }
@@ -265,7 +259,7 @@ body:has(.modal[open]) { overflow: hidden; }
   .card-toolbar { padding: .58rem .8rem; }
   .version-select select { min-height: 2.65rem; padding-right: 1.6rem; }
   .version-select svg { right: .35rem; }
-  .card-actions .button, .card-actions .icon-button { min-height: 2.65rem; }
+  .card-toolbar .version-button { min-height: 2.65rem; }
   .version-button { padding-inline: .65rem; }
   .card-intro { padding: .93rem .8rem; gap: .78rem; }
   .card-intro.has-photo { grid-template-columns: minmax(0, 1fr); }
@@ -293,26 +287,10 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (max-width: 350px) {
   .new-button-word { display: none; }
   .card-toolbar { padding-inline: .57rem; gap: .3rem; }
-  .card-actions { gap: .28rem; }
   .version-select select { padding-inline: .43rem 1.42rem; font-size: .84rem; }
-  .card-actions .icon-button { width: 2.25rem; }
   .version-button { padding-inline: .31rem; font-size: .84rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-}
-
-@media print {
-  body, body:has(.modal[open]) { background: #fff; color: #111; overflow: visible; }
-  .site-header, .site-footer, .shelf-heading, .storage-note, .recipe-list, .card-actions, .load-error, .skip-link, .modal, .modal::backdrop, .greens-calculator, .weight-scaler, .bean-bowl-controls { display: none !important; }
-  .shell, .shelf, .shelf-layout { display: block; width: 100%; margin: 0; }
-  .recipe-card { box-shadow: none; overflow: visible; }
-  .card-intro, .settings { break-inside: avoid; }
-  .recipe-instructions { display: block; }
-  .recipe-instructions section + section { margin-top: .8rem; }
-  .steps li, .ingredients li { break-inside: avoid; }
-  .ingredients input:checked + span { color: inherit; text-decoration: none; }
-  .version-select svg { display: none; }
-  .version-select select { border: 0; padding: 0; background: transparent; }
 }

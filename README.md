@@ -1,6 +1,6 @@
 # Pot Notes
 
-A one-page Instant Pot diary with searchable recipe cards, immutable recipe versions, a paste-assisted editor, and printable cooking instructions. The hosted Site uses ChatGPT sign-in and stores each account’s diary in D1. The home screen manifest and icon support opening the site as an iPhone web app.
+A one-page Instant Pot diary with searchable recipe cards, immutable recipe versions, and a paste-assisted editor. The hosted Site uses ChatGPT sign-in and stores each account’s diary in D1. The home screen manifest and icon support opening the site as an iPhone web app.
 
 ## Development
 

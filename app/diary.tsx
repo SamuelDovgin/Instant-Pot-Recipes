@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, Plus, Printer, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
+import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
 import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
@@ -14,7 +14,6 @@ import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight"
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
-import { RecipePrint } from "./recipe-print";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 const weightFormat = new Intl.NumberFormat("en-US");
@@ -271,7 +270,6 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
   const defaultUnit = roastScaler ? "lb" : "g";
   const defaultWeight = roastScaler ? defaultPotRoastPounds : salmonReferenceGrams;
-  const [printOptions, setPrintOptions] = useState<{ settings: string[]; offerNativePrint: boolean }>();
   const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
   const [scaleBeansForStorage, setScaleBeansForStorage] = useState(false);
   const [beanCapacity, setBeanCapacity] = useState(String(beanBowlDefaultMl));
@@ -308,15 +306,6 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
     ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
-
-  function openPrint() {
-    const standalone = matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone;
-    setPrintOptions({
-      settings: settings.map(({ label, value, detail }) => [label, value, detail].filter(Boolean).join("  ·  ")),
-      offerNativePrint: !standalone && window.top === window,
-    });
-  }
 
   const weightIngredient = roastScaler ? "chuck roast" : "salmon";
   const weightPresets = roastScaler ? roastPresets : salmonPresets;
@@ -360,10 +349,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </select>
         <ChevronDown size={16} aria-hidden="true" />
       </label>
-      <div className="card-actions">
-        <button type="button" className="icon-button print-button" onClick={openPrint} disabled={!recipeReady || (roastScaler && grams === undefined)} aria-label="Print recipe card" aria-haspopup="dialog" title="Print recipe card"><Printer size={19} /></button>
-        <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
-      </div>
+      <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
     </div>
     <div className={`card-intro${recipe.image ? " has-photo" : ""}`}>
       <div className="card-summary">
@@ -417,7 +403,6 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
       </>}
     </div>
-    {printOptions && <RecipePrint version={entry === version.entry ? version : { ...version, entry }} date={versionDateLabel(version)} {...printOptions} onClose={() => setPrintOptions(undefined)} />}
   </article>;
 }
 
