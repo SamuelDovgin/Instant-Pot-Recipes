@@ -8,7 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
 import { beanBowlCapacity, beanBowlDefaultMl, mexicanPintoBeansId, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
-import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastId, potRoastReferenceGrams, potRoastVersionWithScaler, scalePotRoast } from "../lib/pot-roast";
+import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
@@ -266,7 +266,9 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
 function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
-  const roastScaler = recipe.id === potRoastId && version.number === potRoastVersionWithScaler && !version.savedAt;
+  const roastVersion = recipe.id === potRoastId && !version.savedAt &&
+    (version.number === potRoastSteamerVersion || version.number === potRoastBrothVersion) ? version.number : undefined;
+  const roastScaler = roastVersion !== undefined;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
   const defaultUnit = roastScaler ? "lb" : "g";
   const defaultWeight = roastScaler ? defaultPotRoastPounds : salmonReferenceGrams;
@@ -285,7 +287,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : undefined;
   const recipeReady = !scaleBeans || beanBatch !== undefined;
   const entry = beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
-    ? { ...version.entry, ...scalePotRoast(grams) }
+    ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
     : version.entry);
