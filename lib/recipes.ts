@@ -287,6 +287,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: timedReleasePotRoast, publishedOn: "2026-11-29" },
       { entry: scalablePotRoast, publishedOn: "2026-12-05" },
       { entry: potRoastWithBrothCookedVegetables, publishedOn: "2026-12-06" },
+      {
+        entry: { ...potRoastWithBrothCookedVegetables, change: "Gravy is “optional”." },
+        publishedOn: "2026-12-06",
+      },
     ],
   },
   {
