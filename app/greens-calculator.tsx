@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Copy } from "lucide-react";
-import { defaultGreens, formatGrams, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
+import { formatGrams } from "../lib/weight";
+import { defaultGreens, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];

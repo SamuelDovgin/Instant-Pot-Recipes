@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatGrams, formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru } from "../lib/sesame-garlic-greens.ts";
+import { formatGrams } from "../lib/weight.ts";
+import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "../lib/sesame-garlic-greens.ts";
 
 test("250 g matches the supplied seasoning weights and rounded measures", () => {
   const sharedMeasures = ["1¼ tsp", "1 clove", "1¾ tbsp", "1¾ tsp", "⅛ tsp", "⅛ tsp"];
@@ -101,4 +102,22 @@ test("Version 4 scales the preferred salt and MSG totals and reserves vinegar fo
   assert.match(formatScaledGreensRecipe("sprouts", 250, 4), /Stir in the sugar if using/);
   assert.ok(sesameGarlicGreensStandard.ingredients.includes("1 g (about ⅛ tsp) fine salt"));
   assert.ok(sesameGarlicGreensStandard.ingredients.includes("0.9 g (about ¼ tsp) MSG"));
+});
+
+test("ingredient checklists include the calculator's seasoning weights for each saved formula", () => {
+  const entries = [
+    sesameGarlicGreensRecipe,
+    sesameGarlicGreensWithGochugaru,
+    sesameGarlicGreensWithSugarAndVinegar,
+    sesameGarlicGreensStandard,
+  ];
+  for (const [index, entry] of entries.entries()) {
+    const weights = scaleGreensSeasoning("microgreens", 250, index + 1);
+    assert.deepEqual(
+      entry.ingredients.slice(2).map((row) => row.match(/^(?:About )?([\d.]+ g)/)?.[1]),
+      weights.map(({ grams }) => formatGrams(grams)),
+    );
+  }
+  assert.ok(sesameGarlicGreensStandard.ingredients.includes("About 1 g (½ tsp) gochugaru"));
+  assert.ok(sesameGarlicGreensStandard.ingredients.includes("0.8 g (about ¼ tsp) sugar"));
 });

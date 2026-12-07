@@ -1,4 +1,17 @@
 import type { Entry } from "./recipes";
+import { formatGrams } from "./weight";
+
+const seasonings = [
+  { name: "chicken bouillon powder", grams: 4, teaspoons: 1 },
+  { name: "salt", grams: 4.5, teaspoons: 0.75 },
+  { name: "ground cumin", grams: 2, teaspoons: 1 },
+  { name: "Mexican oregano", grams: 0.5, teaspoons: 0.5 },
+  { name: "chili powder", grams: 1.4, teaspoons: 0.5 },
+  { name: "MSG (optional)", grams: 1, teaspoons: 0.25 },
+];
+
+// Sixteenths keep the small bowl's spoon equivalents useful.
+const fractions = ["", "¹⁄₁₆", "⅛", "³⁄₁₆", "¼", "⁵⁄₁₆", "⅜", "⁷⁄₁₆", "½", "⁹⁄₁₆", "⅝", "¹¹⁄₁₆", "¾", "¹³⁄₁₆", "⅞", "¹⁵⁄₁₆"] as const;
 
 export const mexicanPintoBeansId = "mexican-pinto-beans";
 export const mexicanPintoBeansOriginal: Entry = {
@@ -20,13 +33,8 @@ export const mexicanPintoBeansOriginal: Entry = {
     "About 150 g (1 medium) white onion, diced",
     "About 10 g (3 cloves) garlic, minced",
     "14 g (1 tbsp) olive oil",
-    "1 tsp chicken bouillon powder",
-    "¾ tsp salt",
-    "1 tsp ground cumin",
-    "½ tsp Mexican oregano",
-    "½ tsp chili powder",
-    "¼ tsp MSG (optional)",
-    "1 bay leaf",
+    ...seasoningIngredients(1),
+    "About 0.15 g (1 dried bay leaf)",
   ],
   steps: [
     "Sort and rinse the dry pinto beans. Dice the onion and mince the garlic.",
@@ -78,8 +86,6 @@ export function beanBowlCapacity(input: string) {
   return Number.isInteger(ml) && ml >= beanBowlMinMl && ml <= beanBowlMaxMl ? ml : undefined;
 }
 
-const fractions = ["", "¹⁄₁₆", "⅛", "³⁄₁₆", "¼", "⁵⁄₁₆", "⅜", "⁷⁄₁₆", "½", "⁹⁄₁₆", "⅝", "¹¹⁄₁₆", "¾", "¹³⁄₁₆", "⅞", "¹⁵⁄₁₆"] as const;
-
 function fraction(value: number, denominator: 8 | 16) {
   const units = Math.round(value * denominator);
   const whole = Math.floor(units / denominator);
@@ -87,9 +93,11 @@ function fraction(value: number, denominator: 8 | 16) {
   return [whole || "", remainder].filter(Boolean).join(" ");
 }
 
-function spoon(tsp: number, ingredient: string) {
-  const amount = fraction(tsp, 16);
-  return amount ? `About ${amount} tsp ${ingredient}` : `A small pinch of ${ingredient}`;
+function seasoningIngredients(ratio: number) {
+  return seasonings.map(({ name, grams, teaspoons }) => {
+    const spoon = fraction(teaspoons * ratio, 16);
+    return `About ${formatGrams(grams * ratio)} (${spoon ? `${spoon} tsp` : "a small pinch"}) ${name}`;
+  });
 }
 
 function water(grams: number) {
@@ -119,13 +127,8 @@ export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "
     `About ${Math.round(150 * ratio)} g (about ${cups(ratio * 1.5)}) white onion, diced`,
     `About ${Math.round(10 * ratio)} g (about ${fraction(ratio * 3, 8)} clove${ratio * 3 > 1 ? "s" : ""}) garlic, minced`,
     `${Math.max(1, Math.round(14 * ratio))} g (about ${fraction(ratio * 3, 8)} tsp) olive oil`,
-    spoon(ratio, "chicken bouillon powder"),
-    spoon(0.75 * ratio, "salt"),
-    spoon(ratio, "ground cumin"),
-    spoon(0.5 * ratio, "Mexican oregano"),
-    spoon(0.5 * ratio, "chili powder"),
-    spoon(0.25 * ratio, "MSG (optional)"),
-    "1 small piece of bay leaf (optional)",
+    ...seasoningIngredients(ratio),
+    "Under 0.1 g (1 small piece of dried bay leaf, optional)",
   ];
   if (potInPot) ingredients.push(`${potWater} for the stainless steel pot beneath the trivet`);
 

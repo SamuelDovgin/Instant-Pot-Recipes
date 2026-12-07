@@ -1,7 +1,6 @@
 import { cajunBlackenedSalmonDraft } from "./cajun-blackened-salmon-draft";
 import type { Entry } from "./recipes";
-import { gramsPerPound } from "./weight";
-import { formatGrams } from "./sesame-garlic-greens";
+import { formatGrams, gramsPerPound } from "./weight";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";
 export const salmonReferenceGrams = 1134;
@@ -86,11 +85,11 @@ export function scaleCajunBlackenedSalmon(salmonGrams: number, version: SalmonRe
       scaled(fineSalt),
       ...seasonings.map(scaled),
       scaled(avocadoOil),
-      `${citrus} ${citrus === 1 ? "lemon or lime" : "lemons or limes"}, for serving`,
+      `About ${58 * citrus}–${67 * citrus} g edible portion (${citrus} medium ${citrus === 1 ? "lemon or lime" : "lemons or limes"}), for serving`,
     ],
     optionalIngredients: [
       ...crema.map(scaled),
-      citrus === 1 ? "A small pinch of MSG, to taste" : `About ${citrus} small pinches of MSG, to taste`,
+      `About ${formatGrams(0.25 * citrus)} (${citrus === 1 ? "a small pinch" : `${citrus} small pinches`}) MSG, to taste`,
     ],
     steps: [
       `Dry-brine. Cut the salmon into serving-size fillets and pat thoroughly dry. Distribute ${formatGrams(fineSalt.grams * factor)} fine salt evenly over both sides. Refrigerate uncovered for 20–30 minutes. Pat off any surface moisture without rinsing.`,

@@ -7,8 +7,7 @@ const quicheVariations = [
 ];
 
 const fillCrusts = "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and 2 sliced green onions evenly in each crust.";
-const greenOnionCount = "4 green onions, thinly sliced";
-const whiskCustard = "Gently whisk the eggs, about 484 g (2 US cups) half-and-half, 2 tsp chicken bouillon, and ½ tsp black pepper until smooth.";
+const whiskCustard = "Gently whisk the eggs, about 484 g (2 US cups) half-and-half, about 8 g (2 tsp) chicken bouillon powder, and about 1.2 g (½ tsp) ground black pepper until smooth.";
 const quicheBakeSteps = [
   "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.",
   "Finish baking. Return to the oven for about 20–25 minutes more. Check the center of each quiche with an instant-read thermometer. Take each out when the center reaches 165°F (74°C). A slight jiggle is fine at that temperature.",
@@ -37,10 +36,10 @@ export const hamBroccoliQuiche: Entry = {
     "200 g (one block) Gruyère, freshly shredded",
     "360 g (about 2½ US cups) fully cooked ham, diced",
     "400 g roasted broccoli, weighed after roasting and chopped small",
-    greenOnionCount,
-    "2 tsp chicken bouillon",
-    "½ tsp black pepper",
-    "2 frozen 9-inch pie crusts",
+    "About 60 g (4 medium) green onions, trimmed and thinly sliced",
+    "About 8 g (2 tsp) chicken bouillon powder",
+    "About 1.2 g (½ tsp) ground black pepper",
+    "About 285–455 g (2 frozen 9-inch pie crusts, depending on brand and depth)",
   ],
   steps: [
     "Roast the broccoli. Heat the oven to 400°F (205°C). Spread the broccoli in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. Weigh out 400 g after roasting, chop it small, and let it cool slightly. Lower the oven to 350°F (175°C).",
@@ -369,9 +368,6 @@ Allow the quiches to rest for 25–30 minutes before cutting. This allows the cu
 
 export const hamBroccoliQuicheWithWeighedGreenOnions: Entry = {
   ...hamBroccoliQuicheWithPrebakedCrust,
-  ingredients: hamBroccoliQuicheWithPrebakedCrust.ingredients.map((ingredient) =>
-    ingredient === greenOnionCount ? "About 60 g (4 medium) green onions, trimmed and thinly sliced" : ingredient
-  ),
   steps: hamBroccoliQuicheWithPrebakedCrust.steps.map((step) =>
     step === fillCrusts
       ? "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and about 30 g sliced green onions evenly in each crust."

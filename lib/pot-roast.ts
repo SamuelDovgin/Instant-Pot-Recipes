@@ -1,5 +1,5 @@
 import type { Entry } from "./recipes";
-import { gramsPerPound } from "./weight";
+import { formatGrams, gramsPerPound } from "./weight";
 
 export const potRoastId = "ultimate-instant-pot-pot-roast";
 export const potRoastSteamerVersion = 4;
@@ -21,6 +21,30 @@ function kitchenFraction(amount: number, denominator: 4 | 8) {
   return `${Math.floor(eighths / 8) || ""}${fractions[eighths % 8]}`;
 }
 
+function weight(amount: number) {
+  return amount < 0.1 ? "<0.1 g" : `${gramFormat.format(amount)} g`;
+}
+
+export function potRoastSeasonings(factor = 1) {
+  const spice = (grams: number, teaspoons: number, name: string) => {
+    const spoon = kitchenFraction(teaspoons * factor, 8);
+    const amount = grams * factor;
+    const mass = amount < 0.1 ? "Under 0.1 g" : `About ${weight(amount)}`;
+    return `${mass} (${spoon ? `${spoon} tsp` : "a small pinch"}) ${name}`;
+  };
+  const bayLeaves = Math.max(1, Math.round(2 * factor));
+  return [
+    spice(6, 1, "Better Than Bouillon beef base"),
+    spice(3.5, 1.5, "black pepper"),
+    spice(2, 0.5, "MSG"),
+    spice(3, 1, "garlic powder"),
+    spice(2.4, 1, "onion powder"),
+    spice(1, 1, "dried thyme"),
+    spice(0.6, 0.5, "dried rosemary"),
+    `About ${formatGrams(bayLeaves * 0.15)} (${bayLeaves} dried bay ${bayLeaves === 1 ? "leaf" : "leaves"})`,
+  ];
+}
+
 export function scalePotRoast(
   grams: number,
   version: typeof potRoastSteamerVersion | typeof potRoastBrothVersion,
@@ -29,7 +53,6 @@ export function scalePotRoast(
   const factor = grams / potRoastReferenceGrams;
   const pounds = grams / gramsPerPound;
   const poundsLabel = pounds < 0.01 ? "under 0.01 lb" : `${poundFormat.format(pounds)} lb`;
-  const weight = (amount: number) => amount < 0.1 ? "<0.1 g" : `${gramFormat.format(amount)} g`;
   const scaledWeight = (amount: number) => weight(factor * amount >= 10 ? Math.round(factor * amount) : factor * amount);
   const salt = weight(12.2 * factor);
   const saltSpoons = kitchenFraction(2 * factor, 8);
@@ -41,10 +64,6 @@ export function scalePotRoast(
     const spoon = kitchenFraction(tablespoons * factor, 4);
     return `${scaledWeight(amount)}${spoon ? ` (about ${spoon} tbsp)` : ""}`;
   };
-  const spice = (teaspoons: number, name: string) => {
-    const spoon = kitchenFraction(teaspoons * factor, 8);
-    return spoon ? `${spoon} tsp ${name}` : `A small pinch of ${name}`;
-  };
   const portions = (amount: number) => Math.max(1, Math.round(amount * factor));
   const potatoMeasure = steamVegetables
     ? `${poundFormat.format(680 * factor / gramsPerPound)} lb`
@@ -55,7 +74,6 @@ export function scalePotRoast(
   const carrots = carrotLow === carrotHigh ? `${carrotLow} medium` : `${carrotLow}–${carrotHigh} medium`;
   const celery = portions(4);
   const cloves = portions(6);
-  const bayLeaves = portions(2);
   const oil = tbspIngredient(28, 2);
   const starch = tbspIngredient(16, 2);
   const slurryWater = tbspIngredient(45, 3);
@@ -78,14 +96,7 @@ export function scalePotRoast(
       `About ${stock} low-sodium beef stock`,
       `${tbspIngredient(34, 2)} Worcestershire sauce`,
       `${tbspIngredient(32, 2)} tomato paste`,
-      spice(1, "Better Than Bouillon beef base"),
-      spice(1.5, "black pepper"),
-      spice(0.5, "MSG"),
-      spice(1, "garlic powder"),
-      spice(1, "onion powder"),
-      spice(1, "dried thyme"),
-      spice(0.5, "dried rosemary"),
-      `${bayLeaves} ${bayLeaves === 1 ? "bay leaf" : "bay leaves"}`,
+      ...potRoastSeasonings(factor),
       `${tbspIngredient(28, 2)} unsalted butter`,
       `${starch} cornstarch`,
       `${slurryWater} cold water for the slurry`,

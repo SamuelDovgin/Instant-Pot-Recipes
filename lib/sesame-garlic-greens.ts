@@ -1,4 +1,5 @@
 import type { Entry } from "./recipes";
+import { formatGrams } from "./weight";
 
 export const sesameGarlicGreensId = "korean-sesame-garlic-greens";
 export const referenceWeight = 250;
@@ -15,12 +16,6 @@ export type GreensRecipeVersion = 1 | 2 | 3 | 4;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
-const gramsFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
-export function formatGrams(grams: number) {
-  return grams > 0 && grams < 0.005 ? "<0.01 g" : `${gramsFormat.format(grams)} g`;
-}
-
 function roundedMeasure(amount: number, unit: "tsp" | "tbsp" | "clove", denominator: number) {
   const rounded = Math.round(amount * denominator);
   if (!rounded) return "Small pinch";
@@ -103,11 +98,11 @@ function cardIngredients(version: GreensRecipeVersion) {
     `${referenceWeight} g raw mung bean microgreens`,
     water,
     ...scaleGreensSeasoning(defaultGreens, referenceWeight, version).map(({ name, grams, measure }) => {
-      if (version === 4 && (name === "Fine salt" || name === "MSG")) return `${formatGrams(grams)} (about ${measure}) ${ingredientLabel(name)}`;
-      if (name === "Fine salt" && version >= 2) return "Scant ⅛ tsp fine salt, then adjust to taste";
-      if (["Fine salt", "MSG", "Gochugaru"].includes(name)) return `${measure} ${ingredientLabel(name)}`;
-      if (name === "Sugar (optional)" || name === "Sugar") return `About ${measure} ${ingredientLabel(name)}`;
-      if (name === "Viet Huong fish sauce" || name === "Unseasoned rice vinegar (optional)") return `About ${formatGrams(grams)} (${measure}) ${ingredientLabel(name)}`;
+      if (name === "Fine salt" && (version === 2 || version === 3)) return `${formatGrams(grams)} (scant ${measure}) fine salt, then adjust to taste`;
+      if (name === "Chopped scallions") return `${formatGrams(grams)} (about ${measure}, or 1 small trimmed stalk) chopped scallions`;
+      if (["Gochugaru", "Viet Huong fish sauce", "Unseasoned rice vinegar (optional)"].includes(name)) {
+        return `About ${formatGrams(grams)} (${measure}) ${ingredientLabel(name)}`;
+      }
       return `${formatGrams(grams)} (about ${measure}) ${ingredientLabel(name)}`;
     }),
   ];
