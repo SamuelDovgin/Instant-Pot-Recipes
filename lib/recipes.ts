@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithWeighedGreenOnions } from "./ham-broccoli-quiche";
@@ -49,7 +50,7 @@ export const entrySchema = z.object({
 
 export type Entry = z.infer<typeof entrySchema>;
 export type Version = { number: number; entry: Entry; savedAt?: string; publishedOn?: string };
-export type Recipe = { id: string; image?: string; illustration: "egg" | "fish" | "rice" | "potato" | "pot"; versions: Version[] };
+export type Recipe = { id: string; image?: string; illustration: "egg" | "fish" | "rice" | "potato" | "pot" | "glass"; versions: Version[] };
 export type SaveResult = { recipe: Recipe; version: number };
 
 export function cookTimeLabel({ minutes, maxMinutes }: Entry) {
@@ -462,6 +463,12 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: hamBroccoliQuicheWithPrebakedCrust, publishedOn: "2026-12-03" },
       { entry: hamBroccoliQuicheWithWeighedGreenOnions, publishedOn: "2026-12-03" },
     ],
+  },
+  {
+    id: berryKefirSmoothieId,
+    publishedOn: "2026-12-08",
+    illustration: "glass",
+    entry: berryKefirSmoothie,
   },
 ];
 

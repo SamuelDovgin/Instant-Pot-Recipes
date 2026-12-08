@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
+import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, GlassWater, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
 import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
+import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
 import { beanBowlCapacity, beanBowlDefaultMl, mexicanPintoBeansId, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
@@ -14,6 +15,7 @@ import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight"
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
+import { SeedPremixCalculator } from "./seed-premix-calculator";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 const weightFormat = new Intl.NumberFormat("en-US");
@@ -31,6 +33,10 @@ function recipeSection({ cookingMethod = "Instant Pot", pressure }: Entry) {
   return pressure === "Not applicable" ? "without-pressure" : "pressure-cooking";
 }
 
+function isNoCookBlend(entry: Entry) {
+  return entry.cookingMethod === "Other" && entry.program === "Blend" && entry.minutes === 0 && entry.maxMinutes === undefined;
+}
+
 function versionDateLabel({ publishedOn, savedAt }: Version) {
   if (publishedOn) return dateFormat.format(new Date(`${publishedOn}T12:00:00Z`));
   return savedAt ? dateFormat.format(new Date(savedAt)) : "";
@@ -43,7 +49,7 @@ const scrollToCard = () => {
 };
 
 function Art({ recipe, large = false }: { recipe: Recipe; large?: boolean }) {
-  const Icon = { egg: Egg, fish: Fish, rice: Soup, potato: Sprout, pot: CookingPot }[recipe.illustration];
+  const Icon = { egg: Egg, fish: Fish, rice: Soup, potato: Sprout, pot: CookingPot, glass: GlassWater }[recipe.illustration];
   return <span className={`recipe-art art-${recipe.illustration}${large ? " art-large" : ""}`}>{recipe.image
     ? <img src={recipe.image} alt={large ? "Halved hard-boiled eggs with dill and black pepper" : ""} />
     : <Icon aria-hidden="true" strokeWidth={1.45} />}</span>;
@@ -223,7 +229,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
                   const active = selected?.id === recipe.id;
                   return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
                     <Art recipe={recipe} />
-                    <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {cookTimeLabel(item.entry)} cook</span></span>
+                    <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {isNoCookBlend(item.entry) ? "No cooking" : `${cookTimeLabel(item.entry)} cook`}</span></span>
                     {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
                   </button>;
                 })}
@@ -298,6 +304,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const noPressure = entry.pressure === "Not applicable";
   const openSaute = noPressure && /^saut[eé](?:\s|$)/i.test(entry.program);
   const cookTime = cookTimeLabel(entry);
+  const noCookBlend = isNoCookBlend(entry);
   const settings: { Icon: typeof Gauge; label: string; value: string; detail?: string }[] = instantPot ? [
     { Icon: Gauge, label: "Program", value: entry.program, detail: openSaute ? "Lid off" : `${entry.mode} · ${noPressure ? "No pressure" : `${entry.pressure} pressure`}` },
     { Icon: Timer, label: "Cook time", value: cookTime, detail: openSaute ? "Start a separate timer" : "Set on the cooker" },
@@ -361,18 +368,19 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <h2 id="recipe-title">{entry.title}</h2>
         <p>{entry.description}</p>
         <div className="recipe-meta">
-          <span><Clock3 size={17} /> {cookTime} cook</span>
+          <span><Clock3 size={17} /> {noCookBlend ? "No cooking" : `${cookTime} cook`}</span>
           {entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
         </div>
       </div>
       {recipe.image && <Art recipe={recipe} large />}
     </div>
     <div className="card-body">
+      {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
       {beanControls && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={beanCapacity} onCapacity={setBeanCapacity} batch={beanBatch} />}
       {roastScaler && weightScaler}
       {recipeReady && <>
-      <section className="settings" aria-labelledby="settings-title">
+      {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
         <dl className={`settings-grid${openSaute ? " settings-grid-open" : ""}`}>
           {settings.map(({ Icon, label, value, detail }) => <div key={label}>
@@ -381,7 +389,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           </div>)}
         </dl>
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
-      </section>
+      </section>}
       {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4)
         && <GreensCalculator key={version.number} version={version.number} />}
       {salmonVersion && weightScaler}
@@ -399,7 +407,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </section>
       </div>
       {(entry.notes || entry.change || versionDate) && <section className="cook-notes">
-        <h3>Cooking notes</h3>
+        <h3>{noCookBlend ? "Recipe notes" : "Cooking notes"}</h3>
         {entry.notes && <p>{entry.notes}</p>}
         {(entry.change || versionDate) && <div className="version-note"><strong>Version {version.number}</strong>{versionDate && <time dateTime={versionDate}>{versionDateLabel(version)}</time>}{entry.change && <p>{entry.change}</p>}</div>}
       </section>}
