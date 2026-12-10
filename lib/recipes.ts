@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { airFryerBurgers } from "./air-fryer-burgers";
+import { airFryerBurgers, airFryerBurgersWithCheese } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
@@ -476,6 +476,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-10",
     illustration: "pot",
     entry: airFryerBurgers,
+    revisions: [{ entry: airFryerBurgersWithCheese, publishedOn: "2026-12-10" }],
   },
 ];
 

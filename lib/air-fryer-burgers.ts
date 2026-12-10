@@ -68,3 +68,21 @@ Seasoning	Same	Same
 
 For maximum juiciness: Use 80/20 ground beef. However, if you already have 85/15, try the shorter cooking time first. That alone should make a noticeable difference.`,
 };
+
+export const airFryerBurgersWithCheese: Entry = {
+  ...airFryerBurgers,
+  description: "Thin, crisp-edged beef patties topped with melted American cheese. Allow about 6 minutes per batch on MAX, flipping halfway through.",
+  yield: "12 burgers (about 89 g beef each)",
+  finish: "At 160°F, top each patty with ⅔ slice of cheese and rest for 2 min.",
+  ingredients: [
+    ...airFryerBurgers.ingredients,
+    "About 168 g (8 slices at 21 g each) American cheese, ⅔ slice per burger",
+  ],
+  steps: [
+    ...airFryerBurgers.steps.slice(0, -1),
+    "Transfer the cooked patties to a plate. Top each with ⅔ slice of American cheese and let it melt during the 2-minute rest.",
+  ],
+  notes: "Cut each of the 8 cheese slices into 3 equal strips. Use 2 strips per burger. Slice weights vary by brand.\n\n" + airFryerBurgers.notes,
+  change: "Added ⅔ slice of American cheese per burger (8 slices for 12 burgers). The cheese melts during the rest, so the cooking time stays the same.",
+  draft: `${airFryerBurgers.draft}\n\n2/3 slice of American cheese on each too`,
+};
