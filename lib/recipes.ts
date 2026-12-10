@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { airFryerBurgers } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
@@ -469,6 +470,12 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-08",
     illustration: "glass",
     entry: berryKefirSmoothie,
+  },
+  {
+    id: "air-fryer-burgers",
+    publishedOn: "2026-12-10",
+    illustration: "pot",
+    entry: airFryerBurgers,
   },
 ];
 
