@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, GlassWater, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
 import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
@@ -42,9 +42,24 @@ function versionDateLabel({ publishedOn, savedAt }: Version) {
   return savedAt ? dateFormat.format(new Date(savedAt)) : "";
 }
 
-const scrollToCard = () => {
+type RecipeSelection = { id: string; number?: number };
+const selectionStorageKey = "pot-notes:last-opened-recipe:v1";
+
+function readLastSelection(): RecipeSelection | undefined {
+  try {
+    const stored = localStorage.getItem(selectionStorageKey);
+    const selection = stored ? JSON.parse(stored) : null;
+    if (typeof selection?.id === "string" && selection.id) {
+      return { id: selection.id, number: Number.isSafeInteger(selection.number) ? selection.number : undefined };
+    }
+  } catch {
+    // The diary can open without a saved selection.
+  }
+}
+
+const scrollToCard = (behavior: ScrollBehavior = "smooth") => {
   if (matchMedia("(max-width: 760px)").matches) {
-    requestAnimationFrame(() => document.querySelector("#recipe-card")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }));
+    requestAnimationFrame(() => document.querySelector("#recipe-card")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : behavior }));
   }
 };
 
@@ -61,7 +76,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   const [loadError, setLoadError] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [query, setQuery] = useState("");
-  const [selection, setSelection] = useState<{ id: string; number?: number }>();
+  const [selection, setSelection] = useState<RecipeSelection>();
   const [guide, setGuide] = useState(false);
   const [editor, setEditor] = useState<EditorState>();
   const [notice, setNotice] = useState("");
@@ -69,8 +84,9 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   const [backupBusy, setBackupBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
+  const pendingRestore = useRef<string>(undefined);
 
-  async function refresh(signal?: AbortSignal) {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       if (browserStorage) {
         setRecipes(readBrowserRecipes());
@@ -93,18 +109,41 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }
+  }, [browserStorage]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void refresh(controller.signal);
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      const lastSelection = readLastSelection();
+      pendingRestore.current = lastSelection?.id;
+      setSelection(lastSelection);
+      void refresh(controller.signal);
+    });
     return () => controller.abort();
-  }, []);
+  }, [refresh]);
 
   const filtered = searchRecipes(recipes, query);
   const selected = filtered.find((recipe) => recipe.id === selection?.id) ?? filtered[0];
   const version = selected?.versions.find((item) => selected.id === selection?.id && item.number === selection.number) ?? (selected && latest(selected));
   const canSave = !loading && !loadError;
+
+  useEffect(() => {
+    const id = pendingRestore.current;
+    if (!canSave || !id) return;
+    pendingRestore.current = undefined;
+    if (selected?.id === id && !query && !window.location.hash) scrollToCard("instant");
+  }, [canSave, selected?.id, query]);
+
+  function openRecipe(nextSelection: RecipeSelection) {
+    pendingRestore.current = undefined;
+    setSelection(nextSelection);
+    try {
+      localStorage.setItem(selectionStorageKey, JSON.stringify(nextSelection));
+    } catch {
+      // Selecting a recipe still works when storage is unavailable.
+    }
+  }
 
   function openNew() {
     setEditor({ id: crypto.randomUUID(), expectedVersion: 0 });
@@ -113,7 +152,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   function onSaved({ recipe, version: number }: SaveResult) {
     setRecipes((list) => [recipe, ...list.filter((item) => item.id !== recipe.id)]);
     setQuery("");
-    setSelection({ id: recipe.id, number });
+    openRecipe({ id: recipe.id, number });
     setEditor(undefined);
     setNotice(`Saved ${latest(recipe).entry.title}, Version ${number}.`);
     scrollToCard();
@@ -227,7 +266,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
                 {matches.map((recipe) => {
                   const item = latest(recipe);
                   const active = selected?.id === recipe.id;
-                  return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { setSelection({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
+                  return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { openRecipe({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
                     <Art recipe={recipe} />
                     <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {isNoCookBlend(item.entry) ? "No cooking" : `${cookTimeLabel(item.entry)} cook`}</span></span>
                     {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
@@ -238,7 +277,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
           </aside>
           {selected && version
             ? <RecipeCard key={`${selected.id}-${version.number}`} recipe={selected} version={version} canSave={canSave && !backupBusy}
-                onVersion={(number) => setSelection({ id: selected.id, number })}
+                onVersion={(number) => openRecipe({ id: selected.id, number })}
                 onEdit={() => setEditor({ id: selected.id, expectedVersion: latest(selected).number, entry: version.entry })} />
             : <div className="empty"><Search size={25} /><h3>No recipes found</h3><p>Try a different recipe name or ingredient.</p><button type="button" className="button secondary" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button></div>}
         </div>
