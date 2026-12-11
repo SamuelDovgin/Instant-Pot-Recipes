@@ -10,7 +10,7 @@ import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
 import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
-import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
+import { defaultGreens, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
@@ -301,7 +301,15 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : undefined;
   const beanBatch = weightVersion && !useBowl ? scaleBeansByWeight(beanWeight, weightVersion) : bowlBatch;
   const recipeReady = !beanVersion || (beanVersion === 2 && !useBowl) || beanBatch !== undefined;
-  const entry = beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
+  const greensVersion = recipe.id === sesameGarlicGreensId && !version.savedAt &&
+    (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5)
+    ? version.number : undefined;
+  const [greens, setGreens] = useState<Greens>(greensVersion === 5 ? "soybean" : defaultGreens);
+  const [greensWeight, setGreensWeight] = useState(String(referenceWeight));
+  const greensGrams = Number(greensWeight);
+  const greensReady = greensVersion !== 5 || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
+  const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
+  const entry = greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
@@ -376,7 +384,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <p>{entry.description}</p>
         <div className="recipe-meta">
           <span><Clock3 size={17} /> {noCookBlend ? "No cooking" : `${cookTime} cook`}</span>
-          {recipeReady && entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
+          {recipeReady && greensReady && entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
         </div>
       </div>
       {recipe.image && <Art recipe={recipe} large />}
@@ -398,13 +406,13 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </dl>
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
       </section>}
-      {recipe.id === sesameGarlicGreensId && (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4)
-        && <GreensCalculator key={version.number} version={version.number} />}
+      {greensVersion && <GreensCalculator version={greensVersion} greens={greens} setGreens={setGreens}
+        weight={greensWeight} setWeight={setGreensWeight} />}
       {salmonVersion && weightScaler}
-      <div className="recipe-instructions">
+      {greensReady && <div className="recipe-instructions">
         <section>
           <h3>Ingredients</h3>
-          <IngredientChecklist key={beanBatch && `${beanMethod}-${beanBatch.beansGrams}`} ingredients={entry.ingredients} />
+          <IngredientChecklist key={greensEntry ? entry.yield : beanBatch && `${beanMethod}-${beanBatch.beansGrams}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
             <IngredientChecklist ingredients={entry.optionalIngredients} />
@@ -413,7 +421,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <section><h3>Directions</h3>
           <ol className="steps" role="list">{entry.steps.map((step, index) => <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{step}</span></li>)}</ol>
         </section>
-      </div>
+      </div>}
       {(entry.notes || entry.change || versionDate) && <section className="cook-notes">
         <h3>{noCookBlend ? "Recipe notes" : "Cooking notes"}</h3>
         {entry.notes && <p>{entry.notes}</p>}

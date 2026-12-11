@@ -4,15 +4,20 @@ import { formatGrams } from "./weight";
 export const sesameGarlicGreensId = "korean-sesame-garlic-greens";
 export const referenceWeight = 250;
 
+function boilingTime(minutes: number, maxMinutes: number) {
+  return { minutes, maxMinutes, boil: `${minutes}–${maxMinutes} min` };
+}
+
 // Seasoning weights are in grams per 250 g of raw greens.
 export const greensOptions = {
-  microgreens: { name: "Mung bean microgreens", boil: "3–4 min", oil: 7.67, garlic: 2.5, salt: 1 },
-  sprouts: { name: "Traditional mung bean sprouts", boil: "2–3 min", oil: 7.67, garlic: 2.5, salt: 0.75 },
-  pea: { name: "Pea microgreens", boil: "2–3 min", oil: 9.2, garlic: 3, salt: 1 },
+  microgreens: { name: "Mung bean microgreens", ...boilingTime(3, 4), oil: 7.67, garlic: 2.5, salt: 1 },
+  sprouts: { name: "Traditional mung bean sprouts", ...boilingTime(2, 3), oil: 7.67, garlic: 2.5, salt: 0.75 },
+  soybean: { name: "Soybean sprouts", ...boilingTime(4, 5), oil: 7.67, garlic: 2.5, salt: 0.75 },
+  pea: { name: "Pea microgreens", ...boilingTime(2, 3), oil: 9.2, garlic: 3, salt: 1 },
 } as const;
 
 export type Greens = keyof typeof greensOptions;
-export type GreensRecipeVersion = 1 | 2 | 3 | 4;
+export type GreensRecipeVersion = 1 | 2 | 3 | 4 | 5;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -29,7 +34,7 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: 
   const { oil, garlic, salt } = greensOptions[greens];
   const factor = rawGrams / referenceWeight;
   const withFishSauce = version >= 2;
-  const standard = version === 4;
+  const standard = version >= 4;
   const saltWeight = standard ? 1 : withFishSauce ? 0.5 : salt;
   // Approximate ingredient-specific weights for one US teaspoon or garlic clove.
   const seasonings = [
@@ -64,22 +69,34 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: 
 
 const water = "1,420 g (about 6 US cups) water to start, or enough to cover the greens comfortably";
 
+export const soybeanCleaning = [
+  "Wash your hands and use a clean bowl and colander. Discard the whole batch if it smells sour, feels slimy, or shows mold.",
+  "Swish the sprouts gently in cool drinking water. Skim off loose skins and pick out damaged or unsprouted beans. Keep the firm yellow heads. You can leave the thin roots on or pinch them off.",
+  "Lift the sprouts out, empty the bowl and repeat with fresh water. Rinse under cool running water without soap. Drain well and weigh the raw sprouts. Wash the bowl and colander before using them again.",
+];
+
+export const soybeanCooking = "Start a separate timer when the water returns to a rolling boil. Boil uncovered for about 4–5 minutes, longer if needed, until the sprouts are thoroughly cooked and the yellow heads are tender. Rinsing alone cannot make raw sprouts safe.";
+
 export function greensDirections(greens: Greens, version: GreensRecipeVersion = 1) {
   const { name, boil } = greensOptions[greens];
   const dressing = ["Mix the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG."];
   if (version === 3) dressing.push("Stir in the sugar and unseasoned rice vinegar if using.");
-  if (version === 4) {
+  if (version >= 4) {
     dressing.push(greens === "microgreens" ? "Stir in the sugar." : "Stir in the sugar if using.");
   }
   dressing.push("Toss with the drained greens and finish with toasted sesame seeds. Taste and adjust the salt and MSG.");
-  if (version === 4) dressing.push("If you want a little tang after tasting, toss again with the unseasoned rice vinegar.");
+  if (version >= 4) dressing.push("If you want a little tang after tasting, toss again with the unseasoned rice vinegar.");
   return [
-    `Trim, rinse, and weigh the ${name.toLowerCase()} raw. Set a colander in the sink.`,
+    ...(greens === "soybean" ? soybeanCleaning : [`Trim, rinse, and weigh the ${name.toLowerCase()} raw. Set a colander in the sink.`]),
     "Pour the water into the inner pot. With the lid off, select Sauté on High and bring the water to a rolling boil.",
-    `Add the greens and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. If the pot is crowded, blanch in batches and restart the timer after the water returns to a rolling boil for each batch.`,
+    greens === "soybean"
+      ? `Add the sprouts. Work in batches if needed to keep them submerged. ${soybeanCooking} Time each batch separately.`
+      : `Add the greens and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. If the pot is crowded, blanch in batches and restart the timer after the water returns to a rolling boil for each batch.`,
     ...(version >= 2 ? [
       "Press Cancel when done. Transfer the greens to the colander and rinse under cool running water for 15–30 seconds to stop the cooking.",
-      "Drain for 2–3 minutes and shake the colander gently. For leafy microgreens, lightly press out any remaining water. For traditional sprouts, a gentle shake is enough.",
+      greens === "soybean"
+        ? "Drain for 2–3 minutes. Shake the colander gently without squeezing the sprouts."
+        : "Drain for 2–3 minutes and shake the colander gently. For leafy microgreens, lightly press out any remaining water. For traditional sprouts, a gentle shake is enough.",
       dressing.join(" "),
       "Serve immediately or refrigerate for 30 minutes to let the flavors develop.",
     ] : [
@@ -257,13 +274,49 @@ export const sesameGarlicGreensStandard: Entry = {
   draft: `${sesameGarlicGreensWithSugarAndVinegar.draft}\n\nTasting notes for the 250 g batch\nAn extra 0.5 g each of fine salt and MSG brought the totals to 1 g fine salt and 0.9 g MSG. For mung bean shoots with true leaves, include 0.8 g sugar. Taste before adding rice vinegar.`,
 };
 
+function scaledIngredients(greens: Greens, rawGrams: number) {
+  const ounces = rawGrams / 28.3495;
+  const sproutMeasure = greens === "soybean" && ounces >= 1 ? ` (about ${Number(ounces.toFixed(1))} oz)` : "";
+  return [
+    `${formatGrams(rawGrams)}${sproutMeasure} raw ${greensOptions[greens].name.toLowerCase()}, weighed after rinsing and draining`,
+    water,
+    ...scaleGreensSeasoning(greens, rawGrams, 5).map(({ name, grams, measure }) => {
+      if (name === "Chopped scallions") {
+        const stalks = Math.max(1, Math.ceil(rawGrams / referenceWeight));
+        return `${formatGrams(grams)} (about ${measure}) chopped scallions, weighed after trimming (buy about ${stalks} small ${stalks === 1 ? "stalk" : "stalks"})`;
+      }
+      return `${formatGrams(grams)} (about ${measure.toLowerCase()}) ${ingredientLabel(name)}`;
+    }),
+  ];
+}
+
+export function scaleGreensCard(greens: Greens, rawGrams: number): Entry {
+  const { name, minutes, maxMinutes } = greensOptions[greens];
+  return {
+    ...sesameGarlicGreensStandard,
+    description: `Cook ${name.toLowerCase()} with the lid off on Sauté High. Cool, drain and toss with sesame oil, garlic, gochugaru and a little Viet Huong fish sauce.`,
+    yield: `${formatGrams(rawGrams)} raw ${name.toLowerCase()}`,
+    minutes, maxMinutes,
+    equipment: "6-quart Instant Pot Pro, large bowl, colander, kitchen scale and slotted spoon or tongs",
+    ingredients: scaledIngredients(greens, rawGrams),
+    steps: greensDirections(greens, 5),
+    notes: `${heatNotes} Taste the dressed greens before adding the optional rice vinegar.`,
+    change: "Added soybean sprouts (kongnamul), cleaning instructions and a 4–5 minute boil. The checklist and directions now follow the calculator.",
+    source: greens === "soybean" ? "https://www.koreanbapsang.com/kongnamul-muchim-seasoned-soybean/" : "",
+  };
+}
+
+export const sesameGarlicGreensWithSoybeanSprouts = scaleGreensCard("soybean", referenceWeight);
+
 export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
   return [
     sesameGarlicGreensRecipe.title,
     "",
-    `${formatGrams(rawGrams)} raw ${greensOptions[greens].name.toLowerCase()}`,
-    water,
-    ...scaleGreensSeasoning(greens, rawGrams, version).map(({ name, grams, measure }) => `${formatGrams(grams)} (${measure.toLowerCase()}) ${ingredientLabel(name)}`),
+    ...(version === 5 ? scaledIngredients(greens, rawGrams) : [
+      `${formatGrams(rawGrams)} raw ${greensOptions[greens].name.toLowerCase()}`,
+      water,
+      ...scaleGreensSeasoning(greens, rawGrams, version).map(({ name, grams, measure }) => `${formatGrams(grams)} (${measure.toLowerCase()}) ${ingredientLabel(name)}`),
+    ]),
     "",
     version >= 2
       ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."

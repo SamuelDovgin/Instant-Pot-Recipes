@@ -174,6 +174,8 @@ h1, h2, h3 { font-weight: 500; }
 .greens-calculator th[scope="row"] { font-weight: 500; }
 .greens-rounding { padding-top: .65rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .greens-rounding summary { width: fit-content; cursor: pointer; color: var(--rust-dark); }
+.greens-rounding ol { padding-left: 1.3rem; list-style: decimal; }
+.greens-rounding li { margin-top: .5rem; }
 .greens-rounding dl { margin-top: .45rem; }
 .greens-rounding dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .8rem; padding-block: .23rem; }
 .greens-rounding dd { color: var(--muted); }

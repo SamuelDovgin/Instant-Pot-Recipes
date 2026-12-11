@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { Copy } from "lucide-react";
 import { formatGrams } from "../lib/weight";
-import { defaultGreens, formatScaledGreensRecipe, greensOptions, referenceWeight, scaleGreensSeasoning, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
+import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, soybeanCleaning, soybeanCooking, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];
 
-export function GreensCalculator({ version }: { version: GreensRecipeVersion }) {
-  const [greens, setGreens] = useState<Greens>(defaultGreens);
-  const [weight, setWeight] = useState(String(referenceWeight));
+export function GreensCalculator({ version, greens, setGreens, weight, setWeight }: {
+  version: GreensRecipeVersion;
+  greens: Greens;
+  setGreens: (greens: Greens) => void;
+  weight: string;
+  setWeight: (weight: string) => void;
+}) {
   const [copyStatus, setCopyStatus] = useState<"copied" | "manual">();
   const grams = Number(weight);
   const valid = grams > 0 && Number.isSafeInteger(Math.ceil(grams));
@@ -34,16 +38,22 @@ export function GreensCalculator({ version }: { version: GreensRecipeVersion }) 
     <h3 id="greens-calculator-title">Greens calculator</h3>
     <fieldset className="greens-options">
       <legend>Type of greens</legend>
-      {options.map((option) => <label key={option}>
+      {options.filter((option) => version >= 5 || option !== "soybean").map((option) => <label key={option}>
         <input type="radio" name="greens-type" value={option} checked={greens === option}
           onChange={() => { setGreens(option); setCopyStatus(undefined); }} />
         {greensOptions[option].name}
       </label>)}
     </fieldset>
+    {greens === "soybean" && <details className="greens-rounding">
+      <summary>How to clean soybean sprouts</summary>
+      <ol>{soybeanCleaning.map((step) => <li key={step}>{step}</li>)}</ol>
+    </details>}
     <div className="greens-weight">
       <div>
         <label htmlFor="greens-weight">Weight of greens</label>
-        <p id="greens-weight-help">Raw, before blanching</p>
+        <p id="greens-weight-help">{greens === "soybean"
+          ? "For your 150 g dry seed batch, enter the weight of the harvested sprouts after rinsing and draining, before cooking."
+          : "Raw, before blanching"}</p>
       </div>
       <div className="greens-weight-input">
         <input type="number" id="greens-weight" inputMode="decimal" step="any" value={weight}
@@ -61,7 +71,8 @@ export function GreensCalculator({ version }: { version: GreensRecipeVersion }) 
         <div><dt>Raw greens</dt><dd>{formatGrams(grams)}</dd></div>
         <div><dt>Suggested boiling time</dt><dd>{greensOptions[greens].boil}</dd></div>
       </dl>
-      <p className="greens-help">Time the blanch once the water returns to a rolling boil. Start with 3 minutes and cook until thoroughly tender.</p>
+      <p className="greens-help">{greens === "soybean" ? soybeanCooking
+        : "Time the blanch once the water returns to a rolling boil. Start with 3 minutes and cook until thoroughly tender."}</p>
       <table>
         <caption className="sr-only">Seasonings for {formatGrams(grams)} of {greensOptions[greens].name.toLowerCase()}</caption>
         <thead><tr><th scope="col">Ingredient</th><th scope="col">Grams</th><th scope="col">Rounded measure</th></tr></thead>
@@ -72,7 +83,7 @@ export function GreensCalculator({ version }: { version: GreensRecipeVersion }) 
       <p className="greens-help">{version >= 2
         ? "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing."
         : "Spoon and clove measures are approximate. Weigh the seasonings for accuracy, especially the salt and MSG."}
-        {version === 4 && " Taste the dressed greens before adding the optional rice vinegar."}
+        {version >= 4 && " Taste the dressed greens before adding the optional rice vinegar."}
       </p>
       <div className="greens-actions">
         <button type="button" className="button secondary" onClick={() => void copyRecipe()}><Copy size={17} aria-hidden="true" /> Copy scaled recipe</button>

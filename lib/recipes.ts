@@ -8,7 +8,7 @@ import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexi
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
-import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
+import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
@@ -450,6 +450,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: sesameGarlicGreensWithGochugaru, publishedOn: "2026-12-01" },
       { entry: sesameGarlicGreensWithSugarAndVinegar, publishedOn: "2026-12-01" },
       { entry: sesameGarlicGreensStandard, publishedOn: "2026-12-01" },
+      { entry: sesameGarlicGreensWithSoybeanSprouts, publishedOn: "2026-12-11" },
     ],
   },
   {

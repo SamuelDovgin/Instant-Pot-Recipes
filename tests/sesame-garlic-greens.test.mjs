@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cookTimeLabel, entrySchema, searchRecipes, starterRecipes } from "../lib/recipes.ts";
 import { formatGrams } from "../lib/weight.ts";
-import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "../lib/sesame-garlic-greens.ts";
+import { formatScaledGreensRecipe, scaleGreensCard, sesameGarlicGreensId, greensOptions, scaleGreensSeasoning, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "../lib/sesame-garlic-greens.ts";
 
 test("250 g matches the supplied seasoning weights and rounded measures", () => {
   const sharedMeasures = ["1¼ tsp", "1 clove", "1¾ tbsp", "1¾ tsp", "⅛ tsp", "⅛ tsp"];
@@ -120,4 +121,42 @@ test("ingredient checklists include the calculator's seasoning weights for each 
   }
   assert.ok(sesameGarlicGreensStandard.ingredients.includes("About 1 g (½ tsp) gochugaru"));
   assert.ok(sesameGarlicGreensStandard.ingredients.includes("0.8 g (about ¼ tsp) sugar"));
+});
+
+test("Version 5 opens on cleaned soybean sprouts and keeps earlier versions available", () => {
+  const recipe = searchRecipes(starterRecipes, "soybean sprouts").find(({ id }) => id === sesameGarlicGreensId);
+  assert.deepEqual(recipe.versions.map(({ number }) => number), [1, 2, 3, 4, 5]);
+  assert.equal(recipe.versions[3].entry, sesameGarlicGreensStandard);
+  const { entry, publishedOn } = recipe.versions.at(-1);
+  assert.equal(publishedOn, "2026-12-11");
+  assert.deepEqual(entry, scaleGreensCard("soybean", 250));
+  assert.equal(cookTimeLabel(entry), "4–5 min");
+  assert.equal(entry.pressure, "Not applicable");
+  assert.match(entry.change, /soybean sprouts/);
+  assert.deepEqual(scaleGreensSeasoning("soybean", 250, 5), scaleGreensSeasoning("sprouts", 250, 4));
+});
+
+test("soybean sprout cleaning, timing and seasoning travel with the scaled copy", () => {
+  const copy = formatScaledGreensRecipe("soybean", 500, 5);
+  assert.match(copy, /500 g .*raw soybean sprouts, weighed after rinsing and draining/);
+  assert.match(copy, /20 g .*scallions.*2 small stalks/);
+  assert.match(copy, /1\.8 g .*MSG/);
+  assert.match(copy, /loose skins.*yellow heads.*thin roots/);
+  assert.match(copy, /cool running water without soap.*weigh the raw sprouts/);
+  assert.match(copy, /rolling boil.*4–5 minutes.*thoroughly cooked.*heads are tender/);
+  assert.doesNotMatch(copy, /3-minute timer|mung bean microgreens/);
+});
+
+test("the Version 5 settings, checklist, directions and copy agree for every option", () => {
+  for (const [greens, { boil }] of Object.entries(greensOptions)) {
+    const card = scaleGreensCard(greens, 375);
+    entrySchema.parse(card);
+    assert.equal(cookTimeLabel(card), boil);
+    const copy = formatScaledGreensRecipe(greens, 375, 5);
+    for (const line of [...card.ingredients, ...card.steps]) assert.ok(copy.includes(line), line);
+    if (greens !== "soybean") {
+      assert.doesNotMatch(copy, /yellow heads/);
+      assert.deepEqual(scaleGreensSeasoning(greens, 375, 5), scaleGreensSeasoning(greens, 375, 4));
+    }
+  }
 });
