@@ -3,7 +3,7 @@ import { airFryerBurgers, airFryerBurgersWithCheese, airFryerBurgersWithMeasured
 import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
-import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithWeighedGreenOnions } from "./ham-broccoli-quiche";
+import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
@@ -468,6 +468,8 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     revisions: [
       { entry: hamBroccoliQuicheWithPrebakedCrust, publishedOn: "2026-12-03" },
       { entry: hamBroccoliQuicheWithWeighedGreenOnions, publishedOn: "2026-12-03" },
+      { entry: hamBroccoliQuicheWithWholeSpamCan, publishedOn: "2026-12-03" },
+      { entry: hamBroccoliQuicheWithThreeBroccoliCrowns, publishedOn: "2026-12-11" },
     ],
   },
   {

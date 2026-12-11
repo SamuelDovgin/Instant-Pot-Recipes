@@ -6,10 +6,15 @@ const quicheVariations = [
   "Richer custard variation. Replace the half-and-half with about 238 g (1 US cup) heavy cream plus about 244 g (1 US cup) whole milk.",
 ];
 
+const hamIngredient = "360 g (about 2½ US cups) fully cooked ham, diced";
+const roastedBroccoliIngredient = "400 g roasted broccoli, weighed after roasting and chopped small";
+const reserveHamTopping = "Reserve the topping. Set aside 90 g ham and 50 g shredded cheese for later.";
 const fillCrusts = "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and 2 sliced green onions evenly in each crust.";
+const fillCrustsWithWeighedGreenOnions = "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and about 30 g sliced green onions evenly in each crust.";
 const whiskCustard = "Gently whisk the eggs, about 484 g (2 US cups) half-and-half, about 8 g (2 tsp) chicken bouillon powder, and about 1.2 g (½ tsp) ground black pepper until smooth.";
+const bakeAndTop = "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.";
 const quicheBakeSteps = [
-  "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved ham and 25 g reserved cheese over each.",
+  bakeAndTop,
   "Finish baking. Return to the oven for about 20–25 minutes more. Check the center of each quiche with an instant-read thermometer. Take each out when the center reaches 165°F (74°C). A slight jiggle is fine at that temperature.",
   "Rest for 20–30 minutes before slicing so the custard can firm up.",
 ];
@@ -34,8 +39,8 @@ export const hamBroccoliQuiche: Entry = {
     "About 600 g (12 large eggs, without shells)",
     "About 484 g (2 US cups) half-and-half",
     "200 g (one block) Gruyère, freshly shredded",
-    "360 g (about 2½ US cups) fully cooked ham, diced",
-    "400 g roasted broccoli, weighed after roasting and chopped small",
+    hamIngredient,
+    roastedBroccoliIngredient,
     "About 60 g (4 medium) green onions, trimmed and thinly sliced",
     "About 8 g (2 tsp) chicken bouillon powder",
     "About 1.2 g (½ tsp) ground black pepper",
@@ -190,7 +195,7 @@ export const hamBroccoliQuicheWithPrebakedCrust: Entry = {
     "Roast the broccoli. Heat the oven to 400°F (205°C). Spread the broccoli in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. Weigh out 400 g after roasting, chop it small, and let it cool slightly.",
     "Pre-bake the crusts. Follow the package’s pre-baking directions if provided. Otherwise, heat the oven to 425°F (220°C). Set the two frozen shells on a rimmed baking sheet. Line each with oven-safe parchment, add pie weights or dried beans, and bake for 10–12 minutes.",
     "Finish pre-baking. If using the fallback method, carefully lift out the parchment and weights, prick each bottom 8–12 times with a fork, and bake for 6–8 more minutes at 425°F, until dry and lightly golden. Let the shells cool slightly and lower the oven to 350°F (175°C).",
-    "Reserve the topping. Set aside 90 g ham and 50 g shredded cheese for later.",
+    reserveHamTopping,
     fillCrusts,
     `Make the custard. ${whiskCustard} Pour slowly into the crusts and divide it evenly, leaving about ¼ inch below each rim. Bake any extra custard in a greased oven-safe ramekin at 350°F. Check it separately and take it out once its center reaches 165°F (74°C).`,
     ...quicheBakeSteps,
@@ -369,9 +374,37 @@ Allow the quiches to rest for 25–30 minutes before cutting. This allows the cu
 export const hamBroccoliQuicheWithWeighedGreenOnions: Entry = {
   ...hamBroccoliQuicheWithPrebakedCrust,
   steps: hamBroccoliQuicheWithPrebakedCrust.steps.map((step) =>
-    step === fillCrusts
-      ? "Fill the crusts. Spread 200 g roasted broccoli, 135 g ham, 75 g cheese, and about 30 g sliced green onions evenly in each crust."
-      : step
+    step === fillCrusts ? fillCrustsWithWeighedGreenOnions : step
   ),
   change: "Added the estimated trimmed weight for the green onions, about 60 g total and 30 g per quiche.",
+};
+
+const spamSteps = new Map([
+  [reserveHamTopping, "Dice the full can of SPAM. Set aside 90 g diced SPAM and 50 g shredded cheese for the topping."],
+  [fillCrustsWithWeighedGreenOnions, "Fill the crusts. Spread 200 g roasted broccoli, 125 g diced SPAM, 75 g cheese, and about 30 g sliced green onions evenly in each crust."],
+  [bakeAndTop, "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiches and scatter 45 g reserved SPAM and 25 g reserved cheese over each."],
+]);
+
+export const hamBroccoliQuicheWithWholeSpamCan: Entry = {
+  ...hamBroccoliQuicheWithWeighedGreenOnions,
+  description: "Two oven-baked quiches with roasted broccoli, one 340 g can of SPAM, and a half-and-half custard. Pre-bake the frozen crusts before filling. One 200 g block of Gruyère covers both the filling and topping.",
+  finish: "Add SPAM and cheese after 30 min. Rest 20–30 min before slicing.",
+  ingredients: hamBroccoliQuicheWithWeighedGreenOnions.ingredients.map((ingredient) =>
+    ingredient === hamIngredient ? "340 g (one 12 oz can) SPAM 25% Less Sodium, diced" : ingredient
+  ),
+  steps: hamBroccoliQuicheWithWeighedGreenOnions.steps.map((step) => spamSteps.get(step) ?? step),
+  notes: hamBroccoliQuicheWithWeighedGreenOnions.notes.replace("The ham, cheese, and bouillon supply the salt.", "The SPAM, cheese, and bouillon supply the salt."),
+  change: "Used the full 340 g can of SPAM 25% Less Sodium. Each quiche gets 125 g in the filling and 45 g on top.",
+  draft: `${hamBroccoliQuicheWithWeighedGreenOnions.draft}\n\nAlso I'm going to use entire tin of ham\n\nLabel in the photo: SPAM 25% Less Sodium, net wt 12 oz (340 g).`,
+};
+
+export const hamBroccoliQuicheWithThreeBroccoliCrowns: Entry = {
+  ...hamBroccoliQuicheWithWholeSpamCan,
+  ingredients: hamBroccoliQuicheWithWholeSpamCan.ingredients.map((ingredient) =>
+    ingredient === roastedBroccoliIngredient
+      ? "About 750 g (3 medium-large ALDI crowns, 1½ two-packs) raw broccoli, for 400 g weighed after roasting and chopped small"
+      : ingredient
+  ),
+  change: "Listed the broccoli as bought last time: 3 medium-large ALDI broccoli crowns (1½ two-packs), about 750 g raw. The weight is an estimate from ALDI's listing of about 1.1 lb per pack. The 400 g roasted amount and the rest of the recipe are unchanged.",
+  draft: `${hamBroccoliQuicheWithWholeSpamCan.draft}\n\nI used 3 medium large heads of broccoli last time. It was 3 from ALDI: 3 heads of a 2 pack, so 1.5 two-packs.\n\nALDI listing: Broccoli Crowns, per lb. About 1.1 lb each.`,
 };
