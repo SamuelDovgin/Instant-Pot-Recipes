@@ -5,6 +5,7 @@ import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmo
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
+import { oysterMushroomRisotto, oysterMushroomRisottoId, oysterMushroomRisottoOriginal } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
@@ -487,6 +488,13 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: airFryerBurgersWithCheese, publishedOn: "2026-12-10" },
       { entry: airFryerBurgersWithMeasuredSeasoning, publishedOn: "2026-12-10" },
     ],
+  },
+  {
+    id: oysterMushroomRisottoId,
+    publishedOn: "2026-12-11",
+    illustration: "rice",
+    entry: oysterMushroomRisottoOriginal,
+    revisions: [{ entry: oysterMushroomRisotto, publishedOn: "2026-12-11" }],
   },
 ];
 
