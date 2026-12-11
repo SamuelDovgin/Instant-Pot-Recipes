@@ -86,3 +86,14 @@ export const airFryerBurgersWithCheese: Entry = {
   change: "Added ⅔ slice of American cheese per burger (8 slices for 12 burgers). The cheese melts during the rest, so the cooking time stays the same.",
   draft: `${airFryerBurgers.draft}\n\n2/3 slice of American cheese on each too`,
 };
+
+export const airFryerBurgersWithMeasuredSeasoning: Entry = {
+  ...airFryerBurgersWithCheese,
+  steps: [
+    "Mix the salt, pepper, and MSG in a small bowl. This makes about 3¼ tsp of seasoning for 12 patties.",
+    ...airFryerBurgersWithCheese.steps.slice(1, 3),
+    "Use a little over ¼ tsp of the seasoning mix per patty (about 0.27 tsp total). Just before cooking each batch, sprinkle half on each side. Arrange the patties in a single layer without overlapping.",
+    ...airFryerBurgersWithCheese.steps.slice(4),
+  ],
+  change: "Added the total seasoning yield and the amount per patty, split evenly between both sides.",
+};
