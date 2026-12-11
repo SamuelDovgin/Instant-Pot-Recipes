@@ -59,11 +59,20 @@ export const leftoverCare = "https://ask.fsis.usda.gov/article/How-do-I-handle-l
 const minimumPotWater = 375;
 export const defaultBeanGrams = 454;
 const cupMl = 236.588;
-const reducedWaterGrams = 3.75 * cupMl;
+function waterPlan(cupsPerPound: number, label: string) {
+  const gramsPerPound = cupsPerPound * cupMl;
+  const minBeanGrams = Math.ceil(minimumPotWater * defaultBeanGrams / gramsPerPound);
+  // Bowl sizing rounds down to 5 g and allows 10 mL of brim capacity per gram.
+  const minStorageBowlMl = Math.ceil(minBeanGrams / 5) * 50;
+  return { gramsPerPound, label, minBeanGrams, minStorageBowlMl };
+}
+
+export const beanWaterPlans = {
+  3: waterPlan(3.75, "3¾"),
+  4: waterPlan(4, "4"),
+};
+type WeightVersion = keyof typeof beanWaterPlans;
 export const creamyBeanMinutes = 50;
-export const minBeanGrams = Math.ceil(minimumPotWater * defaultBeanGrams / reducedWaterGrams);
-// Bowl sizing rounds down to 5 g and allows 10 mL of brim capacity per gram.
-export const minStorageBowlMl = Math.ceil(minBeanGrams / 5) * 50;
 // The same 5 mL/g starting budget as the bowl calculator, up to half of 6 US quarts.
 export const maxBeanGrams = 567;
 const originalWaterGrams = 1185;
@@ -112,9 +121,9 @@ function water(grams: number) {
   return `${grams} g (about ${cups} US ${cups === 1 ? "cup" : "cups"}) water`;
 }
 
-function beanWater(grams: number) {
-  if (grams === Math.round(reducedWaterGrams)) return `${grams} g (about 3¾ US cups) water`;
-  if (grams === Math.round(reducedWaterGrams / 2)) return `${grams} g (about 1⅞ US cups) water`;
+function versionThreeWater(grams: number) {
+  if (grams === Math.round(beanWaterPlans[3].gramsPerPound)) return `${grams} g (about 3¾ US cups) water`;
+  if (grams === Math.round(beanWaterPlans[3].gramsPerPound / 2)) return `${grams} g (about 1⅞ US cups) water`;
   return water(grams);
 }
 
@@ -123,9 +132,9 @@ function cups(value: number) {
   return `${amount} US ${value >= 1.0625 ? "cups" : "cup"}`;
 }
 
-export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "pot-in-pot", version: 2 | 3 = 2) {
+export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "pot-in-pot", version: 2 | WeightVersion = 2) {
   if (beanBowlCapacity(String(capacityMl)) === undefined) return undefined;
-  if (version === 3 && method === "storage" && capacityMl < minStorageBowlMl) return undefined;
+  if (version !== 2 && method === "storage" && capacityMl < beanWaterPlans[version].minStorageBowlMl) return undefined;
   const halfFillMl = Math.floor(capacityMl / 2);
   // Budget 5 mL per gram of dry beans for the combined starting ingredients.
   // Round down to 5 g and verify the real fill against the bowl in the kitchen.
@@ -133,33 +142,33 @@ export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "
   return { ...beanBatch(beansGrams, method, version, halfFillMl), halfFillMl };
 }
 
-export function scaleBeansByWeight(input: string) {
+export function scaleBeansByWeight(input: string, version: WeightVersion = 4) {
   const grams = Number(input);
-  if (!Number.isInteger(grams) || grams < minBeanGrams || grams > maxBeanGrams) return undefined;
-  return beanBatch(grams, "direct", 3);
+  if (!Number.isInteger(grams) || grams < beanWaterPlans[version].minBeanGrams || grams > maxBeanGrams) return undefined;
+  return beanBatch(grams, "direct", version);
 }
 
-function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-pot", version: 2 | 3, halfFillMl?: number) {
+function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-pot", version: 2 | WeightVersion, halfFillMl?: number) {
   const potInPot = method === "pot-in-pot";
-  const minutes = version === 3 ? creamyBeanMinutes : mexicanPintoBeans.minutes;
+  const minutes = version === 2 ? mexicanPintoBeans.minutes : creamyBeanMinutes;
   const ratio = beansGrams / defaultBeanGrams;
-  const recipeWater = Math.round((version === 3 ? reducedWaterGrams : originalWaterGrams) * ratio);
+  const recipeWater = Math.round((version === 2 ? originalWaterGrams : beanWaterPlans[version].gramsPerPound) * ratio);
   const cookingWater = potInPot ? recipeWater : Math.max(recipeWater, minimumPotWater);
   const potWater = water(minimumPotWater);
   const extraBroth = !potInPot && recipeWater < minimumPotWater;
   const pounds = beansGrams === defaultBeanGrams ? "1 lb" : beansGrams === defaultBeanGrams / 2 ? "½ lb" : "";
-  const beanMeasure = version === 3 && pounds ? pounds : `about ${cups(ratio * 2)}`;
+  const beanMeasure = version !== 2 && pounds ? pounds : `about ${cups(ratio * 2)}`;
   const ingredients = [
     `${beansGrams} g (${beanMeasure}) dry pinto beans`,
-    `${version === 3 ? beanWater(cookingWater) : water(cookingWater)} ${potInPot ? "for the beans in the bowl" : "for the beans"}`,
-    version === 3
+    `${version === 3 ? versionThreeWater(cookingWater) : water(cookingWater)} ${potInPot ? "for the beans in the bowl" : "for the beans"}`,
+    version !== 2
       ? `About ${Math.round(150 * ratio)} g (about ${fraction(ratio, 8)} medium) white onion, diced`
       : `About ${Math.round(150 * ratio)} g (about ${cups(ratio * 1.5)}) white onion, diced`,
     `About ${Math.round(10 * ratio)} g (about ${fraction(ratio * 3, 8)} clove${ratio * 3 > 1 ? "s" : ""}) garlic, minced`,
     ratio === 1 ? "14 g (1 tbsp) olive oil" : `${Math.max(1, Math.round(14 * ratio))} g (about ${fraction(ratio * 3, 8)} tsp) olive oil`,
     ...seasoningIngredients(ratio),
-    version === 3 && ratio >= 0.75 ? "About 0.15 g (1 dried bay leaf)"
-      : version === 3 && ratio >= 0.375 ? "About 0.08 g (½ dried bay leaf)"
+    version !== 2 && ratio >= 0.75 ? "About 0.15 g (1 dried bay leaf)"
+      : version !== 2 && ratio >= 0.375 ? "About 0.08 g (½ dried bay leaf)"
       : "Under 0.1 g (1 small piece of dried bay leaf, optional)",
   ];
   if (potInPot) ingredients.push(`${potWater} for the stainless steel pot beneath the trivet`);
@@ -167,12 +176,14 @@ function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-po
   const entry: Entry = {
     ...mexicanPintoBeans,
     minutes,
-    ...(version === 3 && {
+    ...(version !== 2 && {
       description: "No-soak pintos with cumin, Mexican oregano and just enough broth to coat the beans.",
       finish: "Remove the bay leaf and ladle off excess broth",
-      change: `The last batch had too much broth. Trying 3¾ US cups per pound instead of 5, with ${minutes} minutes on High for creamier beans. Added dry-weight scaling, a ½ lb shortcut and a ${minBeanGrams} g minimum for direct cooking.`,
+      change: version === 4
+        ? `Some beans on top were slightly firm. Increased water from 3¾ to 4 US cups per pound and kept ${minutes} minutes on High. The new minimum for direct cooking is ${beanWaterPlans[4].minBeanGrams} g of dry beans.`
+        : `The last batch had too much broth. Trying 3¾ US cups per pound instead of 5, with ${minutes} minutes on High for creamier beans. Added dry-weight scaling, a ½ lb shortcut and a ${beanWaterPlans[3].minBeanGrams} g minimum for direct cooking.`,
     }),
-    yield: version === 3 ? `${beansGrams} g${pounds ? ` (${pounds})` : ""} dry beans` : `Small batch from ${beansGrams} g dry beans`,
+    yield: version !== 2 ? `${beansGrams} g${pounds ? ` (${pounds})` : ""} dry beans` : `Small batch from ${beansGrams} g dry beans`,
     equipment: potInPot
       ? "6-quart Instant Pot Pro, its stainless steel inner pot, trivet with handles, and a compatible stainless steel pressure-cooking insert"
       : mexicanPintoBeans.equipment,
@@ -185,14 +196,16 @@ function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-po
         `Put the beans, their cooking water, and the seasonings in the steel bowl. Submerge the beans and keep the combined starting ingredients at or below ${halfFillMl} mL (half your bowl's brim capacity) or the insert's lower fill limit. Check the level before cooking. Scale down if needed.`,
         `Pour the separate ${potWater} into the main steel pot. Set the bowl uncovered on a stable trivet above the water, with clearance around it and below the lid and valves. Follow the insert's fit and use instructions.`,
         `Lock the cooker lid, set the switch to Seal, and select custom Pressure Cook on High for ${minutes} minutes. Turn Reminder, Keep Warm, and Delay Start off, then press Start.`,
-      ] : version === 3 ? [
+      ] : version !== 2 ? [
         "Add all ingredients to the stainless steel inner pot. Stir and level the beans. If any are exposed, add just enough water to cover them. Stay at or below the Half Fill line.",
         `Lock the lid and set the switch to Seal. Select Pressure Cook, then Beans. Set High pressure for ${minutes} minutes. Turn Reminder, Keep Warm and Delay Start off, then press Start.`,
       ] : mexicanPintoBeans.steps.slice(1, 3)),
       release,
       ...(potInPot ? ["Lift the bowl out with the trivet handles and dry oven mitts. Set it on a heat-safe surface."] : []),
-      ...(version === 3 ? [
-        "Remove the bay leaf and check several beans. If the centers are firm, simmer in a saucepan until tender, adding hot water as needed.",
+      ...(version !== 2 ? [
+        version === 4
+          ? "Remove the bay leaf. Press several beans from the top and middle with a fork. They should mash easily with soft centers. If any are firm or chalky, stir, add hot water to cover as needed and simmer in a saucepan until tender."
+          : "Remove the bay leaf and check several beans. If the centers are firm, simmer in a saucepan until tender, adding hot water as needed.",
         "Ladle off excess broth into a cup. Mash a spoonful of beans and stir them back in to thicken the remaining liquid. Add back a splash of broth if needed, then taste for salt.",
       ] : [finish + " If any beans are firm, simmer them in a saucepan until tender, adding water as needed."]),
       potInPot
@@ -202,7 +215,8 @@ function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-po
     ],
     notes: [
       `From Start, plan on roughly 10–20 minutes to pressurize, ${minutes} minutes at High pressure, and 15–30 minutes for full natural release (about ${minutes + 25}–${minutes + 50} minutes total). Set a phone check-in for ${minutes + 25} minutes after pressing Start.`,
-      version === 3 ? "This lower-water ratio is a trial. Use the same pressure time for a half batch. Smaller batches may come to pressure and release sooner. Never quick-release beans." : "",
+      version === 3 ? "This lower-water ratio is a trial." : "",
+      version !== 2 ? "Use the same pressure time for a half batch. Smaller batches may come to pressure and release sooner. Never quick-release beans." : "",
       potInPot ? "Pot-in-pot timing is a starting estimate based on the direct recipe. The beans’ tenderness is the test." : `Use custom Pressure Cook on High for ${minutes} minutes if your model has no Beans preset.`,
       extraBroth ? "This small batch uses the 6-quart Pro’s 375 mL minimum, so it makes extra broth." : "",
     ].filter(Boolean).join(" "),
@@ -211,3 +225,4 @@ function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-po
 }
 
 export const mexicanPintoBeansLessBroth = beanBatch(defaultBeanGrams, "direct", 3).entry;
+export const mexicanPintoBeansFourCups = beanBatch(defaultBeanGrams, "direct", 4).entry;

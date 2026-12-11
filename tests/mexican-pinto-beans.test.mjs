@@ -7,8 +7,7 @@ import {
   beanBowlMinMl,
   mexicanPintoBeans,
   mexicanPintoBeansId,
-  minBeanGrams,
-  minStorageBowlMl,
+  beanWaterPlans,
   scaleBeansByWeight,
   scaleMexicanPintoBeans,
 } from "../lib/mexican-pinto-beans.ts";
@@ -18,7 +17,7 @@ test("version 3 opens at 1 lb and preserves both earlier recipes", () => {
   const { versions } = starterRecipes.find(({ id }) => id === mexicanPintoBeansId);
   const revision = versions.find(({ number }) => number === 3);
   assert.equal(revision.publishedOn, "2026-12-10");
-  assert.deepEqual(revision.entry, scaleBeansByWeight("454").entry);
+  assert.deepEqual(revision.entry, scaleBeansByWeight("454", 3).entry);
   assert.match(revision.entry.ingredients[0], /454 g \(1 lb\)/);
   assert.match(revision.entry.ingredients[1], /887 g .*3¾ US cups/);
   assert.match(revision.entry.change, /3¾ US cups/);
@@ -29,7 +28,7 @@ test("version 3 opens at 1 lb and preserves both earlier recipes", () => {
 });
 
 test("half the dry beans scales the seasonings and water but retains the pressure cycle", () => {
-  const { entry } = scaleBeansByWeight("227");
+  const { entry } = scaleBeansByWeight("227", 3);
   assert.match(entry.ingredients[0], /227 g \(½ lb\)/);
   assert.match(entry.ingredients[1], /444 g .*1⅞ US cups/);
   assert.match(entry.ingredients[2], /75 g .*½ medium/);
@@ -38,7 +37,7 @@ test("half the dry beans scales the seasonings and water but retains the pressur
   assert.match(entry.ingredients[6], /⅜ tsp.*salt/);
   assert.match(entry.ingredients[7], /½ tsp.*ground cumin/);
   assert.match(entry.ingredients.at(-1), /½ dried bay leaf/);
-  for (const batch of [entry, scaleBeansByWeight("454").entry, scaleMexicanPintoBeans(800, "pot-in-pot", 3).entry]) {
+  for (const batch of [entry, scaleBeansByWeight("454", 3).entry, scaleMexicanPintoBeans(800, "pot-in-pot", 3).entry]) {
     entrySchema.parse(batch);
     assert.equal(batch.minutes, 50);
     assert.equal(batch.pressure, "High");
@@ -51,18 +50,19 @@ test("half the dry beans scales the seasonings and water but retains the pressur
 });
 
 test("direct cooking enforces the smallest weight that yields 375 mL at 3¾ US cups per pound", () => {
-  assert.equal(minBeanGrams, 192);
+  assert.equal(beanWaterPlans[3].minBeanGrams, 192);
   for (const invalid of ["", "-1", "0", "191", "192.5", "568", "Infinity", "abc"]) {
-    assert.equal(scaleBeansByWeight(invalid), undefined);
+    assert.equal(scaleBeansByWeight(invalid, 3), undefined);
   }
   for (let grams = 192; grams <= 567; grams++) {
-    const batch = scaleBeansByWeight(String(grams));
+    const batch = scaleBeansByWeight(String(grams), 3);
     assert.equal(batch.cookingWater, Math.round(grams / 454 * 3.75 * 236.588));
     assert.ok(batch.cookingWater >= 375 && !batch.extraBroth);
   }
 });
 
 test("v3 storage sizing observes the direct minimum and pot-in-pot uses separate trivet water", () => {
+  const { minStorageBowlMl } = beanWaterPlans[3];
   assert.equal(scaleMexicanPintoBeans(minStorageBowlMl - 1, "storage", 3), undefined);
   const storage = scaleMexicanPintoBeans(minStorageBowlMl, "storage", 3);
   assert.equal(storage.beansGrams, 195);
@@ -108,4 +108,41 @@ test("validates bowl sizes and rounds down without exceeding the starting budget
     assert.ok(batch.beansGrams * 5 <= batch.halfFillMl);
     previousBeans = batch.beansGrams;
   }
+});
+
+test("version 4 increases water to four cups per pound without changing seasonings or timing", () => {
+  const { versions } = starterRecipes.find(({ id }) => id === mexicanPintoBeansId);
+  const latest = versions.at(-1);
+  assert.equal(latest.number, 4);
+  assert.equal(latest.publishedOn, "2026-12-10");
+  assert.deepEqual(latest.entry, scaleBeansByWeight("454").entry);
+  assert.match(latest.entry.change, /on top were slightly firm/);
+  for (const [grams, expected] of [["454", /946 g .*4 US cups/], ["227", /473 g .*2 US cups/]]) {
+    const { entry } = scaleBeansByWeight(grams);
+    const previous = scaleBeansByWeight(grams, 3).entry;
+    entrySchema.parse(entry);
+    assert.match(entry.ingredients[1], expected);
+    assert.deepEqual(entry.ingredients.slice(2), previous.ingredients.slice(2));
+    assert.equal(entry.minutes, 50);
+    assert.equal(entry.release, "Full natural release");
+    assert.match(entry.steps.join(" "), /float valve drops.*top and middle.*mash easily/);
+    assert.match(entry.notes, /75–100 minutes total/);
+  }
+});
+
+test("four-cup minimum, bowl sizing and separate trivet water follow the selected version", () => {
+  assert.equal(beanWaterPlans[4].minBeanGrams, 180);
+  assert.equal(scaleBeansByWeight("179"), undefined);
+  assert.equal(scaleBeansByWeight("180").cookingWater, 375);
+  assert.equal(scaleBeansByWeight("180", 3), undefined);
+  for (let grams = 180; grams <= 567; grams++) {
+    const batch = scaleBeansByWeight(String(grams));
+    assert.equal(batch.cookingWater, Math.round(grams / 454 * 4 * 236.588));
+    assert.ok(batch.cookingWater >= 375 && !batch.extraBroth);
+  }
+  assert.equal(scaleMexicanPintoBeans(1799, "storage", 4), undefined);
+  assert.equal(scaleMexicanPintoBeans(1800, "storage", 4).cookingWater, 375);
+  const insert = scaleMexicanPintoBeans(800, "pot-in-pot", 4);
+  assert.equal(insert.cookingWater, 167);
+  assert.match(insert.entry.ingredients.at(-1), /375 g .*beneath the trivet/);
 });

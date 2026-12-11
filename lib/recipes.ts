@@ -4,7 +4,7 @@ import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithWeighedGreenOnions } from "./ham-broccoli-quiche";
-import { mexicanPintoBeans, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
+import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
@@ -236,6 +236,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     revisions: [
       { entry: mexicanPintoBeans, publishedOn: "2026-12-05" },
       { entry: mexicanPintoBeansLessBroth, publishedOn: "2026-12-10" },
+      { entry: mexicanPintoBeansFourCups, publishedOn: "2026-12-10" },
     ],
   },
   {

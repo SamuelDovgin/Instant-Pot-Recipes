@@ -5,8 +5,7 @@ import {
   defaultBeanGrams,
   leftoverCare,
   maxBeanGrams,
-  minBeanGrams,
-  minStorageBowlMl,
+  beanWaterPlans,
   pyrexCare,
   type scaleMexicanPintoBeans,
 } from "../lib/mexican-pinto-beans";
@@ -14,14 +13,13 @@ import {
 type Method = "inner-pot" | "pot-in-pot";
 
 const presets = [
-  { grams: minBeanGrams, label: "Minimum" },
   { grams: defaultBeanGrams / 2, label: "½ lb" },
   { grams: 340, label: "¾ lb" },
   { grams: defaultBeanGrams, label: "1 lb" },
   { grams: 567, label: "1¼ lb" },
 ];
 
-export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch, weight, onWeight, waterGrams }: {
+export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch, weightVersion, weight, onWeight, waterGrams }: {
   method: Method;
   onMethod: (method: Method) => void;
   scaleForStorage: boolean;
@@ -29,13 +27,15 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
   capacity: string;
   onCapacity: (capacity: string) => void;
   batch?: ReturnType<typeof scaleMexicanPintoBeans>;
-  weight?: string;
+  weightVersion?: keyof typeof beanWaterPlans;
+  weight: string;
   onWeight: (weight: string) => void;
   waterGrams?: number;
 }) {
   const potInPot = method === "pot-in-pot";
-  const storageMinimum = weight !== undefined && !potInPot;
-  const minMl = storageMinimum ? minStorageBowlMl : beanBowlMinMl;
+  const plan = weightVersion && beanWaterPlans[weightVersion];
+  const storageMinimum = plan && !potInPot;
+  const minMl = storageMinimum ? plan.minStorageBowlMl : beanBowlMinMl;
   return <section className="bean-bowl-controls" aria-labelledby="bean-bowl-title">
     <h3 id="bean-bowl-title">Cooking vessel</h3>
     <div className="greens-presets" role="group" aria-label="Cooking vessel">
@@ -47,24 +47,24 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
       : <div className="greens-options">
         <label><input type="checkbox" checked={scaleForStorage} onChange={(event) => onScaleForStorage(event.target.checked)} /> Scale for a serving and storage bowl</label>
       </div>}
-    {weight !== undefined && !potInPot && !scaleForStorage && <>
+    {plan && !potInPot && !scaleForStorage && <>
       <div className="greens-weight">
         <label htmlFor="bean-weight">Dry pinto beans</label>
         <div className="greens-weight-input">
-          <input id="bean-weight" type="number" inputMode="numeric" min={minBeanGrams} max={maxBeanGrams} step={1}
+          <input id="bean-weight" type="number" inputMode="numeric" min={plan.minBeanGrams} max={maxBeanGrams} step={1}
             value={weight} aria-describedby="bean-weight-unit bean-weight-help bean-weight-result" aria-invalid={waterGrams === undefined}
             onChange={(event) => onWeight(event.target.value)} />
           <span id="bean-weight-unit">grams</span>
         </div>
       </div>
       <div className="greens-presets" role="group" aria-label="Dry bean weights">
-        {presets.map(({ grams, label }) => <button key={grams} type="button" className="button secondary"
+        {[{ grams: plan.minBeanGrams, label: "Minimum" }, ...presets].map(({ grams, label }) => <button key={grams} type="button" className="button secondary"
           aria-pressed={Number(weight) === grams} onClick={() => onWeight(String(grams))}>{label}</button>)}
       </div>
       <p id="bean-weight-result" role="status">{waterGrams === undefined
-        ? `Enter a whole number from ${minBeanGrams} to ${maxBeanGrams} g.`
-        : <><strong>{waterGrams.toLocaleString("en-US")} g water</strong> at 3¾ US cups per pound. Cook {creamyBeanMinutes} minutes on High at any batch size.</>}</p>
-      <p className="greens-help" id="bean-weight-help">The 6-quart Pro needs at least 375 mL of water. That takes {minBeanGrams} g of beans at this ratio. For smaller batches, use pot-in-pot with separate water under the trivet.</p>
+        ? `Enter a whole number from ${plan.minBeanGrams} to ${maxBeanGrams} g.`
+        : <><strong>{waterGrams.toLocaleString("en-US")} g water</strong> at {plan.label} US cups per pound. Cook {creamyBeanMinutes} minutes on High at any batch size.</>}</p>
+      <p className="greens-help" id="bean-weight-help">The 6-quart Pro needs at least 375 mL of water. That takes {plan.minBeanGrams} g of beans at this ratio. For smaller batches, use pot-in-pot with separate water under the trivet.</p>
     </>}
     {(potInPot || scaleForStorage) && <>
       <div className="greens-weight">
