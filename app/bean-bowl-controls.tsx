@@ -1,14 +1,27 @@
 import {
   beanBowlMaxMl,
   beanBowlMinMl,
+  creamyBeanMinutes,
+  defaultBeanGrams,
   leftoverCare,
+  maxBeanGrams,
+  minBeanGrams,
+  minStorageBowlMl,
   pyrexCare,
   type scaleMexicanPintoBeans,
 } from "../lib/mexican-pinto-beans";
 
 type Method = "inner-pot" | "pot-in-pot";
 
-export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch }: {
+const presets = [
+  { grams: minBeanGrams, label: "Minimum" },
+  { grams: defaultBeanGrams / 2, label: "½ lb" },
+  { grams: 340, label: "¾ lb" },
+  { grams: defaultBeanGrams, label: "1 lb" },
+  { grams: 567, label: "1¼ lb" },
+];
+
+export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch, weight, onWeight, waterGrams }: {
   method: Method;
   onMethod: (method: Method) => void;
   scaleForStorage: boolean;
@@ -16,8 +29,13 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
   capacity: string;
   onCapacity: (capacity: string) => void;
   batch?: ReturnType<typeof scaleMexicanPintoBeans>;
+  weight?: string;
+  onWeight: (weight: string) => void;
+  waterGrams?: number;
 }) {
   const potInPot = method === "pot-in-pot";
+  const storageMinimum = weight !== undefined && !potInPot;
+  const minMl = storageMinimum ? minStorageBowlMl : beanBowlMinMl;
   return <section className="bean-bowl-controls" aria-labelledby="bean-bowl-title">
     <h3 id="bean-bowl-title">Cooking vessel</h3>
     <div className="greens-presets" role="group" aria-label="Cooking vessel">
@@ -29,11 +47,30 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
       : <div className="greens-options">
         <label><input type="checkbox" checked={scaleForStorage} onChange={(event) => onScaleForStorage(event.target.checked)} /> Scale for a serving and storage bowl</label>
       </div>}
+    {weight !== undefined && !potInPot && !scaleForStorage && <>
+      <div className="greens-weight">
+        <label htmlFor="bean-weight">Dry pinto beans</label>
+        <div className="greens-weight-input">
+          <input id="bean-weight" type="number" inputMode="numeric" min={minBeanGrams} max={maxBeanGrams} step={1}
+            value={weight} aria-describedby="bean-weight-unit bean-weight-help bean-weight-result" aria-invalid={waterGrams === undefined}
+            onChange={(event) => onWeight(event.target.value)} />
+          <span id="bean-weight-unit">grams</span>
+        </div>
+      </div>
+      <div className="greens-presets" role="group" aria-label="Dry bean weights">
+        {presets.map(({ grams, label }) => <button key={grams} type="button" className="button secondary"
+          aria-pressed={Number(weight) === grams} onClick={() => onWeight(String(grams))}>{label}</button>)}
+      </div>
+      <p id="bean-weight-result" role="status">{waterGrams === undefined
+        ? `Enter a whole number from ${minBeanGrams} to ${maxBeanGrams} g.`
+        : <><strong>{waterGrams.toLocaleString("en-US")} g water</strong> at 3¾ US cups per pound. Cook {creamyBeanMinutes} minutes on High at any batch size.</>}</p>
+      <p className="greens-help" id="bean-weight-help">The 6-quart Pro needs at least 375 mL of water. That takes {minBeanGrams} g of beans at this ratio. For smaller batches, use pot-in-pot with separate water under the trivet.</p>
+    </>}
     {(potInPot || scaleForStorage) && <>
       <div className="greens-weight">
         <label htmlFor="bean-bowl-volume">{potInPot ? "Steel bowl capacity" : "Storage bowl capacity"}</label>
         <div className="greens-weight-input">
-          <input id="bean-bowl-volume" type="number" inputMode="numeric" min={beanBowlMinMl} max={beanBowlMaxMl} step={1}
+          <input id="bean-bowl-volume" type="number" inputMode="numeric" min={minMl} max={beanBowlMaxMl} step={1}
             value={capacity} aria-describedby="bean-bowl-measure bean-bowl-result" aria-invalid={!batch}
             onChange={(event) => onCapacity(event.target.value)} />
           <span>mL</span>
@@ -44,7 +81,7 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
         ? <><strong>{batch.beansGrams} g dry beans.</strong> {potInPot
           ? <>Start at or below <strong>{batch.halfFillMl} mL</strong> in the steel bowl, or the insert’s lower fill limit, to leave room for expansion.</>
           : batch.extraBroth ? "The steel pot needs its minimum water. Store extra broth separately if it won’t fit." : "Check the finished portion against your storage bowl before covering."}</>
-        : `Enter a whole-number capacity from ${beanBowlMinMl.toLocaleString("en-US")} to ${beanBowlMaxMl.toLocaleString("en-US")} mL.`}</p>
+        : `Enter a whole-number capacity from ${minMl.toLocaleString("en-US")} to ${beanBowlMaxMl.toLocaleString("en-US")} mL.${storageMinimum ? " For a smaller batch, choose pot-in-pot to meet the cooker's water minimum." : ""}`}</p>
       <details className="greens-rounding">
         <summary>How bowl sizing works</summary>
         <p>The estimate budgets 5 mL of starting ingredients per gram of dry beans, uses half the brim capacity, and rounds down to the nearest 5 g. Check the actual fill before pressure cooking pot-in-pot. Finished volume varies with the beans and how much broth you serve.</p>

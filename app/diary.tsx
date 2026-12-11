@@ -8,7 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
-import { beanBowlCapacity, beanBowlDefaultMl, mexicanPintoBeansId, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
+import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { sesameGarlicGreensId } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
@@ -283,17 +283,23 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
   const [scaleBeansForStorage, setScaleBeansForStorage] = useState(false);
   const [beanCapacity, setBeanCapacity] = useState(String(beanBowlDefaultMl));
+  const [storageCapacity, setStorageCapacity] = useState("2300");
+  const [beanWeight, setBeanWeight] = useState(String(defaultBeanGrams));
   const [unit, setUnit] = useState<WeightUnit>(defaultUnit);
   const [weight, setWeight] = useState<{ input: string; unit: WeightUnit }>({ input: String(defaultWeight), unit: defaultUnit });
   const grams = weightInGrams(weight.input, weight.unit);
   const weightInput = grams !== undefined && weight.unit !== unit ? weightInputValue(grams, unit) : weight.input;
-  const beanControls = recipe.id === mexicanPintoBeansId && version.number === 2 && !version.savedAt;
-  const scaleBeans = beanControls && (beanMethod === "pot-in-pot" || scaleBeansForStorage);
-  const capacityMl = beanBowlCapacity(beanCapacity);
-  const beanBatch = scaleBeans && capacityMl !== undefined
-    ? scaleMexicanPintoBeans(capacityMl, beanMethod === "pot-in-pot" ? beanMethod : "storage")
+  const beanVersion = recipe.id === mexicanPintoBeansId && !version.savedAt &&
+    (version.number === 2 || version.number === 3) ? version.number : undefined;
+  const useBowl = beanMethod === "pot-in-pot" || scaleBeansForStorage;
+  const storageBowl = beanVersion === 3 && beanMethod === "inner-pot";
+  const capacity = storageBowl ? storageCapacity : beanCapacity;
+  const capacityMl = beanBowlCapacity(capacity);
+  const bowlBatch = beanVersion && useBowl && capacityMl !== undefined
+    ? scaleMexicanPintoBeans(capacityMl, beanMethod === "pot-in-pot" ? beanMethod : "storage", beanVersion)
     : undefined;
-  const recipeReady = !scaleBeans || beanBatch !== undefined;
+  const beanBatch = beanVersion === 3 && !useBowl ? scaleBeansByWeight(beanWeight) : bowlBatch;
+  const recipeReady = !beanVersion || (beanVersion === 2 && !useBowl) || beanBatch !== undefined;
   const entry = beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
@@ -369,15 +375,16 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <p>{entry.description}</p>
         <div className="recipe-meta">
           <span><Clock3 size={17} /> {noCookBlend ? "No cooking" : `${cookTime} cook`}</span>
-          {entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
+          {recipeReady && entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
         </div>
       </div>
       {recipe.image && <Art recipe={recipe} large />}
     </div>
     <div className="card-body">
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
-      {beanControls && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
-        onScaleForStorage={setScaleBeansForStorage} capacity={beanCapacity} onCapacity={setBeanCapacity} batch={beanBatch} />}
+      {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
+        onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
+        batch={bowlBatch} weight={beanVersion === 3 ? beanWeight : undefined} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} />}
       {roastScaler && weightScaler}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
