@@ -8,6 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
+import { koreanOxtailSoupId, koreanOxtailSoupScalerVersion, oxtailBatches, oxtailReferenceGrams, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { defaultGreens, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
@@ -22,6 +23,7 @@ const weightFormat = new Intl.NumberFormat("en-US");
 const weightUnits = ["g", "lb"] as const;
 const salmonPresets = { g: [454, 680, 907, salmonReferenceGrams], lb: [1, 1.5, 2, 2.5] };
 const roastPresets = { g: [potRoastReferenceGrams, Math.round(defaultPotRoastGrams)], lb: [3.84, defaultPotRoastPounds] };
+const oxtailPresets = { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] };
 const recipeSections = [
   { id: "pressure-cooking", title: "Instant Pot · Pressure cooking" },
   { id: "without-pressure", title: "Instant Pot · Cooking without pressure" },
@@ -317,8 +319,9 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     (potRoastVersion === potRoastSteamerVersion || potRoastVersion === potRoastBrothVersion) ? potRoastVersion : undefined;
   const roastScaler = roastVersion !== undefined;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
+  const oxtailScaler = recipe.id === koreanOxtailSoupId && !version.savedAt && version.number === koreanOxtailSoupScalerVersion;
   const defaultUnit = roastScaler ? "lb" : "g";
-  const defaultWeight = roastScaler ? defaultPotRoastPounds : salmonReferenceGrams;
+  const defaultWeight = roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
   const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
   const [scaleBeansForStorage, setScaleBeansForStorage] = useState(false);
   const [beanCapacity, setBeanCapacity] = useState(String(beanBowlDefaultMl));
@@ -352,7 +355,10 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
+    : oxtailScaler && grams !== undefined && grams !== oxtailReferenceGrams
+    ? { ...version.entry, ...scaleKoreanOxtailSoup(grams) }
     : version.entry);
+  const oxtailBatch = oxtailScaler ? oxtailBatches(grams ?? oxtailReferenceGrams) : undefined;
   const versionDate = version.publishedOn ?? version.savedAt;
   const instantPot = !entry.cookingMethod || entry.cookingMethod === "Instant Pot";
   const noPressure = entry.pressure === "Not applicable";
@@ -372,12 +378,12 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
 
-  const weightIngredient = roastScaler ? "chuck roast" : "salmon";
-  const weightPresets = roastScaler ? roastPresets : salmonPresets;
-  const weightScaler = (roastScaler || salmonVersion) && <section className="weight-scaler" aria-labelledby="weight-scaler-title">
-    <h3 id="weight-scaler-title">Scale by {roastScaler ? "meat" : "salmon"} weight</h3>
+  const weightIngredient = roastScaler ? "chuck roast" : oxtailScaler ? "oxtail" : "salmon";
+  const weightPresets = roastScaler ? roastPresets : oxtailScaler ? oxtailPresets : salmonPresets;
+  const weightScaler = (roastScaler || salmonVersion || oxtailScaler) && <section className="weight-scaler" aria-labelledby="weight-scaler-title">
+    <h3 id="weight-scaler-title">Scale by {roastScaler ? "meat" : weightIngredient} weight</h3>
     <div className="greens-weight">
-      <label htmlFor="recipe-weight">Raw {weightIngredient} weight</label>
+      <label htmlFor="recipe-weight">{oxtailScaler ? "Frozen" : "Raw"} {weightIngredient} weight</label>
       <div className="greens-weight-input">
         <input id="recipe-weight" type="number" inputMode="decimal" step="any" value={weightInput}
           aria-describedby="weight-unit weight-help" aria-invalid={grams === undefined}
@@ -396,10 +402,14 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       </button>)}
     </div>
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
-      ? `Enter a weight greater than zero. Showing the ${roastScaler ? "5 lb" : "original 1,134 g (2.5 lb)"} batch.`
+      ? `Enter a weight greater than zero. Showing the ${roastScaler ? "5 lb" : oxtailScaler ? "original 1,955 g (4.31 lb)" : "original 1,134 g (2.5 lb)"} batch.`
       : roastScaler
         ? "Ingredients, servings, and directions update as you type. Spoon and cup measures are approximate."
-        : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
+        : oxtailScaler
+          ? `Ingredients, servings, directions, and timing update as you type. Spoon and cup measures are approximate.${oxtailBatch && oxtailBatch.count > 1
+            ? ` More than about 2 kg (4.4 lb) doesn’t fit in one pot, so this cooks in ${oxtailBatch.count} batches of about ${weightFormat.format(Math.round(oxtailBatch.grams))} g and the amounts below are per batch.`
+            : ""}`
+          : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
   </section>;
 
   return <article className="recipe-card" id="recipe-card" aria-labelledby="recipe-title">
@@ -433,7 +443,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
         batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} />}
-      {roastScaler && weightScaler}
+      {(roastScaler || oxtailScaler) && weightScaler}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
@@ -451,7 +461,8 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {greensReady && <div className="recipe-instructions">
         <section>
           <h3>Ingredients</h3>
-          <IngredientChecklist key={greensEntry ? entry.yield : beanBatch && `${beanMethod}-${beanBatch.beansGrams}`} ingredients={entry.ingredients} />
+          <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
+            : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
             <IngredientChecklist ingredients={entry.optionalIngredients} />

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { scaleCajunBlackenedSalmon, salmonReferenceGrams } from "../lib/cajun-blackened-salmon.ts";
+import { oxtailReferenceGrams, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup.ts";
 import { scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans.ts";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast.ts";
 import { starterRecipes } from "../lib/recipes.ts";
@@ -39,5 +40,6 @@ test("scaled ingredient lists keep gram weights for seasonings and optional ingr
     for (const version of [1, 2]) {
       assertIngredientWeights(scaleCajunBlackenedSalmon(salmonReferenceGrams * factor, version));
     }
+    assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor));
   }
 });
