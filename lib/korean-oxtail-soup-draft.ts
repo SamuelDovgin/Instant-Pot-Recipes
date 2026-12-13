@@ -1,3 +1,19 @@
+export const koreanOxtailSoupServeFirstDraft = `Yes! If you want to eat the original broth sooner, there’s absolutely nothing wrong with making it milky now and adding the second broth later.
+
+I would do this:
+
+* Remove the oxtail and separate the meat from the bones.
+* Strain the original broth.
+* Boil the original broth vigorously for 20–30 minutes, or until it’s as milky as you want.
+* Serve yourself some soup with the meat.
+* Return the bones and cartilage to the Instant Pot with 1,000 g of fresh water.
+* Pressure cook on High for 60 minutes, followed by a full natural release.
+* Strain and add the second broth to your remaining original broth.
+
+If adding the second broth makes it less milky, simply bring the combined broth back to a rolling boil for another 10–20 minutes.
+
+You aren’t compromising the quality by doing it this way. Just refrigerate any leftover original broth and meat while the bones are pressure cooking again.`;
+
 export const koreanOxtailSoupDraft = `# Korean Oxtail Soup (꼬리곰탕 / Kkori Gomtang)
 
 ## Final personalized recipe and research notes

@@ -4,7 +4,7 @@ import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
-import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
+import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoId, oysterMushroomRisottoOriginal } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
@@ -507,6 +507,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: koreanOxtailSoup, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupScaled, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupWithRedRadishes, publishedOn: "2026-12-13" },
+      { entry: koreanOxtailSoupServeFirst, publishedOn: "2026-12-13" },
     ],
   },
 ];

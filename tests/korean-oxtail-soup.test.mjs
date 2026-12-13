@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft } from "../lib/korean-oxtail-soup-draft.ts";
+import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "../lib/korean-oxtail-soup-draft.ts";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
@@ -30,16 +30,18 @@ function assertTimingAgrees(entry, label) {
   assert.match(entry.notes, new RegExp(`roughly ${hours} hr ${minutes} min–`), label);
 }
 
-// Version 5's optional second pressure cook gets its own settings, release, and check-in.
+// The second pressure cook gets its own settings, release, and check-in.
 function assertSecondCookAgrees(entry, label) {
-  const step = entry.steps.find((text) => text.startsWith("Optional second pressure cook"));
+  const title = /^(?:Optional second|Second) pressure cook/;
+  const step = entry.steps.find((text) => title.test(text));
   assert.ok(step, label);
   assert.match(step, /Seal, and select Pressure Cook, Custom, High, and 60 minutes\. Turn Keep Warm and Reminder off\./, label);
   assert.match(step, /release naturally, without venting, until the float valve drops/, label);
   const [, fastest, slowest] = step.match(/until the float valve drops, about (\d+)–(\d+) minutes/);
   assert.ok(entry.release.includes(`${fastest}–${slowest} min`), `${label}: ${entry.release}`);
   const [, hours, minutes] = step.match(/phone check-in for (\d) hours? (\d+) minutes/);
-  assert.match(entry.notes, new RegExp(`Optional second pressure cook[^\\n]*60 min on High, and about ${fastest}–${slowest} min of natural release, or roughly ${hours} hr ${minutes} min–`), label);
+  const timing = entry.notes.split("\n\n").find((text) => title.test(text));
+  assert.match(timing, new RegExp(`60 min on High, and about ${fastest}–${slowest} min of natural release, or roughly ${hours} hr ${minutes} min–`), label);
 }
 
 test("every built-in card version passes the recipe schema", () => {
@@ -59,18 +61,21 @@ test("the oxtail card opens on the scaled whole-package recipe and keeps the ear
     [3, "2026-12-13", "Korean oxtail soup (kkori gomtang)"],
     [4, "2026-12-13", "Korean oxtail soup (kkori gomtang)"],
     [5, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
+    [6, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
   ]);
-  assert.equal(latest(recipe).number, 5);
+  assert.equal(latest(recipe).number, 6);
+  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft };
   for (const { number, entry } of recipe.versions) {
-    assert.equal(entry.draft, number === 5 ? koreanOxtailSoupRedRadishDraft : koreanOxtailSoupDraft, `Version ${number}`);
+    assert.equal(entry.draft, redRadishDrafts[number] ?? koreanOxtailSoupDraft, `Version ${number}`);
     assert.ok(entry.change.length > 0);
   }
-  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5]);
+  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6]);
 });
 
 test("each oxtail version's settings, directions, and timing notes agree", () => {
   for (const { number, entry } of oxtailSoup().versions) assertTimingAgrees(entry, `Version ${number}`);
   assertSecondCookAgrees(versionEntry(5), "Version 5");
+  assertSecondCookAgrees(versionEntry(6), "Version 6");
 });
 
 test("both half batches add up to the whole-package amounts", () => {
@@ -264,4 +269,29 @@ test("Version 5 scales its batches, second cooks, and small pots", () => {
     assert.equal(leadingGrams(line(halfPackage, name)), grams, name);
   }
   assert.match(halfPackage.release, /^Full natural release, about 20–35 min \(15–25 min after the optional second cook\)\./);
+});
+
+test("Version 6 serves the milky first broth before making the second broth", () => {
+  const stepTitles = ["Separate the meat", "Make the first broth milky.", "Serve the first bowl.",
+    "Second pressure cook", "Combine the broths.", "Finish and season."];
+
+  for (const weight of scaledWeights) {
+    const entry = scaledCard(weight, 6);
+    const steps = stepTitles.map((title) => entry.steps.findIndex((step) => step.startsWith(title)));
+    assert.ok(steps.every((step, index) => step > (index === 0 ? -1 : steps[index - 1])), `${weight} g`);
+    assert.match(entry.steps[steps[1]], /vigorous rolling boil, boil for 20–30 minutes/);
+    assert.match(entry.steps[steps[2]], /Refrigerate the remaining broth, meat, and radishes separately in shallow containers/);
+    const water = line(entry, "fresh water for the second pressure cook").split(" fresh water")[0];
+    assert.ok(entry.steps[steps[3]].includes(`${water} of fresh water`));
+    assert.match(entry.steps[steps[3]], /Strain the second broth/);
+    assert.match(entry.steps[steps[4]], /another 10–20 minutes/);
+    assertTimingAgrees(entry, `${weight} g`);
+    assertSecondCookAgrees(entry, `${weight} g`);
+    assert.ok(entrySchema.safeParse(entry).success, `${weight} g`);
+  }
+
+  assert.equal(leadingGrams(line(versionEntry(6), "fresh water")), 1000);
+  assert.equal(leadingGrams(line(scaledCard(977.5, 6), "fresh water")), 500);
+  assert.equal(leadingGrams(line(scaledCard(200, 6), "fresh water")), 375);
+  assert.match(scaledCard(3000, 6).steps.find((step) => step.startsWith("Combine the broths.")), /finish one batch at a time/);
 });
