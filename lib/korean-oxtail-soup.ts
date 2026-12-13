@@ -1,13 +1,14 @@
 import type { Entry } from "./recipes";
 import { cupRange, kitchenNumber, spoonMeasure, waterCups, waterQuarts } from "./kitchen-measures";
-import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft } from "./korean-oxtail-soup-draft";
+import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "./korean-oxtail-soup-draft";
 import { gramsPerPound } from "./weight";
 
 export const koreanOxtailSoupId = "korean-oxtail-soup";
 
 // Version 1 is the radish alternative, Version 2 the half batches, and Version 3 the final
 // whole-package recipe from the source notes. Version 4 is Version 3 with an oxtail weight
-// scaler, and Version 5 is the double-extraction recipe with red radishes, on the same scaler.
+// scaler. Versions 5 and 6 use red radishes and a second extraction, with Version 6 serving
+// the first broth early.
 // The diary opens the latest version by default.
 
 const equipment = "6-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional), colander, tongs, fine-mesh strainer, ladle, and food thermometer";
@@ -214,14 +215,14 @@ export const koreanOxtailSoup: Entry = {
   change: "The final recipe from the notes: the whole package in one pot without radish. Up to 1,800 g of water goes in before cooking, stopping at the PC MAX line, and the rest of the 2,800 g is stirred in afterward to taste. The 60–70 minutes on High and the full natural release are unchanged.",
 };
 
-// Versions 4 and 5 scale by the frozen, bone-in oxtail as bought, from the 1,955 g package that
+// Versions 4–6 scale by the frozen, bone-in oxtail as bought, from the 1,955 g package that
 // Version 3 was written for. At that weight Version 4 reproduces Version 3's amounts and timing.
 // Version 5 adds peeled red radishes and an optional second pressure cook of the bones.
 
-export type OxtailScalerVersion = 4 | 5;
+export type OxtailScalerVersion = 4 | 5 | 6;
 /** The card versions that show the oxtail weight input. */
 export const oxtailScalerVersion = (versionNumber: number): OxtailScalerVersion | undefined =>
-  versionNumber === 4 || versionNumber === 5 ? versionNumber : undefined;
+  versionNumber === 4 || versionNumber === 5 || versionNumber === 6 ? versionNumber : undefined;
 export const oxtailReferenceGrams = 1955;
 /** One pot holds about one 2 kg package. More oxtail is split into batches of similar size. */
 export const oxtailOnePotGrams = 2000;
@@ -243,7 +244,7 @@ const potLoads = [
 ] as const;
 type PotLoad = (typeof potLoads)[number];
 
-// Planning estimates for Version 5's optional second pressure cook. The bones without their meat
+// Planning estimates for the second pressure cook. The bones without their meat
 // and the saved water are a much smaller load than the first cook. The source notes give 95–125
 // minutes from Start for the whole package.
 const secondCookLoads = {
@@ -264,6 +265,10 @@ const pounds = (amount: number) => `${amount / gramsPerPound < 0.005 ? "under 0.
 const word = (count: number) => numberWords[count] ?? String(count);
 const capitalized = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}`;
 const roughly = (spoon: string) => spoon === "a pinch" ? spoon : `about ${spoon}`;
+const spiceMeasure = (teaspoons: number) => {
+  const spoon = spoonMeasure(teaspoons);
+  return spoon === "a pinch" ? "A pinch of" : spoon;
+};
 const saltTotal = (amount: number) => amount >= 10 ? String(Math.round(amount)) : gramFormat.format(amount);
 const clock = (minutes: number) => `${Math.floor(minutes / 60)} hr${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 function spokenClock(minutes: number) {
@@ -337,15 +342,18 @@ function radishSubstitutes(factor: number) {
   return `${span(weight(300), weight(400))} g (${turnips} medium) ${plural(turnips, "turnip")}, ${span(weight(200), weight(300))} g napa cabbage, ${span(weight(100), weight(150))} g (${carrots} medium) ${plural(carrots, "carrot")}, or ${span(weight(100), weight(150))} g (about ${units(1)}) leek, in bite-size pieces, in place of radish`;
 }
 
-function scaledServingExtras(factor: number) {
+function scaledServingExtras(factor: number, useSpoonForSmallSpices = false) {
   const rice = [400, 600].map((amount) => roundTo(amount * factor, 50));
   const kimchi = [300, 450].map((amount) => roundTo(amount * factor, 25));
   const pasteGarlic = Math.max(1, Math.round(factor * 2)) / 2;
+  const gochugaruTeaspoons = 6 * factor;
   return [
     servingExtras[0],
     `About ${span(wholeGrams.format(rice[0]), wholeGrams.format(rice[1]))} g (${cupRange(rice[0] / 200, rice[1] / 200)}) uncooked short-grain white rice, for serving`,
     `About ${span(wholeGrams.format(kimchi[0]), wholeGrams.format(kimchi[1]))} g (${cupRange(kimchi[0] / 150, kimchi[1] / 150)}) kimchi or kkakdugi (cubed radish kimchi), for serving`,
-    `${aboutGrams(12 * factor)} (${spoonMeasure(6 * factor)}) gochugaru, for the spicy paste`,
+    `${useSpoonForSmallSpices && gochugaruTeaspoons <= 1
+      ? spiceMeasure(gochugaruTeaspoons)
+      : `${aboutGrams(12 * factor)} (${spoonMeasure(gochugaruTeaspoons)})`} gochugaru, for the spicy paste`,
     `${aboutGrams(18 * factor)} (${spoonMeasure(3 * factor)}) soy sauce, for the spicy paste`,
     `${aboutGrams(14 * factor)} (${spoonMeasure(3 * factor)}) toasted sesame oil, for the spicy paste`,
     `${aboutGrams(3 * factor)} (${kitchenNumber(pasteGarlic, 2)} ${pasteGarlic > 1 ? "cloves" : "clove"}) garlic, minced, for the spicy paste`,
@@ -554,8 +562,49 @@ function scaleWithoutRadish(plan: OxtailPlan): ScaledOxtailCard {
   };
 }
 
-/** Version 5: peeled red radishes and an optional second pressure cook of the bones. */
-function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
+function earlyServingDirections(plan: OxtailPlan, firstSteps: string[], secondWater: number):
+  Pick<ScaledOxtailCard, "description" | "release" | "finish" | "steps" | "notes"> {
+  const { several, load, wholePackage, allOxtail, batches, stockpotQuarts } = plan;
+  const second = load.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
+  const [fastReach, slowReach] = second.reach;
+  const [fastRelease, slowRelease] = second.release;
+  const checkIn = fastReach + 60 + fastRelease;
+  const longest = slowReach + 60 + slowRelease;
+  const cookRange = `${plan.fastRelease}–${plan.slowRelease} min`;
+  const secondRange = `${fastRelease}–${slowRelease} min`;
+  const releases = cookRange === secondRange
+    ? `${cookRange} after each cook`
+    : `${cookRange} after the first cook and ${secondRange} after the second`;
+  const water = `${grams(secondWater)} (about ${waterCups(secondWater)}) of fresh water`;
+
+  return {
+    description: `Korean oxtail soup with peeled red radishes, made from ${wholePackage ? "a whole 4.31 lb Costco package" : allOxtail} of frozen oxtail${several ? ` in ${batches}` : ""}. Boil the first broth until milky and serve a bowl. Then pressure cook the bones a second time and add that broth to the remaining soup.`,
+    release: `Full natural release, about ${releases}${several ? " per batch" : ""}. Keep the switch on Seal until the float valve drops.`,
+    finish: "Boil the first broth uncovered for 20–30 min and serve. Pressure cook the bones again on High for 60 min with full natural release, then combine the broths.",
+    steps: [
+      ...(several ? [`${plan.planBatches} Take each batch through the second pressure cook before starting the next.`] : []),
+      ...firstSteps,
+      "Separate the meat and strain the first broth. Lift the oxtail out with tongs. Once it’s cool enough to handle, pull the meat off the bones. Refrigerate the meat in a shallow container and set the bones and cartilage aside in the fridge for the second cook. Remove the aromatics and pour the first broth through a fine-mesh strainer.",
+      "Make the first broth milky. Return the strained broth to the inner pot. Set Sauté to High for 30 minutes with the lid off. Once the broth reaches a vigorous rolling boil, boil for 20–30 minutes, or until it’s as milky as you like. Restart Sauté if the timer runs out. Watch for boil-over and add a splash of hot water if it reduces too far.",
+      "Simmer the radishes, if using. Add this batch’s radishes to the milky broth and simmer gently for 10–15 minutes, until fork-tender.",
+      "Serve the first bowl. Reheat a serving of meat in some of the broth to 165°F (74°C) if chilled. Add the radishes if using, season the bowl to taste, and top with sliced green onions. Refrigerate the remaining broth, meat, and radishes separately in shallow containers while the bones cook.",
+      `Second pressure cook${several ? " for each batch" : ""}. Put the bones and cartilage in the clean inner pot with ${water}, keeping the contents below PC MAX. Lock the lid, set the switch to Seal, and select Pressure Cook, Custom, High, and 60 minutes. Turn Keep Warm and Reminder off. Press Start and set a phone check-in for ${spokenClock(checkIn)}. When the display shows End, let the pressure release naturally, without venting, until the float valve drops, about ${fastRelease}–${slowRelease} minutes and sometimes longer. If it’s still up at the check-in, look again in 10 minutes. Open only once the float valve is down. Strain the second broth and discard the bones.`,
+      ...(several ? ["Cook the remaining batches. Refrigerate each strained second broth in shallow containers. Wash the inner pot, then repeat for the next batch."] : []),
+      `Combine the broths. ${several ? `Add the strained second broths to the remaining first broths in a ${stockpotQuarts}-quart or larger stockpot, or finish one batch at a time in the inner pot.` : "Add the strained second broth to the remaining first broth in the inner pot."} Use high heat (Sauté High in the Instant Pot) to bring the combined broth to a rolling boil. If it looks less milky than you like, keep it at a vigorous rolling boil with the lid off for another 10–20 minutes.`,
+      "Finish and season. Return the remaining meat and radishes and reheat to 165°F (74°C) if chilled. Season the combined soup to taste, using the listed salt, pepper, and optional MSG as a guide. Start with less if you already served some of the first broth.",
+      serve,
+      store,
+    ],
+    notes: [
+      `First pressure cook${several ? ", per batch" : ""}, from Start (estimates): about ${plan.timing}`,
+      `Second pressure cook${several ? ", per batch" : ""}, from Start (estimates): about ${fastReach}–${slowReach} min to reach pressure, 60 min on High, and about ${secondRange} of natural release, or roughly ${clock(checkIn)}–${clock(longest)}. The phone check-in is measured from Start. Let the float valve drop on its own for both cooks.`,
+      `Before the first Start, allow 30–60 min to thaw, ${plan.parboilTime} min to parboil and clean up, and 5–10 min to load. After the first release, allow roughly 50–80 min to strain, separate the meat, bring the broth to a boil, boil it for 20–30 min, simmer the radishes if using, and serve before reloading. After the second release, allow about 10–20 min to strain, combine, and reheat, plus 10–20 min if the combined broth needs more boiling.`,
+    ].join("\n\n"),
+  };
+}
+
+/** Scaled red-radish versions with two broth extractions. */
+function scaleWithRedRadishes(plan: OxtailPlan, serveFirst: boolean): ScaledOxtailCard {
   const { oxtailGrams, count, several, factor, load, wholePackage, waterInAll, room, minimumWins, whites, tops, everyBatch, batches, allOxtail, stockpotQuarts } = plan;
   // The first cook takes the source notes' 1,800 g, scaled, as far as it fits below PC MAX and
   // never less than the pot's minimum. The rest of the water goes into the optional second cook,
@@ -563,7 +612,52 @@ function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
   const firstWater = Math.max(minimumWaterGrams, Math.min(roundTo(referencePotWaterGrams * factor, 50), room));
   const firstMinimumWins = referencePotWaterGrams * factor < minimumWaterGrams;
   const savedWater = Math.max(0, waterInAll - firstWater);
-  const secondWater = Math.max(minimumWaterGrams, savedWater);
+  const secondWater = Math.max(minimumWaterGrams, serveFirst
+    ? roundTo((referenceWaterGrams - referencePotWaterGrams) * factor, 50)
+    : savedWater);
+  const soak = `If the oxtail is already fully thawed, you can soak ${several ? "each batch" : "it"} in cold water in the refrigerator for about an hour to draw out some blood, then drain.`;
+
+  const prep = `Prep the vegetables${several ? " for each batch" : ""}. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about ${whites} g) into 2-inch lengths for the pot. Thinly slice the green tops (about ${tops} g) and refrigerate them for serving. Trim the radishes, peel them so the red skin can’t tint the broth pink, and halve or quarter them into similar-size pieces. Refrigerate them until the broth is ready.`;
+  const water = firstMinimumWins
+    ? `Pour in ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water, the minimum for the pot.${minimumWins ? " The broth starts thinner than usual, so simmer it down after cooking if you like." : ""}`
+    : `Measure ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first.${load.fullPot ? "" : " Use at least 375 g."}${serveFirst ? "" : " Save any water that’s left for the second pressure cook or for diluting."}${load.fullPot
+      ? ` If less than about ${grams(roundTo(1200 * factor, 50))} fits, ${several ? "split that batch in two" : `cook it in ${plan.halfBatches} instead`} so the broth has enough water.`
+      : ""}`;
+  const loadPot = `Load the pot. Arrange ${several ? "one batch of oxtail" : "the oxtail"} in the clean inner pot without forcing the pieces in. Add ${several ? "that batch’s" : "the"} onion, garlic, green onion whites, and ginger if using. ${water}`;
+  const firstSteps = [several ? `${plan.thawAndDivide} ${soak}` : `${thaw} ${soak}`, prep, plan.parboil, drain,
+    loadPot, plan.pressureCook, plan.releaseStep, checkMeat];
+  const ingredients = [
+    plan.oxtailLine,
+    plan.parboilWaterLine,
+    firstMinimumWins
+      ? `${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, the minimum for the pot`
+      : load.fullPot
+        ? `Up to about ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, stopping at the PC MAX line`
+        : `About ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook`,
+    serveFirst
+      ? `${grams(secondWater)} (about ${waterCups(secondWater)}) fresh water for the second pressure cook${secondWater === minimumWaterGrams ? ", the minimum for the pot" : ""}`
+      : savedWater >= minimumWaterGrams
+        ? `About ${grams(savedWater)} (about ${waterCups(savedWater)}) water for the optional second pressure cook or for diluting, plus any first-cook water that didn’t fit`
+        : `${grams(secondWater)} (about ${waterCups(secondWater)}) water for the optional second pressure cook, the minimum for the pot${savedWater ? `, or about ${grams(savedWater)} to dilute without it` : ""}`,
+    mediumOnion(factor),
+    garlicCloves(factor, 30),
+    plan.greenOnionLine,
+    redRadishes(factor),
+    serveFirst ? `${spiceMeasure(0.5 * factor)} pure ground or granulated dried ginger (optional)` : plan.gingerLine,
+    plan.saltLine,
+    serveFirst ? `${spiceMeasure(0.5 * plan.seasoning)} ground black pepper, plus more at the table` : plan.pepperLine,
+  ];
+  const common = {
+    yield: plan.yield,
+    equipment: `6-quart Instant Pot Pro, ${several ? `${stockpotQuarts}-quart or larger stockpot for parboiling and combining` : "8-quart or larger stockpot for parboiling"} (optional), colander, tongs, fine-mesh strainer, ladle, vegetable peeler, and food thermometer`,
+    ingredients,
+    optionalIngredients: [
+      serveFirst ? `${spiceMeasure(0.5 * plan.seasoning)} MSG` : plan.msgLine,
+      ...scaledServingExtras(factor, serveFirst),
+    ],
+  };
+  if (serveFirst) return { ...common, ...earlyServingDirections(plan, firstSteps, secondWater) };
+
   const second = load.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
   const secondCheckIn = second.reach[0] + 60 + second.release[0];
   const secondLongest = second.reach[1] + 60 + second.release[1];
@@ -573,31 +667,15 @@ function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
   const hours = redRadishDayHours(load, count, false);
   const withSecondCook = redRadishDayHours(load, count, true);
   const secondCooks = several ? "second pressure cooks" : "second pressure cook";
-  const soak = `If the oxtail is already fully thawed, you can soak ${several ? "each batch" : "it"} in cold water in the refrigerator for about an hour to draw out some blood, then drain.`;
-
-  const prep = `Prep the vegetables${several ? " for each batch" : ""}. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about ${whites} g) into 2-inch lengths for the pot. Thinly slice the green tops (about ${tops} g) and refrigerate them for serving. Trim the radishes, peel them so the red skin can’t tint the broth pink, and halve or quarter them into similar-size pieces. Refrigerate them until the broth is ready.`;
-  const water = firstMinimumWins
-    ? `Pour in ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water, the minimum for the pot.${minimumWins ? " The broth starts thinner than usual, so simmer it down after cooking if you like." : ""}`
-    : `Measure ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first.${load.fullPot ? "" : " Use at least 375 g."} Save any water that’s left for the second pressure cook or for diluting.${load.fullPot
-      ? ` If less than about ${grams(roundTo(1200 * factor, 50))} fits, ${several ? "split that batch in two" : `cook it in ${plan.halfBatches} instead`} so the broth has enough water.`
-      : ""}`;
-  const loadPot = `Load the pot. Arrange ${several ? "one batch of oxtail" : "the oxtail"} in the clean inner pot without forcing the pieces in. Add ${several ? "that batch’s" : "the"} onion, garlic, green onion whites, and ginger if using. ${water}`;
+  const radishes = `Simmer the radishes. Add ${several ? "all the" : "the"} radishes to the boiling broth and simmer gently for 10–15 minutes, until fork-tender. They lose most of their peppery bite as they cook.`;
   const strain = "Strain and skim. Move the oxtail to a bowl and cover it. Scoop out and discard the onion and green onions, and the garlic unless you want to eat it. Pour the broth through a fine-mesh strainer into a large bowl and skim off as much fat as you like, leaving a little for flavor.";
   const secondCook = `Optional second pressure cook${several ? " for each batch" : ""}. When the oxtail is cool enough to handle, pull the meat off the bones and refrigerate the meat and broth in separate shallow containers, not on the counter. Put the bones and cartilage in the clean inner pot with ${savedWater >= minimumWaterGrams ? `the saved water, about ${grams(savedWater)} plus any first-cook water that didn’t fit,` : `${grams(secondWater)} of water, the minimum for the pot,`} stopping at the PC MAX line. It should mostly cover the bones. Don’t add salt or more aromatics. Lock the lid, set the switch to Seal, and select Pressure Cook, Custom, High, and 60 minutes. Turn Keep Warm and Reminder off. Press Start and set a phone check-in for ${spokenClock(secondCheckIn)}. Let the pressure release naturally, without venting, until the float valve drops, about ${second.release[0]}–${second.release[1]} minutes. Strain this broth and discard the bones. Or, for a milkier broth, boil the bones in the water with the lid off for 60–90 minutes on Sauté High, topping up with hot water and restarting Sauté after an hour.`;
   const milky = `Optional milky broth. Taste first: a clear broth is traditional too and can taste less greasy. With the meat still out, boil the broth hard with the lid off for 20–30 minutes${several ? "" : " on Sauté High, with the Sauté time set to 30 minutes"}. Top up with hot water as it reduces and watch for boil-over. How white it turns depends on the bones and fat, and whiteness isn’t a sign of more gelatin or of safety.`;
-  const radishes = `Simmer the radishes. Add ${several ? "all the" : "the"} radishes to the boiling broth and simmer gently for 10–15 minutes, until fork-tender. They lose most of their peppery bite as they cook.`;
   const season = `Season. Return the meat, or the oxtail if you skipped the ${secondCooks}, and heat it through at a simmer, to at least 165°F (74°C) if it was refrigerated. ${plan.stirInSeasoning}`;
 
   const steps = several ? [
     `${plan.planBatches} Each batch gets its own first pressure cook and, if you’re making it, its own second pressure cook.`,
-    `${plan.thawAndDivide} ${soak}`,
-    prep,
-    plan.parboil,
-    drain,
-    loadPot,
-    plan.pressureCook,
-    plan.releaseStep,
-    checkMeat,
+    ...firstSteps,
     strain,
     secondCook,
     `${count === 2 ? "Cook the second batch" : "Cook the remaining batches"}. Refrigerate this batch’s broth and its meat or oxtail in covered containers. Wash the inner pot, then parboil, load, and cook the next batch the same way, with its own second pressure cook if you’re making them${count === 2 ? "" : ", and repeat until every batch is cooked"}. With a stockpot, start each batch’s parboil at the previous pressure cook’s phone check-in to keep the wait short.`,
@@ -610,14 +688,7 @@ function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
     serve,
     store,
   ] : [
-    `${thaw} ${soak}`,
-    prep,
-    plan.parboil,
-    drain,
-    loadPot,
-    plan.pressureCook,
-    plan.releaseStep,
-    checkMeat,
+    ...firstSteps,
     strain,
     secondCook,
     `Combine. Return the first broth to the inner pot and add the second broth a little at a time, tasting as you go. It can be weak, so you may not need all of it. ${savedWater
@@ -653,37 +724,13 @@ function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
     description: several
       ? `Korean oxtail soup from ${allOxtail} of frozen oxtail, with peeled red radishes, cooked in ${batches} since that’s more than one pot holds. Each batch is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger, and its bones can go back in for an optional second broth. Allow about ${hours}, or ${withSecondCook} with the second pressure cooks, mostly hands-off.`
       : `Korean oxtail soup from ${wholePackage ? "a whole 4.31 lb Costco package" : allOxtail} of frozen oxtail, with peeled red radishes and an optional second pressure cook. The oxtail is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger. The bones can then go back in for a second broth, and the radishes simmer in the finished soup. Allow about ${hours}, or ${withSecondCook} with the second pressure cook, mostly hands-off.`,
-    yield: plan.yield,
+    ...common,
     release: second.release[0] === plan.fastRelease && second.release[1] === plan.slowRelease
       ? `Full natural release, about ${plan.fastRelease}–${plan.slowRelease} min after each pressure cook. Don’t vent the fatty broth.`
       : `Full natural release, about ${plan.fastRelease}–${plan.slowRelease} min${several ? " per batch" : ""} (${second.release[0]}–${second.release[1]} min after ${several ? "each" : "the"} optional second cook). Don’t vent the fatty broth.`,
     finish: several
       ? "Optional: pressure cook each batch’s bones again for 60 min with natural release. Combine the broths to taste, simmer the radishes 10–15 min, and season."
       : `Optional: pressure cook the bones again for 60 min with natural release. Add that broth${savedWater ? " or the saved water" : ""} to taste, simmer the radishes 10–15 min, and season.`,
-    equipment: `6-quart Instant Pot Pro, ${several ? `${stockpotQuarts}-quart or larger stockpot for parboiling and combining` : "8-quart or larger stockpot for parboiling"} (optional), colander, tongs, fine-mesh strainer, ladle, vegetable peeler, and food thermometer`,
-    ingredients: [
-      plan.oxtailLine,
-      plan.parboilWaterLine,
-      firstMinimumWins
-        ? `${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, the minimum for the pot`
-        : load.fullPot
-          ? `Up to about ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, stopping at the PC MAX line`
-          : `About ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook`,
-      savedWater >= minimumWaterGrams
-        ? `About ${grams(savedWater)} (about ${waterCups(savedWater)}) water for the optional second pressure cook or for diluting, plus any first-cook water that didn’t fit`
-        : `${grams(secondWater)} (about ${waterCups(secondWater)}) water for the optional second pressure cook, the minimum for the pot${savedWater ? `, or about ${grams(savedWater)} to dilute without it` : ""}`,
-      mediumOnion(factor),
-      garlicCloves(factor, 30),
-      plan.greenOnionLine,
-      redRadishes(factor),
-      plan.gingerLine,
-      plan.saltLine,
-      plan.pepperLine,
-    ],
-    optionalIngredients: [
-      plan.msgLine,
-      ...scaledServingExtras(factor),
-    ],
     steps,
     notes,
   };
@@ -692,7 +739,7 @@ function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
 /** A scaled version at any oxtail weight. Above about 2 kg, every amount but the oxtail is per batch. */
 export function scaleKoreanOxtailSoup(oxtailGrams: number, version: OxtailScalerVersion = 4): ScaledOxtailCard {
   const plan = oxtailPlan(oxtailGrams);
-  return version === 5 ? scaleWithRedRadishes(plan) : scaleWithoutRadish(plan);
+  return version === 4 ? scaleWithoutRadish(plan) : scaleWithRedRadishes(plan, version === 6);
 }
 
 export const koreanOxtailSoupScaled: Entry = {
@@ -707,4 +754,11 @@ export const koreanOxtailSoupWithRedRadishes: Entry = {
   ...scaleKoreanOxtailSoup(oxtailReferenceGrams, 5),
   change: "Added the double-extraction notes with peeled red radishes. The onion drops to 200 g and the garlic to 30 g, and 350 g of peeled red radishes simmer in the finished broth for 10–15 minutes. After the first cook, an optional second pressure cook of the bones uses the saved 1,000 g of water for 60 minutes with a full natural release. Without it, that water dilutes the broth as before. The oxtail weight input, 60–70 minutes on High, and full natural release are unchanged.",
   draft: koreanOxtailSoupRedRadishDraft,
+};
+
+export const koreanOxtailSoupServeFirst: Entry = {
+  ...koreanOxtailSoupWithRedRadishes,
+  ...scaleKoreanOxtailSoup(oxtailReferenceGrams, 6),
+  change: "Boil the first broth until milky and serve a bowl before returning the bones and cartilage to the pot with 1,000 g of fresh water. Pressure cook again on High for 60 minutes with full natural release. Strain and add the second broth to the remaining first broth, then boil again for 10–20 minutes if it needs more cloudiness.",
+  draft: koreanOxtailSoupServeFirstDraft,
 };
