@@ -8,7 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
-import { koreanOxtailSoupId, koreanOxtailSoupScalerVersion, oxtailBatches, oxtailReferenceGrams, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
+import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { defaultGreens, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
@@ -319,7 +319,8 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     (potRoastVersion === potRoastSteamerVersion || potRoastVersion === potRoastBrothVersion) ? potRoastVersion : undefined;
   const roastScaler = roastVersion !== undefined;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
-  const oxtailScaler = recipe.id === koreanOxtailSoupId && !version.savedAt && version.number === koreanOxtailSoupScalerVersion;
+  const oxtailVersion = recipe.id === koreanOxtailSoupId && !version.savedAt ? oxtailScalerVersion(version.number) : undefined;
+  const oxtailScaler = oxtailVersion !== undefined;
   const defaultUnit = roastScaler ? "lb" : "g";
   const defaultWeight = roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
   const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
@@ -356,7 +357,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
     ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
     : oxtailScaler && grams !== undefined && grams !== oxtailReferenceGrams
-    ? { ...version.entry, ...scaleKoreanOxtailSoup(grams) }
+    ? { ...version.entry, ...scaleKoreanOxtailSoup(grams, oxtailVersion) }
     : version.entry);
   const oxtailBatch = oxtailScaler ? oxtailBatches(grams ?? oxtailReferenceGrams) : undefined;
   const versionDate = version.publishedOn ?? version.savedAt;

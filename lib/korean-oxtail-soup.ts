@@ -1,13 +1,14 @@
 import type { Entry } from "./recipes";
 import { cupRange, kitchenNumber, spoonMeasure, waterCups, waterQuarts } from "./kitchen-measures";
-import { koreanOxtailSoupDraft } from "./korean-oxtail-soup-draft";
+import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft } from "./korean-oxtail-soup-draft";
 import { gramsPerPound } from "./weight";
 
 export const koreanOxtailSoupId = "korean-oxtail-soup";
 
 // Version 1 is the radish alternative, Version 2 the half batches, and Version 3 the final
 // whole-package recipe from the source notes. Version 4 is Version 3 with an oxtail weight
-// scaler. The diary opens the latest version by default.
+// scaler, and Version 5 is the double-extraction recipe with red radishes, on the same scaler.
+// The diary opens the latest version by default.
 
 const equipment = "6-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional), colander, tongs, fine-mesh strainer, ladle, and food thermometer";
 
@@ -213,10 +214,14 @@ export const koreanOxtailSoup: Entry = {
   change: "The final recipe from the notes: the whole package in one pot without radish. Up to 1,800 g of water goes in before cooking, stopping at the PC MAX line, and the rest of the 2,800 g is stirred in afterward to taste. The 60–70 minutes on High and the full natural release are unchanged.",
 };
 
-// Version 4 scales Version 3 by the frozen, bone-in oxtail as bought, from the 1,955 g package
-// that Version 3 was written for. At that weight it reproduces Version 3's amounts and timing.
+// Versions 4 and 5 scale by the frozen, bone-in oxtail as bought, from the 1,955 g package that
+// Version 3 was written for. At that weight Version 4 reproduces Version 3's amounts and timing.
+// Version 5 adds peeled red radishes and an optional second pressure cook of the bones.
 
-export const koreanOxtailSoupScalerVersion = 4;
+export type OxtailScalerVersion = 4 | 5;
+/** The card versions that show the oxtail weight input. */
+export const oxtailScalerVersion = (versionNumber: number): OxtailScalerVersion | undefined =>
+  versionNumber === 4 || versionNumber === 5 ? versionNumber : undefined;
 export const oxtailReferenceGrams = 1955;
 /** One pot holds about one 2 kg package. More oxtail is split into batches of similar size. */
 export const oxtailOnePotGrams = 2000;
@@ -238,6 +243,14 @@ const potLoads = [
 ] as const;
 type PotLoad = (typeof potLoads)[number];
 
+// Planning estimates for Version 5's optional second pressure cook. The bones without their meat
+// and the saved water are a much smaller load than the first cook. The source notes give 95–125
+// minutes from Start for the whole package.
+const secondCookLoads = {
+  full: { reach: [15, 25], release: [20, 40] },
+  smaller: { reach: [10, 20], release: [15, 25] },
+} as const;
+
 const gramFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const wholeGrams = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const poundFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -257,6 +270,10 @@ function spokenClock(minutes: number) {
   const hours = Math.floor(minutes / 60);
   return `${hours} ${hours === 1 ? "hour" : "hours"}${minutes % 60 ? ` ${minutes % 60} minutes` : ""}`;
 }
+
+const toTaste = "then taste and add more salt a little at a time.";
+const lightlySalted = "or keep it lightly salted and let everyone season their own bowl, as is traditional.";
+const tooFull = "If the pot gets too full to simmer safely, put the oxtail in the bowls and ladle the boiling broth over it.";
 
 /** How the oxtail divides into pots: one batch up to about 2 kg, otherwise equal batches. */
 export function oxtailBatches(oxtailGrams: number) {
@@ -280,13 +297,33 @@ function onion(factor: number) {
   return `${weight} (about ${kitchenNumber(factor, 2)} large) yellow onion, peeled and halved`;
 }
 
-function garlicCloves(factor: number) {
-  const weight = Math.max(1, Math.round(45 * factor));
+// Version 5's 200 g onion is about one medium onion.
+function mediumOnion(factor: number) {
+  const weight = `${wholeGrams.format(roundTo(200 * factor, 5))} g`;
+  const quarters = Math.round(factor * 4);
+  if (quarters === 0) return `${weight} (a wedge) yellow onion, peeled`;
+  if (quarters < 3) return `${weight} (about ${kitchenNumber(quarters / 4, 4)} medium) yellow onion, peeled`;
+  if (quarters === 3) return `${weight} (about ¾ medium) yellow onion, peeled and cut in large pieces`;
+  return `${weight} (about 1 medium) yellow onion, peeled and halved`;
+}
+
+function garlicCloves(factor: number, referenceGrams = 45) {
+  const weight = Math.max(1, Math.round(referenceGrams * factor));
   const cloves = (each: number) => weight / each < 0.75 ? "½" : String(Math.round(weight / each));
   const most = cloves(3);
   const halfHeads = Math.round(factor * 2);
   const heads = weight >= 34 ? `, about ${kitchenNumber(halfHeads / 2, 2)} ${halfHeads > 2 ? "heads" : "head"}` : "";
   return `About ${weight} g (${span(cloves(4.5), most)} ${most === "½" || most === "1" ? "clove" : "cloves"}${heads}) garlic, peeled and left whole`;
+}
+
+function redRadishes(factor: number) {
+  const weight = roundTo(350 * factor, 5);
+  // Estimates: halved radishes fill a US cup at about 116 g, like sliced ones, and trimming and
+  // peeling small radishes takes off about a fifth of their weight as bought.
+  const asBought = weight / 0.8;
+  const asBoughtPounds = asBought / gramsPerPound;
+  const shopping = asBoughtPounds >= 0.375 ? `${kitchenNumber(asBoughtPounds, 4)} lb` : `${Math.max(1, Math.round(asBought / 28.3495))} oz`;
+  return `${grams(weight)} (about ${cupRange(weight / 116, weight / 116)}) red radishes, trimmed, peeled, and halved or quartered, from about ${shopping} as bought`;
 }
 
 function radishSubstitutes(factor: number) {
@@ -323,93 +360,136 @@ function cookingDayHours(load: PotLoad, batches: number) {
   return `${kitchenNumber(fastest / 60, 2)}–${kitchenNumber(slowest / 60, 2)} hours`;
 }
 
-/** Version 4 at any oxtail weight. Above about 2 kg, every amount but the oxtail is per batch. */
-export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "description" | "yield" | "release" | "finish" | "equipment" | "ingredients" | "optionalIngredients" | "steps" | "notes"> {
+function redRadishDayHours(load: PotLoad, batches: number, secondCook: boolean) {
+  // As above with 25–35 minutes to finish with the radishes. Each optional second cook adds
+  // 15–25 minutes to pull the meat off and reload, then its own pressure cycle.
+  const second = load.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
+  const fastest = 30 + load.parboil[0] + batches * (5 + load.reach[0] + 60 + load.release[0]) + (batches - 1) * 10 + 25 +
+    (secondCook ? batches * (15 + second.reach[0] + 60 + second.release[0]) : 0);
+  const slowest = 60 + load.parboil[1] + batches * (10 + load.reach[1] + 70 + load.release[1]) + (batches - 1) * 10 + 35 +
+    (secondCook ? batches * (25 + second.reach[1] + 60 + second.release[1]) : 0);
+  return `${kitchenNumber(fastest / 60, 2)}–${kitchenNumber(slowest / 60, 2)} hours`;
+}
+
+type ScaledOxtailCard = Pick<Entry, "description" | "yield" | "release" | "finish" | "equipment" | "ingredients" | "optionalIngredients" | "steps" | "notes">;
+
+/** The amounts, timing, and directions that every scaled version shares at one oxtail weight. */
+function oxtailPlan(oxtailGrams: number) {
   const { count, grams: batchGrams } = oxtailBatches(oxtailGrams);
   const several = count > 1;
   const factor = batchGrams / oxtailReferenceGrams;
   const load = potLoads.find(({ fromGrams }) => batchGrams >= fromGrams) ?? potLoads[potLoads.length - 1];
   const wholePackage = !several && Math.round(oxtailGrams) === oxtailReferenceGrams;
 
-  // The water in all follows the oxtail. As much as fits below PC MAX goes in before cooking,
-  // never less than the pot's minimum, and the rest is stirred in afterward.
+  // The water in all follows the oxtail. Each pressure cook needs at least the pot's minimum,
+  // and no more than fits below PC MAX goes in before cooking.
   const waterInAll = roundTo(referenceWaterGrams * factor, 50);
   const room = roundTo(referencePotWaterGrams + displacementPerGram * (oxtailReferenceGrams - batchGrams), 50);
   const minimumWins = referenceWaterGrams * factor < minimumWaterGrams;
-  const potWater = Math.max(minimumWaterGrams, Math.min(waterInAll, room));
-  const savedWater = minimumWins ? 0 : Math.max(0, waterInAll - potWater);
-
-  const parboilWater = [1.5, 2].map((perGram) => roundTo(perGram * batchGrams, 500));
-  const parboilRounds = Math.ceil(batchGrams / innerPotParboilGrams);
-  const onionWeight = roundTo(250 * factor, 5);
-  const garlicWeight = Math.max(1, Math.round(45 * factor));
-  const greenOnionWeight = Math.max(2, Math.round(90 * factor));
-  const whites = Math.floor(greenOnionWeight / 2);
-  const tops = greenOnionWeight - whites;
   // Salt, pepper, and MSG season the broth, so they follow the water once the pot's minimum
   // is more than the oxtail's share. Everything else follows the oxtail.
   const seasoning = minimumWins ? minimumWaterGrams / referenceWaterGrams : factor;
+
+  const parboilWater = [1.5, 2].map((perGram) => roundTo(perGram * batchGrams, 500));
+  const parboilRounds = Math.ceil(batchGrams / innerPotParboilGrams);
+  const greenOnionWeight = Math.max(2, Math.round(90 * factor));
+  const whites = Math.floor(greenOnionWeight / 2);
+  const tops = greenOnionWeight - whites;
   const salt = 9 * seasoning;
   const pepper = spoonMeasure(0.5 * seasoning);
   const pepperToStir = pepper === "a pinch" ? "a pinch of pepper" : `${pepper} pepper`;
   const [fastReach, slowReach] = load.reach;
   const [fastRelease, slowRelease] = load.release;
-  const [fastParboil, slowParboil] = load.parboil;
   const checkIn = fastReach + 60 + fastRelease;
   const icyCheckIn = fastReach + 5 + 70 + fastRelease;
   const longest = slowReach + 70 + slowRelease;
-  const hours = cookingDayHours(load, count);
   const batches = `${word(count)} batches of about ${wholeGrams.format(batchGrams)} g`;
   const everyBatch = count === 2 ? "both batches" : `all ${word(count)} batches`;
   const allOxtail = `${pounds(oxtailGrams)} (${wholeGrams.format(oxtailGrams)} g)`;
-  // Combined broth and oxtail (about 0.9 mL per gram) should fill a stockpot no more than ¾ full.
-  const stockpotQuarts = several ? Math.max(8, Math.ceil((waterInAll * count + 0.9 * oxtailGrams) / 946.353 / 0.75 / 4) * 4) : 8;
-  const tooFull = "If the pot gets too full to simmer safely, put the oxtail in the bowls and ladle the boiling broth over it.";
 
-  const prep = `Prep the aromatics${several ? " for each batch" : ""}. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about ${whites} g) into 2-inch lengths for the pot. Thinly slice the green tops (about ${tops} g) and refrigerate them for serving.`;
   const boil = `Bring it to a boil over high heat, which takes about ${load.boil} minutes. Once it boils, start a 15-minute timer, or 10 minutes if the pieces had fully thawed.`;
   const innerPotParboil = "in the Instant Pot with the lid off: select Sauté, choose High, set the time to 45 minutes, and keep the pot no more than about half full so the foam can’t boil over.";
-  const parboil = several
-    ? `Parboil each batch just before it’s pressure cooked. Put the batch in a stockpot of 8 quarts or more and cover it with cold water. ${boil} Without a stockpot, parboil it ${parboilRounds > 1 ? `in ${word(parboilRounds)} rounds ` : ""}${innerPotParboil} Don’t parboil a batch ahead and hold it, since partly cooked meat shouldn’t wait to finish cooking later.`
-    : `Parboil. Put the oxtail in a stockpot of 8 quarts or more and cover it with cold water. ${boil} Without a stockpot, parboil ${parboilRounds > 1 ? `in ${word(parboilRounds)} batches` : "it"} ${innerPotParboil}`;
+
+  return {
+    oxtailGrams, count, several, factor, load, wholePackage, waterInAll, room, minimumWins, seasoning,
+    whites, tops, greenOnionWeight, salt, everyBatch, batches, allOxtail, fastRelease, slowRelease,
+    parboilTime: `${load.parboil[0]}–${load.parboil[1]}`,
+    halfBatches: `two batches of about ${wholeGrams.format(Math.round(oxtailGrams) / 2)} g`,
+    // Combined broth and oxtail (about 0.9 mL per gram) should fill a stockpot no more than ¾ full.
+    stockpotQuarts: several ? Math.max(8, Math.ceil((waterInAll * count + 0.9 * oxtailGrams) / 946.353 / 0.75 / 4) * 4) : 8,
+    yield: several ? `${servings(factor * count)} from ${word(count)} batches` : servings(factor),
+    timing: `${fastReach}–${slowReach} min to reach pressure, longest with icy pieces, then 60–70 min on High and about ${fastRelease}–${slowRelease} min of natural release, or roughly ${clock(checkIn)}–${clock(longest)}. The phone check-in is a reminder to look, not a release timer. Open only after the float valve drops. With Keep Warm off, the pot cools faster.`,
+
+    planBatches: `Plan the batches. ${capitalized(batches)} cook back to back, since more than about 2 kg won’t fit below PC MAX in one pot. The amounts listed are per batch. To cook only some of the batches now and save the rest raw, thaw the oxtail in the refrigerator for about 24 hours instead of in cold water, then refreeze what you don’t cook. Meat thawed in cold water has to be cooked before it’s refrozen.`,
+    thawAndDivide: `Thaw and divide. Unless you thawed it in the refrigerator, partially thaw the oxtail in cold water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Don’t thaw it on the counter or in hot water. Trim off any thick slabs of external fat and divide the pieces into ${batches}. Refrigerate the waiting batches, raw and covered, until their turn.`,
+    parboil: several
+      ? `Parboil each batch just before it’s pressure cooked. Put the batch in a stockpot of 8 quarts or more and cover it with cold water. ${boil} Without a stockpot, parboil it ${parboilRounds > 1 ? `in ${word(parboilRounds)} rounds ` : ""}${innerPotParboil} Don’t parboil a batch ahead and hold it, since partly cooked meat shouldn’t wait to finish cooking later.`
+      : `Parboil. Put the oxtail in a stockpot of 8 quarts or more and cover it with cold water. ${boil} Without a stockpot, parboil ${parboilRounds > 1 ? `in ${word(parboilRounds)} batches` : "it"} ${innerPotParboil}`,
+    pressureCook: `Pressure cook. Lock the lid and set the steam-release switch to Seal. ${icyRule} Press Start and set a phone check-in for ${spokenClock(checkIn)}, or ${spokenClock(icyCheckIn)} for the 70-minute cook.`,
+    releaseStep: `Release the pressure naturally. When the display shows End, leave the switch on Seal until the float valve drops, about ${fastRelease}–${slowRelease} minutes and sometimes longer. Don’t vent this pot: ${noVent}, and ${load.fullPot ? "a full pot of fatty broth" : "fatty broth"} can spray from the valve. If the float valve is still up at the check-in, look again every 10 minutes. Open the lid only once the float valve is down, tilting it away from you.`,
+    stirInSeasoning: several
+      ? `Stir in ${grams(salt)} salt and ${pepperToStir} per batch, and MSG if using, ${toTaste} ${capitalized(everyBatch)} together may take ${saltTotal(12 * seasoning * count)}–${saltTotal(16 * seasoning * count)} g of salt in all, ${lightlySalted} ${tooFull}`
+      : `Stir in the ${grams(salt)} salt, ${pepperToStir}, and MSG if using, ${toTaste} The whole pot may take ${saltTotal(12 * seasoning)}–${saltTotal(16 * seasoning)} g of salt in all, ${lightlySalted} ${tooFull}`,
+
+    oxtailLine: several
+      ? `About ${wholeGrams.format(batchGrams)} g (${pounds(batchGrams)}) frozen bone-in beef oxtail per batch, in ${word(count)} batches from ${allOxtail}. Every other amount is per batch.`
+      : `${wholeGrams.format(oxtailGrams)} g (${pounds(oxtailGrams)}${wholePackage ? ", one Costco package" : ""}) frozen bone-in beef oxtail`,
+    parboilWaterLine: `About ${span(wholeGrams.format(parboilWater[0]), wholeGrams.format(parboilWater[1]))} g (${waterQuarts(parboilWater[0], parboilWater[1])}) water for parboiling, enough to cover; discarded`,
+    greenOnionLine: `About ${greenOnionWeight} g (${Math.max(1, Math.round(greenOnionWeight / 15))} medium) green onions, trimmed and divided: about ${whites} g white and pale green parts for cooking and ${tops} g green tops for serving`,
+    gingerLine: `${aboutGrams(factor)} (${spoonMeasure(0.5 * factor)}) pure ground or granulated dried ginger (optional)`,
+    saltLine: `${grams(salt)} (${roughly(spoonMeasure(1.5 * seasoning))}) fine table salt to start, plus more to taste`,
+    pepperLine: `${aboutGrams(1.2 * seasoning)} (${pepper}) ground black pepper, plus more at the table`,
+    msgLine: `${aboutGrams(2 * seasoning)} (${spoonMeasure(0.5 * seasoning)}) MSG`,
+  };
+}
+type OxtailPlan = ReturnType<typeof oxtailPlan>;
+
+/** Version 4: Version 3 without radish. */
+function scaleWithoutRadish(plan: OxtailPlan): ScaledOxtailCard {
+  const { oxtailGrams, count, several, factor, load, wholePackage, waterInAll, room, minimumWins, whites, tops, everyBatch, batches, allOxtail, stockpotQuarts } = plan;
+  // As much water as fits below PC MAX goes in before cooking, never less than the pot's
+  // minimum, and the rest is stirred in afterward.
+  const potWater = Math.max(minimumWaterGrams, Math.min(waterInAll, room));
+  const savedWater = minimumWins ? 0 : Math.max(0, waterInAll - potWater);
+  const onionWeight = roundTo(250 * factor, 5);
+  const garlicWeight = Math.max(1, Math.round(45 * factor));
+  const hours = cookingDayHours(load, count);
+
+  const prep = `Prep the aromatics${several ? " for each batch" : ""}. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about ${whites} g) into 2-inch lengths for the pot. Thinly slice the green tops (about ${tops} g) and refrigerate them for serving.`;
   const water = minimumWins
     ? `Pour in ${grams(potWater)} (about ${waterCups(potWater)}) of cold water, the minimum for the pot. The broth starts thinner than usual, so simmer it down after cooking if you like.`
     : `Measure ${grams(potWater)} (about ${waterCups(potWater)}) of cold water and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first. Use at least 375 g. Save any water that’s left for diluting.${load.fullPot
-      ? ` If the oxtail and aromatics alone reach PC MAX, ${several ? "split that batch in two" : `cook it in two batches of about ${wholeGrams.format(Math.round(oxtailGrams) / 2)} g instead`}.`
+      ? ` If the oxtail and aromatics alone reach PC MAX, ${several ? "split that batch in two" : `cook it in ${plan.halfBatches} instead`}.`
       : ""}`;
   const loadPot = `Load the pot. Arrange ${several ? "one batch of oxtail" : "the oxtail"} in the clean inner pot without forcing the pieces in. Add ${several ? "that batch’s" : "the"} onion, garlic, green onion whites, and ginger if using. ${water}`;
-  const pressureCook = `Pressure cook. Lock the lid and set the steam-release switch to Seal. ${icyRule} Press Start and set a phone check-in for ${spokenClock(checkIn)}, or ${spokenClock(icyCheckIn)} for the 70-minute cook.`;
-  const releaseStep = `Release the pressure naturally. When the display shows End, leave the switch on Seal until the float valve drops, about ${fastRelease}–${slowRelease} minutes and sometimes longer. Don’t vent this pot: ${noVent}, and ${load.fullPot ? "a full pot of fatty broth" : "fatty broth"} can spray from the valve. If the float valve is still up at the check-in, look again every 10 minutes. Open the lid only once the float valve is down, tilting it away from you.`;
   const strain = "Move the oxtail to a bowl and cover it. Scoop out and discard the onion and green onions, and the garlic unless you want to eat it. For a clearer broth, pour it through a fine-mesh strainer. Skim off as much fat as you like.";
-  const toTaste = "then taste and add more salt a little at a time.";
-  const lightlySalted = "or keep it lightly salted and let everyone season their own bowl, as is traditional.";
 
   const steps = several ? [
-    `Plan the batches. ${capitalized(batches)} cook back to back, since more than about 2 kg won’t fit below PC MAX in one pot. The amounts listed are per batch. To cook only some of the batches now and save the rest raw, thaw the oxtail in the refrigerator for about 24 hours instead of in cold water, then refreeze what you don’t cook. Meat thawed in cold water has to be cooked before it’s refrozen.`,
-    `Thaw and divide. Unless you thawed it in the refrigerator, partially thaw the oxtail in cold water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Don’t thaw it on the counter or in hot water. Trim off any thick slabs of external fat and divide the pieces into ${batches}. Refrigerate the waiting batches, raw and covered, until their turn.`,
+    plan.planBatches,
+    plan.thawAndDivide,
     prep,
-    parboil,
+    plan.parboil,
     drain,
     loadPot,
-    pressureCook,
-    releaseStep,
+    plan.pressureCook,
+    plan.releaseStep,
     checkMeat,
     `${count === 2 ? "Cook the second batch" : "Cook the remaining batches"}. Move the oxtail to a bowl, scoop out and discard the onion and green onions, and refrigerate the oxtail and broth in covered containers. Wash the inner pot, then parboil, load, and cook the next batch the same way${count === 2 ? "" : ", and repeat until every batch is cooked"}. With a stockpot, start each batch’s parboil at the previous batch’s phone check-in to keep the wait short.`,
     `Strain, skim, and combine. After the last batch, move its oxtail to the bowl and discard its onion and green onions, and the garlic unless you want to eat it. Pour all the broth into a stockpot of ${stockpotQuarts} quarts or more, through a fine-mesh strainer for a clearer broth, and skim off as much fat as you like. ${savedWater
       ? `Stir in the saved water a little at a time, tasting as you go, until the broth tastes rich but not heavy. That’s up to about ${grams(savedWater * count)} more, or about ${grams(waterInAll * count)} of water in all.`
       : "If it tastes too strong, stir in a little water, starting with any you saved."} Bring the broth to a boil over high heat. Without a stockpot that size, finish the batches one at a time in the inner pot on Sauté High.`,
     "Optional milky broth. With the meat still out, boil the broth hard with the lid off for 20–30 minutes. Top up with hot water as it reduces and watch for boil-over. The broth turns cloudier and whiter, though how white depends on the bones and fat. Skip this step for a clear broth.",
-    `Season. ${substituteSimmer} Return the oxtail and heat it through at a simmer. Stir in ${grams(salt)} salt and ${pepperToStir} per batch, and MSG if using, ${toTaste} ${capitalized(everyBatch)} together may take ${saltTotal(12 * seasoning * count)}–${saltTotal(16 * seasoning * count)} g of salt in all, ${lightlySalted} ${tooFull}`,
+    `Season. ${substituteSimmer} Return the oxtail and heat it through at a simmer. ${plan.stirInSeasoning}`,
     serve,
     store,
   ] : [
     thaw,
     prep,
-    parboil,
+    plan.parboil,
     drain,
     loadPot,
-    pressureCook,
-    releaseStep,
+    plan.pressureCook,
+    plan.releaseStep,
     checkMeat,
     savedWater
       ? `Strain, skim, and dilute. ${strain} Stir in the saved water a little at a time, tasting as you go, until the broth tastes rich but not heavy. That’s up to about ${grams(savedWater)} more, or about ${grams(waterInAll)} of water in all, and you may not need all of it. Select Sauté, choose High, and bring the broth to a boil.`
@@ -417,20 +497,20 @@ export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "descrip
         ? `Strain and skim. ${strain} Select Sauté, choose High, and bring the broth to a boil. If it tastes thin, let it boil down with the lid off for a few minutes.`
         : `Strain and skim. ${strain} If the broth tastes too strong, stir in a little water, starting with any you saved. Select Sauté, choose High, and bring the broth to a boil.`,
     milkyBroth,
-    `Season. ${substituteSimmer} Return the oxtail and heat it through at a simmer. Stir in the ${grams(salt)} salt, ${pepperToStir}, and MSG if using, ${toTaste} The whole pot may take ${saltTotal(12 * seasoning)}–${saltTotal(16 * seasoning)} g of salt in all, ${lightlySalted} ${tooFull}`,
+    `Season. ${substituteSimmer} Return the oxtail and heat it through at a simmer. ${plan.stirInSeasoning}`,
     serve,
     store,
   ];
 
   const notes = [
-    `Timing ${several ? "per batch " : ""}from Start (estimates): about ${fastReach}–${slowReach} min to reach pressure, longest with icy pieces, then 60–70 min on High and about ${fastRelease}–${slowRelease} min of natural release, or roughly ${clock(checkIn)}–${clock(longest)}. The phone check-in is a reminder to look, not a release timer. Open only after the float valve drops. With Keep Warm off, the pot cools faster.`,
+    `Timing ${several ? "per batch " : ""}from Start (estimates): about ${plan.timing}`,
     several
-      ? `Before the first Start, allow 30–60 min to thaw, ${fastParboil}–${slowParboil} min to parboil and clean up, and 5–10 min to load. With a stockpot, start each later batch’s parboil at the previous batch’s phone check-in. After the last batch, allow 15–20 min to finish, plus 20–30 min for a milky broth. ${capitalized(everyBatch)} take about ${hours} from thawing to serving.`
-      : `Before Start, allow 30–60 min to thaw, ${fastParboil}–${slowParboil} min to parboil and clean up, and 5–10 min to load. After opening, allow 15–20 min to finish, plus 20–30 min for a milky broth.`,
+      ? `Before the first Start, allow 30–60 min to thaw, ${plan.parboilTime} min to parboil and clean up, and 5–10 min to load. With a stockpot, start each later batch’s parboil at the previous batch’s phone check-in. After the last batch, allow 15–20 min to finish, plus 20–30 min for a milky broth. ${capitalized(everyBatch)} take about ${hours} from thawing to serving.`
+      : `Before Start, allow 30–60 min to thaw, ${plan.parboilTime} min to parboil and clean up, and 5–10 min to load. After opening, allow 15–20 min to finish, plus 20–30 min for a milky broth.`,
     savedWater ? potFit : minimumWins
       ? "Pot fit: a batch this small still needs the pot’s minimum of 375 g of water, more than its share, so the broth starts thinner and the salt, pepper, and MSG follow the water."
       : "Pot fit: a batch this size should fit with all its water below PC MAX. If the contents reach the line first, stop there and save the rest of the water for diluting.",
-    ...(several ? [`${capitalized(everyBatch)} together use ${wholeGrams.format(oxtailGrams)} g oxtail, about ${grams(waterInAll * count)} water for the soup, ${grams(onionWeight * count)} onion, ${grams(garlicWeight * count)} garlic, ${grams(greenOnionWeight * count)} green onions, and ${grams(salt * count)} salt to start.`] : []),
+    ...(several ? [`${capitalized(everyBatch)} together use ${wholeGrams.format(oxtailGrams)} g oxtail, about ${grams(waterInAll * count)} water for the soup, ${grams(onionWeight * count)} onion, ${grams(garlicWeight * count)} garlic, ${grams(plan.greenOnionWeight * count)} green onions, and ${grams(plan.salt * count)} salt to start.`] : []),
     "Scaling: the oxtail weight sets every amount, scaled from the 1,955 g package. Per 1 kg (2.2 lb) of oxtail, that’s about 1,430 g water in all, 128 g onion, 23 g garlic, 46 g green onions, and 4.6 g salt to start. Each pot needs at least 375 g of water and holds about 2 kg (4.4 lb) of oxtail, so more is split into batches. The 60–70 min cook time follows the size of the pieces and how icy they are, not the batch size, but a smaller load reaches pressure and releases sooner.",
     "No radish is needed: the extra onion and garlic make up for it, and Version 1 has the radish version. Ginger should stay in the background. Use up to twice as much for more, or leave it out.",
     frozenStorage,
@@ -440,8 +520,8 @@ export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "descrip
     description: several
       ? `Clean, beef-forward Korean oxtail soup from ${allOxtail} of frozen oxtail, without radish, cooked in ${batches} since that’s more than one pot holds. Each batch is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger, then the broth is ${savedWater ? "combined, diluted, and seasoned" : "combined and seasoned"} to taste. Allow about ${hours}, mostly hands-off.`
       : `Clean, beef-forward Korean oxtail soup from ${wholePackage ? "a whole 4.31 lb Costco package" : allOxtail} of frozen oxtail, without radish. The oxtail is thawed just enough to separate, parboiled, and pressure cooked with onion, garlic, green onions, and a little dried ginger. ${savedWater ? "The concentrated broth is then diluted and seasoned to taste." : "The broth is then seasoned to taste."} Allow about ${hours}, mostly hands-off.`,
-    yield: several ? `${servings(factor * count)} from ${word(count)} batches` : servings(factor),
-    release: `Full natural release, about ${fastRelease}–${slowRelease} min${several ? " per batch" : ""}. Don’t vent the fatty broth.`,
+    yield: plan.yield,
+    release: `Full natural release, about ${plan.fastRelease}–${plan.slowRelease} min${several ? " per batch" : ""}. Don’t vent the fatty broth.`,
     finish: `${several
       ? `Combine the batches, ${savedWater ? "dilute to taste, " : ""}bring to a boil, and season`
       : savedWater ? "Dilute to taste, bring to a boil, and season" : "Bring to a boil and season"}. Optional: boil hard 20–30 min, lid off, for a milky broth.`,
@@ -449,10 +529,8 @@ export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "descrip
       ? `6-quart Instant Pot Pro, ${stockpotQuarts}-quart or larger stockpot for parboiling and combining (optional), colander, tongs, fine-mesh strainer, ladle, and food thermometer`
       : equipment,
     ingredients: [
-      several
-        ? `About ${wholeGrams.format(batchGrams)} g (${pounds(batchGrams)}) frozen bone-in beef oxtail per batch, in ${word(count)} batches from ${allOxtail}. Every other amount is per batch.`
-        : `${wholeGrams.format(oxtailGrams)} g (${pounds(oxtailGrams)}${wholePackage ? ", one Costco package" : ""}) frozen bone-in beef oxtail`,
-      `About ${span(wholeGrams.format(parboilWater[0]), wholeGrams.format(parboilWater[1]))} g (${waterQuarts(parboilWater[0], parboilWater[1])}) water for parboiling, enough to cover; discarded`,
+      plan.oxtailLine,
+      plan.parboilWaterLine,
       minimumWins
         ? `${grams(potWater)} (about ${waterCups(potWater)}) cold water for pressure cooking, the minimum for the pot`
         : savedWater
@@ -461,13 +539,13 @@ export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "descrip
       ...(savedWater ? [`Up to about ${grams(savedWater)} (about ${waterCups(savedWater)}) water to dilute after cooking, plus any cooking water that didn’t fit`] : []),
       onion(factor),
       garlicCloves(factor),
-      `About ${greenOnionWeight} g (${Math.max(1, Math.round(greenOnionWeight / 15))} medium) green onions, trimmed and divided: about ${whites} g white and pale green parts for cooking and ${tops} g green tops for serving`,
-      `${aboutGrams(factor)} (${spoonMeasure(0.5 * factor)}) pure ground or granulated dried ginger (optional)`,
-      `${grams(salt)} (${roughly(spoonMeasure(1.5 * seasoning))}) fine table salt to start, plus more to taste`,
-      `${aboutGrams(1.2 * seasoning)} (${pepper}) ground black pepper, plus more at the table`,
+      plan.greenOnionLine,
+      plan.gingerLine,
+      plan.saltLine,
+      plan.pepperLine,
     ],
     optionalIngredients: [
-      `${aboutGrams(2 * seasoning)} (${spoonMeasure(0.5 * seasoning)}) MSG`,
+      plan.msgLine,
       radishSubstitutes(factor),
       ...scaledServingExtras(factor),
     ],
@@ -476,8 +554,157 @@ export function scaleKoreanOxtailSoup(oxtailGrams: number): Pick<Entry, "descrip
   };
 }
 
+/** Version 5: peeled red radishes and an optional second pressure cook of the bones. */
+function scaleWithRedRadishes(plan: OxtailPlan): ScaledOxtailCard {
+  const { oxtailGrams, count, several, factor, load, wholePackage, waterInAll, room, minimumWins, whites, tops, everyBatch, batches, allOxtail, stockpotQuarts } = plan;
+  // The first cook takes the source notes' 1,800 g, scaled, as far as it fits below PC MAX and
+  // never less than the pot's minimum. The rest of the water goes into the optional second cook,
+  // which also needs the minimum, or dilutes the broth afterward.
+  const firstWater = Math.max(minimumWaterGrams, Math.min(roundTo(referencePotWaterGrams * factor, 50), room));
+  const firstMinimumWins = referencePotWaterGrams * factor < minimumWaterGrams;
+  const savedWater = Math.max(0, waterInAll - firstWater);
+  const secondWater = Math.max(minimumWaterGrams, savedWater);
+  const second = load.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
+  const secondCheckIn = second.reach[0] + 60 + second.release[0];
+  const secondLongest = second.reach[1] + 60 + second.release[1];
+  const onionWeight = roundTo(200 * factor, 5);
+  const garlicWeight = Math.max(1, Math.round(30 * factor));
+  const radishWeight = roundTo(350 * factor, 5);
+  const hours = redRadishDayHours(load, count, false);
+  const withSecondCook = redRadishDayHours(load, count, true);
+  const secondCooks = several ? "second pressure cooks" : "second pressure cook";
+  const soak = `If the oxtail is already fully thawed, you can soak ${several ? "each batch" : "it"} in cold water in the refrigerator for about an hour to draw out some blood, then drain.`;
+
+  const prep = `Prep the vegetables${several ? " for each batch" : ""}. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about ${whites} g) into 2-inch lengths for the pot. Thinly slice the green tops (about ${tops} g) and refrigerate them for serving. Trim the radishes, peel them so the red skin can’t tint the broth pink, and halve or quarter them into similar-size pieces. Refrigerate them until the broth is ready.`;
+  const water = firstMinimumWins
+    ? `Pour in ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water, the minimum for the pot.${minimumWins ? " The broth starts thinner than usual, so simmer it down after cooking if you like." : ""}`
+    : `Measure ${grams(firstWater)} (about ${waterCups(firstWater)}) of cold water and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first.${load.fullPot ? "" : " Use at least 375 g."} Save any water that’s left for the second pressure cook or for diluting.${load.fullPot
+      ? ` If less than about ${grams(roundTo(1200 * factor, 50))} fits, ${several ? "split that batch in two" : `cook it in ${plan.halfBatches} instead`} so the broth has enough water.`
+      : ""}`;
+  const loadPot = `Load the pot. Arrange ${several ? "one batch of oxtail" : "the oxtail"} in the clean inner pot without forcing the pieces in. Add ${several ? "that batch’s" : "the"} onion, garlic, green onion whites, and ginger if using. ${water}`;
+  const strain = "Strain and skim. Move the oxtail to a bowl and cover it. Scoop out and discard the onion and green onions, and the garlic unless you want to eat it. Pour the broth through a fine-mesh strainer into a large bowl and skim off as much fat as you like, leaving a little for flavor.";
+  const secondCook = `Optional second pressure cook${several ? " for each batch" : ""}. When the oxtail is cool enough to handle, pull the meat off the bones and refrigerate the meat and broth in separate shallow containers, not on the counter. Put the bones and cartilage in the clean inner pot with ${savedWater >= minimumWaterGrams ? `the saved water, about ${grams(savedWater)} plus any first-cook water that didn’t fit,` : `${grams(secondWater)} of water, the minimum for the pot,`} stopping at the PC MAX line. It should mostly cover the bones. Don’t add salt or more aromatics. Lock the lid, set the switch to Seal, and select Pressure Cook, Custom, High, and 60 minutes. Turn Keep Warm and Reminder off. Press Start and set a phone check-in for ${spokenClock(secondCheckIn)}. Let the pressure release naturally, without venting, until the float valve drops, about ${second.release[0]}–${second.release[1]} minutes. Strain this broth and discard the bones. Or, for a milkier broth, boil the bones in the water with the lid off for 60–90 minutes on Sauté High, topping up with hot water and restarting Sauté after an hour.`;
+  const milky = `Optional milky broth. Taste first: a clear broth is traditional too and can taste less greasy. With the meat still out, boil the broth hard with the lid off for 20–30 minutes${several ? "" : " on Sauté High, with the Sauté time set to 30 minutes"}. Top up with hot water as it reduces and watch for boil-over. How white it turns depends on the bones and fat, and whiteness isn’t a sign of more gelatin or of safety.`;
+  const radishes = `Simmer the radishes. Add ${several ? "all the" : "the"} radishes to the boiling broth and simmer gently for 10–15 minutes, until fork-tender. They lose most of their peppery bite as they cook.`;
+  const season = `Season. Return the meat, or the oxtail if you skipped the ${secondCooks}, and heat it through at a simmer, to at least 165°F (74°C) if it was refrigerated. ${plan.stirInSeasoning}`;
+
+  const steps = several ? [
+    `${plan.planBatches} Each batch gets its own first pressure cook and, if you’re making it, its own second pressure cook.`,
+    `${plan.thawAndDivide} ${soak}`,
+    prep,
+    plan.parboil,
+    drain,
+    loadPot,
+    plan.pressureCook,
+    plan.releaseStep,
+    checkMeat,
+    strain,
+    secondCook,
+    `${count === 2 ? "Cook the second batch" : "Cook the remaining batches"}. Refrigerate this batch’s broth and its meat or oxtail in covered containers. Wash the inner pot, then parboil, load, and cook the next batch the same way, with its own second pressure cook if you’re making them${count === 2 ? "" : ", and repeat until every batch is cooked"}. With a stockpot, start each batch’s parboil at the previous pressure cook’s phone check-in to keep the wait short.`,
+    `Combine. After the last batch, pour all the first broths into a stockpot of ${stockpotQuarts} quarts or more, then add the second broths a little at a time, tasting as you go. They can be weak, so you may not need all of them. ${savedWater
+      ? `If you skipped the second pressure cooks, stir in the saved water the same way instead, up to about ${grams(savedWater * count)}, until the broth tastes rich but not heavy. `
+      : ""}Bring the broth to a boil over high heat. Without a stockpot that size, finish the batches one at a time in the inner pot on Sauté High.`,
+    milky,
+    radishes,
+    season,
+    serve,
+    store,
+  ] : [
+    `${thaw} ${soak}`,
+    prep,
+    plan.parboil,
+    drain,
+    loadPot,
+    plan.pressureCook,
+    plan.releaseStep,
+    checkMeat,
+    strain,
+    secondCook,
+    `Combine. Return the first broth to the inner pot and add the second broth a little at a time, tasting as you go. It can be weak, so you may not need all of it. ${savedWater
+      ? `If you skipped the second pressure cook, stir in the saved water the same way instead, up to about ${grams(savedWater)}, until the broth tastes rich but not heavy. `
+      : ""}Select Sauté, choose High, and bring the broth to a boil.`,
+    milky,
+    radishes,
+    season,
+    serve,
+    store,
+  ];
+
+  const potFitNote = load.fullPot
+    ? "Pot fit: the oxtail can sit partly above the water, since the steam cooks it. The water that doesn’t fit goes into the second pressure cook or dilutes the broth afterward."
+    : firstMinimumWins
+      ? "Pot fit: a batch this small needs the pot’s minimum of 375 g of water in each pressure cook, more than its share, so the broth starts thinner. Simmer it down after cooking if you like."
+      : savedWater < minimumWaterGrams
+        ? "Pot fit: a batch this size fits with its first-cook water below PC MAX. The second pressure cook still needs the pot’s minimum of 375 g of water, more than this batch’s share, so add its broth to taste."
+        : "Pot fit: a batch this size fits with its first-cook water below PC MAX. If the contents reach the line first, stop there and save the rest of the water.";
+  const notes = [
+    `First pressure cook${several ? ", per batch" : ""}, from Start (estimates): about ${plan.timing}`,
+    `Optional second pressure cook${several ? ", per batch" : ""}, from Start (estimates): about ${second.reach[0]}–${second.reach[1]} min to reach pressure, 60 min on High, and about ${second.release[0]}–${second.release[1]} min of natural release, or roughly ${clock(secondCheckIn)}–${clock(secondLongest)}. It can draw a little more from the bones, but it won’t necessarily make the soup richer or whiter.`,
+    several
+      ? `Before the first Start, allow 30–60 min to thaw, ${plan.parboilTime} min to parboil and clean up, and 5–10 min to load. Allow 15–25 min between pressure cooks, and after the last one, 25–35 min to finish with the radishes, plus 20–30 min for a milky broth. ${capitalized(everyBatch)} take about ${hours}, or ${withSecondCook} with the second pressure cooks.`
+      : `Before Start, allow 30–60 min to thaw, ${plan.parboilTime} min to parboil and clean up, and 5–10 min to load. Between the pressure cooks, allow 15–25 min to pull the meat off the bones and reload. After the last release, allow 25–35 min to finish with the radishes, plus 20–30 min for a milky broth.`,
+    potFitNote,
+    ...(several ? [`${capitalized(everyBatch)} together use ${wholeGrams.format(oxtailGrams)} g oxtail, about ${grams(Math.max(waterInAll, firstWater) * count)} water for the soup, ${grams(onionWeight * count)} onion, ${grams(garlicWeight * count)} garlic, ${grams(plan.greenOnionWeight * count)} green onions, ${grams(radishWeight * count)} radishes, and ${grams(plan.salt * count)} salt to start.`] : []),
+    "Red radishes turn mild and tender as they cook, but they aren’t Korean radish (mu), which Version 1 uses. Skip them if you have none.",
+    "Scaling: the oxtail weight sets every amount, scaled from the 1,955 g package. Per 1 kg (2.2 lb) of oxtail, that’s about 1,430 g water in all, 102 g onion, 15 g garlic, 46 g green onions, 179 g radishes, and 4.6 g salt to start. Each pressure cook needs at least 375 g of water, and a pot holds about 2 kg (4.4 lb) of oxtail, so more is split into batches. The cook time follows the size of the pieces, not the batch size, but a smaller load reaches pressure and releases sooner.",
+  ].join("\n\n");
+
+  return {
+    description: several
+      ? `Korean oxtail soup from ${allOxtail} of frozen oxtail, with peeled red radishes, cooked in ${batches} since that’s more than one pot holds. Each batch is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger, and its bones can go back in for an optional second broth. Allow about ${hours}, or ${withSecondCook} with the second pressure cooks, mostly hands-off.`
+      : `Korean oxtail soup from ${wholePackage ? "a whole 4.31 lb Costco package" : allOxtail} of frozen oxtail, with peeled red radishes and an optional second pressure cook. The oxtail is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger. The bones can then go back in for a second broth, and the radishes simmer in the finished soup. Allow about ${hours}, or ${withSecondCook} with the second pressure cook, mostly hands-off.`,
+    yield: plan.yield,
+    release: second.release[0] === plan.fastRelease && second.release[1] === plan.slowRelease
+      ? `Full natural release, about ${plan.fastRelease}–${plan.slowRelease} min after each pressure cook. Don’t vent the fatty broth.`
+      : `Full natural release, about ${plan.fastRelease}–${plan.slowRelease} min${several ? " per batch" : ""} (${second.release[0]}–${second.release[1]} min after ${several ? "each" : "the"} optional second cook). Don’t vent the fatty broth.`,
+    finish: several
+      ? "Optional: pressure cook each batch’s bones again for 60 min with natural release. Combine the broths to taste, simmer the radishes 10–15 min, and season."
+      : `Optional: pressure cook the bones again for 60 min with natural release. Add that broth${savedWater ? " or the saved water" : ""} to taste, simmer the radishes 10–15 min, and season.`,
+    equipment: `6-quart Instant Pot Pro, ${several ? `${stockpotQuarts}-quart or larger stockpot for parboiling and combining` : "8-quart or larger stockpot for parboiling"} (optional), colander, tongs, fine-mesh strainer, ladle, vegetable peeler, and food thermometer`,
+    ingredients: [
+      plan.oxtailLine,
+      plan.parboilWaterLine,
+      firstMinimumWins
+        ? `${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, the minimum for the pot`
+        : load.fullPot
+          ? `Up to about ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook, stopping at the PC MAX line`
+          : `About ${grams(firstWater)} (about ${waterCups(firstWater)}) cold water for the first pressure cook`,
+      savedWater >= minimumWaterGrams
+        ? `About ${grams(savedWater)} (about ${waterCups(savedWater)}) water for the optional second pressure cook or for diluting, plus any first-cook water that didn’t fit`
+        : `${grams(secondWater)} (about ${waterCups(secondWater)}) water for the optional second pressure cook, the minimum for the pot${savedWater ? `, or about ${grams(savedWater)} to dilute without it` : ""}`,
+      mediumOnion(factor),
+      garlicCloves(factor, 30),
+      plan.greenOnionLine,
+      redRadishes(factor),
+      plan.gingerLine,
+      plan.saltLine,
+      plan.pepperLine,
+    ],
+    optionalIngredients: [
+      plan.msgLine,
+      ...scaledServingExtras(factor),
+    ],
+    steps,
+    notes,
+  };
+}
+
+/** A scaled version at any oxtail weight. Above about 2 kg, every amount but the oxtail is per batch. */
+export function scaleKoreanOxtailSoup(oxtailGrams: number, version: OxtailScalerVersion = 4): ScaledOxtailCard {
+  const plan = oxtailPlan(oxtailGrams);
+  return version === 5 ? scaleWithRedRadishes(plan) : scaleWithoutRadish(plan);
+}
+
 export const koreanOxtailSoupScaled: Entry = {
   ...koreanOxtailSoup,
   ...scaleKoreanOxtailSoup(oxtailReferenceGrams),
   change: "Added an oxtail weight input in grams or pounds, starting at the 1,955 g package. The water, onion, garlic, green onions, seasonings, and serving extras follow the weight. The time to reach pressure, the natural release, and the phone check-in follow the size of the load, and more than about 2 kg is split into batches. At 1,955 g the amounts and timing match Version 3.",
+};
+
+export const koreanOxtailSoupWithRedRadishes: Entry = {
+  ...koreanOxtailSoupScaled,
+  title: "Korean oxtail soup with red radishes (kkori gomtang)",
+  ...scaleKoreanOxtailSoup(oxtailReferenceGrams, 5),
+  change: "Added the double-extraction notes with peeled red radishes. The onion drops to 200 g and the garlic to 30 g, and 350 g of peeled red radishes simmer in the finished broth for 10–15 minutes. After the first cook, an optional second pressure cook of the bones uses the saved 1,000 g of water for 60 minutes with a full natural release. Without it, that water dilutes the broth as before. The oxtail weight input, 60–70 minutes on High, and full natural release are unchanged.",
+  draft: koreanOxtailSoupRedRadishDraft,
 };

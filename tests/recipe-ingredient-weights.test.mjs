@@ -40,6 +40,8 @@ test("scaled ingredient lists keep gram weights for seasonings and optional ingr
     for (const version of [1, 2]) {
       assertIngredientWeights(scaleCajunBlackenedSalmon(salmonReferenceGrams * factor, version));
     }
-    assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor));
+    for (const version of [4, 5]) {
+      assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor, version));
+    }
   }
 });

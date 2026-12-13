@@ -264,3 +264,71 @@ The original discussion compared English-language and Korean-language recipes. T
 - [ ] Refrigerate or freeze leftovers promptly.
 
 **Final recommendation:** Use the entire package, no daikon, 250 g onion, 45 g garlic, and ½ tsp granulated ginger. Separate the frozen pieces first, blanch them, and pressure cook for approximately 60–70 minutes followed by a full natural release. Use two batches if the entire package cannot fit safely in your Instant Pot Pro.`;
+
+// The double-extraction notes with peeled red radishes, the source for Version 5.
+export const koreanOxtailSoupRedRadishDraft = `# Korean oxtail soup (kkori gomtang, 꼬리곰탕) — Version 4
+
+Double-extraction method for the 6-quart Instant Pot Pro, using the whole 4.31 lb Costco package of frozen oxtail, peeled red radishes instead of daikon, and dried granulated ginger. Yield: 6–8 servings. Estimated total time: 5–7 hours, mostly hands-off. This is a source-informed adaptation, not a kitchen-tested recipe.
+
+## Ingredients
+
+| Ingredient | Amount |
+|---|---:|
+| Frozen bone-in beef oxtail | 1,955 g (4.31 lb) |
+| Parboiling water, discarded | 3–4 L, enough to cover in a large stockpot |
+| First extraction water | Up to 1,800 mL, below PC MAX |
+| Second extraction water | 1,000 mL, plus any water omitted from the first extraction if it fits |
+| Yellow onion, peeled and halved | 200 g |
+| Garlic, peeled | 30 g (~7–10 cloves) |
+| Green onions | 90 g, divided into 45 g whites and 45 g greens |
+| Regular red radishes, peeled | 350 g (prepared weight) |
+| Pure granulated/ground dried ginger | ½ tsp (~1 g), optional |
+| Fine table salt | 9 g initially, then to taste |
+| MSG | 2 g, optional |
+| Ground black pepper | ½ tsp, to taste |
+
+Optional: cooked short-grain rice, kimchi, cooked dangmyeon (20 g dry per serving). Optional spicy paste: 2 tbsp gochugaru, 1 tbsp soy sauce, 1 tbsp toasted sesame oil, 1 minced garlic clove; serve separately.
+
+## Directions
+
+1. **Partially thaw.** Put the sealed package in a leakproof bag if necessary and submerge in cold tap water. Change water every 30 minutes until pieces separate (30–60 minutes or longer). Cook immediately after cold-water thawing. If fully thawed already, optionally soak in cold water in the refrigerator for an hour, then drain. Trim large external fat deposits. Do not thaw on the counter.
+2. **Parboil.** In an 8-quart or larger stockpot cover the separated pieces with water. Bring to a boil; boil 10 minutes if thawed, 15 minutes if still icy. Alternatively parboil in two batches in the Instant Pot, Sauté High, lid off, leaving ample room for foam. Discard water. Remove scum and bone fragments gently without splashing; wash the pot and surfaces.
+3. **Load first extraction.** Add oxtail, onion, whole garlic, scallion whites and ginger. Add up to 1,800 mL fresh water. Never exceed PC MAX (2/3 line), counting solids and liquid. Manufacturer minimum is 375 mL; for this recipe aim for 1,200–1,800 mL, and split the meat into two batches if less fits. Save any unused extraction water for the second cycle. No searing, oil or commercial stock.
+4. **First pressure cook.** Pressure Cook / Custom / High / 60 min (70 min if pieces remain icy after blanching), Keep Warm off, switch Seal. Full natural release; never quick-release fatty soup. Approx. 20–35 min to pressure and 30–45 min or longer to release. Open only when float valve drops. Check that the thickest meat is cooked through (at least 145°F with a 3-minute rest for whole beef cuts) and fork-tender; if needed, cook another 10–15 min with adequate liquid and full natural release.
+5. **Separate.** Strain and save the first broth. Remove meat from the bones once cool enough to handle, keeping all bones/cartilage for extraction. Discard spent aromatics. Refrigerate meat and first broth promptly in separate shallow containers, or keep safely hot at 140°F or above. Do not leave them on the counter during the second cycle.
+6. **Second extraction.** Return bones and attached cartilage to clean inner pot. Add 1,000 mL fresh water plus any first-extraction water that did not fit, up to approximately 2,800 mL combined input. Aim to mostly cover the bones, without exceeding PC MAX. Pressure Cook / Custom / High / 60 min, Keep Warm off, full natural release. Strain and discard bones. Do not re-parboil, add more aromatics, or add salt. If the second broth is weak, combine gradually to taste. Alternative for a milkier broth: boil bones with fresh water uncovered at a steady active boil for 60–90 min instead of second pressure cycle, topping up with hot water as needed.
+7. **Combine and emulsify.** Combine first and second broths in a large stockpot or the Instant Pot with lid off and adequate headspace. Skim large pools of fat but retain a little. Optional: boil actively on Sauté High for 20–30 minutes, monitoring foam and water loss. Add hot water only if needed. Milkiness varies; it is not a measure of collagen content or food safety. If still clear, it is fine to serve. For more whiteness, continue the boil if desired; do not let it boil dry.
+8. **Radishes.** Peel red radishes, trim and halve or quarter. Add to the combined broth after the optional rolling boil. Simmer 10–15 minutes or until fork-tender. Peeling reduces the chance of pink pigment leaching; ordinary radishes are a substitution, not identical to Korean mu. Skip if unavailable.
+9. **Season and serve.** Return the meat and heat through to 165°F if chilled. Start with 9 g salt, 2 g MSG (optional), ½ tsp pepper. Taste and adjust; 12–16 g salt total may be appropriate depending on yield. Top with reserved scallion greens. Serve with rice, kimchi and optional separately cooked noodles/spicy paste.
+10. **Storage.** Refrigerate in shallow containers within 2 hours (1 hour above 90°F); use in 3–4 days or freeze for 2–3 months for best quality. Skim solid fat as desired. Reheat to 165°F; bring soup to a rolling boil.
+
+## Timing (estimates)
+
+| Stage | Time |
+|---|---:|
+| Partial thaw | 30–60+ min |
+| Parboil including heating and cleanup | 35–50 min |
+| First cycle including pressurization and release | 110–150 min |
+| Separation | 10–15 min |
+| Second cycle including pressurization and release | 95–125 min |
+| Optional rolling boil | 20–30 min |
+| Radishes and seasoning | 15–20 min |
+
+If the first batch needs splitting, or thawing or natural release takes longer, allow additional time. Never use the clock as permission to open a pressurized pot.
+
+## Why this method works; online support
+
+- [Beyond Kimchee — Korean Ox Tail Bone Marrow Soup](https://www.beyondkimchee.com/ox-tail-bone-marrow-soup/): directly supports repeated one-hour electric pressure cooker cycles. Author's September 30, 2023 comment clarifies that fresh water is used for later bone-only cycles and meat is reserved with the first broth. The original suggests three cycles; this version uses two as a practical compromise and full natural release rather than its timed release.
+- [Korean Bapsang — Seolleongtang](https://www.koreanbapsang.com/seolleongtang-beef-bone-soup/): supports combining repeated bone extractions and notes that later extractions can be whiter. Active boiling is part of its traditional method.
+- [Beyond Kimchee — Easy Seolleongtang](https://www.beyondkimchee.com/seolleongtang-ox-bone-soup/): author says most marrow may be extracted in the first pressure cycle, and recommends boiling bones for 60–90 minutes for later extractions if whiteness is the priority. This is a legitimate alternative to the second pressure cycle, not a required extra step.
+- [Maangchi — Sokkoritang](https://www.maangchi.com/recipe/sokkoritang): supports trimming external fat, parboiling (12 minutes), beef/radish/garlic flavor base and table seasoning. Uses Korean radish rather than red radishes.
+- [What Great Grandma Ate — Instant Pot Korean Oxtail Soup](https://whatgreatgrandmaate.com/instant-pot-korean-oxtail-soup/): uses 40 minutes high pressure with oxtail, radish and garlic; supports simple seasoning.
+- [Cooking Off the Cuff — Oxtail Soup](https://www.cookingoffthecuff.com/recipes/oxtail-soup): Korean/Hawaiian hybrid using ginger, garlic, radish and a one-hour high-pressure cook.
+- [Seasoned by Jin — Instant Pot Korean Oxtail Soup](https://seasonedbyjin.com/instant-pot-korean-oxtail-soup-kkori-gomtang/): uses a separate beef-bone extraction (150 minutes), followed by 45 minutes with oxtail; reports rich flavor even without a white broth. Not the same process as this recipe.
+- [2026 bovine bone broth study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12853060/): distinguishes high-temperature extraction from controlled mechanical emulsification for white broth. Industrial conditions were not home Instant Pot conditions; it does not validate these exact timings or quantities. Gelatin extraction and milkiness are different: a clear broth may gel well, and a white broth need not gel.
+- [Instant Pot Pro 6-quart](https://instantpot.com/products/instant-pot-pro-6qt-multi-use-pressure-cooker) and [Instant Pot FAQs](https://instantpot.com/pages/frequently-asked-questions): minimum liquid and natural release for soups. Follow cooker fill line regardless of recipe amounts.
+- [FDA safe food handling](https://www.fda.gov/food/buy-store-serve-food/safe-food-handling), [USDA leftovers](https://ask.fsis.usda.gov/article/How-do-I-handle-leftovers-safely/): safe thawing, cooling and storage.
+
+## Decisions and limitations
+
+The exact 1,800/1,000 mL water split, 70-minute option for icy meat, 350 g peeled red radish, 200 g onion, 30 g garlic, and 20–30 minute finishing boil are custom adaptations, not independently kitchen-tested. The pressure cooker capacity must be checked in person. A second extraction may yield additional dissolved solids and flavor, but may also be weak; it is not guaranteed to make the soup more concentrated or whiter. Do not sacrifice flavor just to use all the water. A third extraction is optional and not part of this version.`;

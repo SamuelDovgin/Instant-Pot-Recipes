@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { koreanOxtailSoupDraft } from "../lib/korean-oxtail-soup-draft.ts";
-import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup.ts";
+import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft } from "../lib/korean-oxtail-soup-draft.ts";
+import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 
 const oxtailSoup = () => starterRecipes.find(({ id }) => id === koreanOxtailSoupId);
 const leadingGrams = (line) => Number(line.match(/^(?:About |Up to about )?([\d,.]+) g\b/)[1].replace(/,/g, ""));
 const gramWeight = /^(?:About |Under |Up to about |<)?[\d,.]+(?:–[\d,.]+)? g\b/;
-const scaledCard = (grams) => ({ ...latest(oxtailSoup()).entry, ...scaleKoreanOxtailSoup(grams) });
+const versionEntry = (number) => oxtailSoup().versions.find((version) => version.number === number).entry;
+const scaledCard = (grams, version = 4) => ({ ...versionEntry(version), ...scaleKoreanOxtailSoup(grams, version) });
 const line = (entry, name) => entry.ingredients.find((ingredient) => ingredient.includes(name));
 const scaledWeights = [50, 120, 200, 454, 977.5, 1361, 1700, 1955, 2000, 2001, 3000, 4000, 6500, 10000];
 
@@ -29,6 +30,18 @@ function assertTimingAgrees(entry, label) {
   assert.match(entry.notes, new RegExp(`roughly ${hours} hr ${minutes} min–`), label);
 }
 
+// Version 5's optional second pressure cook gets its own settings, release, and check-in.
+function assertSecondCookAgrees(entry, label) {
+  const step = entry.steps.find((text) => text.startsWith("Optional second pressure cook"));
+  assert.ok(step, label);
+  assert.match(step, /Seal, and select Pressure Cook, Custom, High, and 60 minutes\. Turn Keep Warm and Reminder off\./, label);
+  assert.match(step, /release naturally, without venting, until the float valve drops/, label);
+  const [, fastest, slowest] = step.match(/until the float valve drops, about (\d+)–(\d+) minutes/);
+  assert.ok(entry.release.includes(`${fastest}–${slowest} min`), `${label}: ${entry.release}`);
+  const [, hours, minutes] = step.match(/phone check-in for (\d) hours? (\d+) minutes/);
+  assert.match(entry.notes, new RegExp(`Optional second pressure cook[^\\n]*60 min on High, and about ${fastest}–${slowest} min of natural release, or roughly ${hours} hr ${minutes} min–`), label);
+}
+
 test("every built-in card version passes the recipe schema", () => {
   for (const recipe of starterRecipes) {
     for (const { number, entry } of recipe.versions) {
@@ -45,16 +58,19 @@ test("the oxtail card opens on the scaled whole-package recipe and keeps the ear
     [2, "2026-12-13", "Korean oxtail soup in half batches"],
     [3, "2026-12-13", "Korean oxtail soup (kkori gomtang)"],
     [4, "2026-12-13", "Korean oxtail soup (kkori gomtang)"],
+    [5, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
   ]);
-  assert.equal(latest(recipe).number, 4);
-  for (const { entry } of recipe.versions) {
-    assert.equal(entry.draft, koreanOxtailSoupDraft);
+  assert.equal(latest(recipe).number, 5);
+  for (const { number, entry } of recipe.versions) {
+    assert.equal(entry.draft, number === 5 ? koreanOxtailSoupRedRadishDraft : koreanOxtailSoupDraft, `Version ${number}`);
     assert.ok(entry.change.length > 0);
   }
+  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5]);
 });
 
 test("each oxtail version's settings, directions, and timing notes agree", () => {
   for (const { number, entry } of oxtailSoup().versions) assertTimingAgrees(entry, `Version ${number}`);
+  assertSecondCookAgrees(versionEntry(5), "Version 5");
 });
 
 test("both half batches add up to the whole-package amounts", () => {
@@ -155,16 +171,97 @@ test("a small batch keeps the pot's 375 g minimum and seasons that much water", 
 });
 
 test("the scaled oxtail card stays valid, gram-first, and in agreement at any weight", () => {
-  for (const grams of scaledWeights) {
-    const entry = scaledCard(grams);
-    const label = `${grams} g`;
-    const result = entrySchema.safeParse(entry);
-    assert.ok(result.success, `${label}: ${result.success ? "" : JSON.stringify(result.error.issues)}`);
-    for (const ingredient of [...entry.ingredients, ...entry.optionalIngredients]) assert.match(ingredient, gramWeight, `${label}: ${ingredient}`);
-    assertTimingAgrees(entry, label);
+  for (const version of [4, 5]) {
+    for (const grams of scaledWeights) {
+      const entry = scaledCard(grams, version);
+      const label = `Version ${version} at ${grams} g`;
+      const result = entrySchema.safeParse(entry);
+      assert.ok(result.success, `${label}: ${result.success ? "" : JSON.stringify(result.error.issues)}`);
+      for (const ingredient of [...entry.ingredients, ...entry.optionalIngredients]) assert.match(ingredient, gramWeight, `${label}: ${ingredient}`);
+      assertTimingAgrees(entry, label);
+      if (version === 5) assertSecondCookAgrees(entry, label);
 
-    // Water in the pot never drops below the minimum or exceeds what fits below PC MAX.
-    const potWater = leadingGrams(line(entry, "cold water for pressure cooking"));
-    assert.ok(potWater >= 375 && potWater <= 2900, `${label}: ${potWater} g of water`);
+      // Water in the pot never drops below the minimum or exceeds what fits below PC MAX.
+      const potWater = leadingGrams(line(entry, version === 5 ? "cold water for the first pressure cook" : "cold water for pressure cooking"));
+      assert.ok(potWater >= 375 && potWater <= 2900, `${label}: ${potWater} g of water`);
+      if (version === 5) {
+        const secondWater = leadingGrams(line(entry, "water for the optional second pressure cook"));
+        assert.ok(secondWater >= 375 && secondWater <= 1200, `${label}: ${secondWater} g of water for the second cook`);
+      }
+    }
   }
+});
+
+test("Version 5 follows the red radish notes for the 1,955 g package", () => {
+  const entry = versionEntry(5);
+  assert.equal(entry.draft, koreanOxtailSoupRedRadishDraft);
+  for (const [name, grams] of [
+    ["beef oxtail", 1955],
+    ["cold water for the first pressure cook", 1800],
+    ["water for the optional second pressure cook", 1000],
+    ["yellow onion", 200],
+    ["garlic, peeled", 30],
+    ["green onions", 90],
+    ["red radishes", 350],
+    ["fine table salt", 9],
+  ]) {
+    assert.equal(leadingGrams(line(entry, name)), grams, name);
+  }
+  // The amounts come from the source notes kept in the draft.
+  for (const amount of ["Up to 1,800 mL", "1,000 mL, plus any water omitted", "| 200 g |", "| 30 g (~7–10 cloves) |", "350 g (prepared weight)"]) {
+    assert.ok(entry.draft.includes(amount), amount);
+  }
+  assert.match(line(entry, "red radishes"), /^350 g \(about 3 US cups\) red radishes, trimmed, peeled, and halved or quartered/);
+  assert.equal(line(entry, "turnips"), undefined);
+  assert.ok(!entry.optionalIngredients.some((ingredient) => ingredient.includes("in place of radish")));
+
+  const stepIndex = (start) => entry.steps.findIndex((step) => step.startsWith(start));
+  assert.match(entry.steps[stepIndex("Prep the vegetables.")], /peel them so the red skin can’t tint the broth pink/);
+  assert.match(entry.steps[stepIndex("Load the pot.")], /If less than about 1,200 g fits, cook it in two batches of about 978 g instead/);
+  assert.match(entry.steps[stepIndex("Optional second pressure cook.")], /phone check-in for 1 hour 35 minutes/);
+  assert.match(entry.steps[stepIndex("Optional second pressure cook.")], /Or, for a milkier broth, boil the bones .* for 60–90 minutes/);
+  assert.match(entry.steps[stepIndex("Combine.")], /If you skipped the second pressure cook, stir in the saved water the same way instead, up to about 1,000 g/);
+  assert.match(entry.steps[stepIndex("Optional milky broth.")], /^Optional milky broth\. Taste first: a clear broth is traditional too/);
+  assert.match(entry.steps[stepIndex("Simmer the radishes.")], /simmer gently for 10–15 minutes, until fork-tender/);
+  assert.match(entry.steps[stepIndex("Season.")], /Return the meat, or the oxtail if you skipped the second pressure cook, .*165°F \(74°C\)/);
+  const order = ["Pressure cook.", "Release the pressure naturally.", "Strain and skim.", "Optional second pressure cook.", "Combine.", "Optional milky broth.", "Simmer the radishes.", "Season."].map(stepIndex);
+  assert.ok(order.every((index, position) => index >= 0 && (position === 0 || index > order[position - 1])), String(order));
+
+  assert.equal(entry.release, "Full natural release, about 30–45 min (20–40 min after the optional second cook). Don’t vent the fatty broth.");
+  assert.match(entry.notes, /Optional second pressure cook, from Start \(estimates\): about 15–25 min to reach pressure, 60 min on High, and about 20–40 min of natural release, or roughly 1 hr 35 min–2 hr 5 min\./);
+  assert.match(entry.description, /Allow about 3½–5 hours, or 5½–7½ hours with the second pressure cook/);
+  assert.match(entry.change, /^Added the double-extraction notes with peeled red radishes\./);
+
+  // The 4.31 lb preset shows the same card.
+  const fromPounds = scaleKoreanOxtailSoup(4.31 * gramsPerPound, 5);
+  for (const field of ["description", "release", "ingredients", "optionalIngredients", "steps", "notes"]) {
+    assert.deepEqual(fromPounds[field], entry[field], field);
+  }
+});
+
+test("Version 5 scales its batches, second cooks, and small pots", () => {
+  const twoBatches = scaledCard(3000, 5);
+  assert.match(twoBatches.ingredients[0], /^About 1,500 g \(3\.31 lb\) frozen bone-in beef oxtail per batch, in two batches from 6\.61 lb \(3,000 g\)\./);
+  assert.match(twoBatches.release, /^Full natural release, about 30–45 min per batch \(20–40 min after each optional second cook\)\./);
+  assert.ok(twoBatches.steps.some((step) => step.startsWith("Optional second pressure cook for each batch.")));
+  assert.ok(twoBatches.steps.some((step) => step.startsWith("Cook the second batch.")));
+  assert.match(twoBatches.steps.find((step) => step.startsWith("Combine.")), /stockpot of 12 quarts or more/);
+  assert.match(twoBatches.notes, /Both batches together use 3,000 g oxtail, about 4,300 g water for the soup, 310 g onion, 46 g garlic, 138 g green onions, 540 g radishes/);
+  assert.match(twoBatches.description, /or 9½–13 hours with the second pressure cooks/);
+
+  const threeBatches = scaledCard(4500, 5);
+  assert.ok(threeBatches.steps.some((step) => step.startsWith("Cook the remaining batches.")));
+
+  const small = scaledCard(200, 5);
+  assert.equal(line(small, "cold water for the first pressure cook"), "375 g (about 1½ US cups) cold water for the first pressure cook, the minimum for the pot");
+  assert.equal(line(small, "water for the optional second pressure cook"), "375 g (about 1½ US cups) water for the optional second pressure cook, the minimum for the pot");
+  assert.equal(line(small, "fine table salt"), "1.2 g (about ¼ tsp) fine table salt to start, plus more to taste");
+  assert.equal(small.release, "Full natural release, about 15–25 min after each pressure cook. Don’t vent the fatty broth.");
+  assert.match(small.steps.find((step) => step.startsWith("Optional second pressure cook.")), /with 375 g of water, the minimum for the pot,/);
+
+  const halfPackage = scaledCard(oxtailReferenceGrams / 2, 5);
+  for (const [name, grams] of [["cold water for the first pressure cook", 900], ["water for the optional second pressure cook", 500], ["yellow onion", 100], ["garlic, peeled", 15], ["red radishes", 175]]) {
+    assert.equal(leadingGrams(line(halfPackage, name)), grams, name);
+  }
+  assert.match(halfPackage.release, /^Full natural release, about 20–35 min \(15–25 min after the optional second cook\)\./);
 });
