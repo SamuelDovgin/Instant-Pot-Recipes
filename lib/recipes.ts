@@ -4,6 +4,7 @@ import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
+import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupWithRadish } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoId, oysterMushroomRisottoOriginal } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
@@ -47,7 +48,7 @@ export const entrySchema = z.object({
     try { return ["https:", "http:"].includes(new URL(url).protocol); }
     catch { return false; }
   }),
-  draft: optionalText(15000),
+  draft: optionalText(20000),
 }).refine(({ minutes, maxMinutes }) => maxMinutes === undefined || maxMinutes > minutes, { path: ["maxMinutes"] });
 
 export type Entry = z.infer<typeof entrySchema>;
@@ -495,6 +496,16 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     illustration: "rice",
     entry: oysterMushroomRisottoOriginal,
     revisions: [{ entry: oysterMushroomRisotto, publishedOn: "2026-12-11" }],
+  },
+  {
+    id: koreanOxtailSoupId,
+    publishedOn: "2026-12-13",
+    illustration: "pot",
+    entry: koreanOxtailSoupWithRadish,
+    revisions: [
+      { entry: koreanOxtailSoupHalfBatches, publishedOn: "2026-12-13" },
+      { entry: koreanOxtailSoup, publishedOn: "2026-12-13" },
+    ],
   },
 ];
 

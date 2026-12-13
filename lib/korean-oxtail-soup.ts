@@ -1,0 +1,211 @@
+import type { Entry } from "./recipes";
+import { koreanOxtailSoupDraft } from "./korean-oxtail-soup-draft";
+
+export const koreanOxtailSoupId = "korean-oxtail-soup";
+
+// Version 1 is the radish alternative, Version 2 the half batches, and Version 3 the final
+// whole-package recipe from the source notes. The diary opens the latest version by default.
+
+const equipment = "6-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional), colander, tongs, fine-mesh strainer, ladle, and food thermometer";
+
+const wholePackage = "1,955 g (4.31 lb, one Costco package) frozen bone-in beef oxtail";
+const parboilingWater = "About 3,000–4,000 g (3–4 US quarts) water for parboiling, enough to cover; discarded";
+const cookingWater = "Up to about 1,800 g (about 7½ US cups) cold water for pressure cooking, stopping at the PC MAX line";
+const dilutingWater = "Up to about 1,000 g (about 4¼ US cups) water to dilute after cooking, plus any cooking water that didn’t fit";
+const greenOnions = "About 90 g (6 medium) green onions, trimmed and divided: about 45 g white and pale green parts for cooking and 45 g green tops for serving";
+const ginger = "About 1 g (½ tsp) pure ground or granulated dried ginger (optional)";
+const salt = "9 g (about 1½ tsp) fine table salt to start, plus more to taste";
+const pepper = "About 1.2 g (½ tsp) ground black pepper, plus more at the table";
+
+const servingExtras = [
+  "About 20 g (¾ oz) dried sweet potato glass noodles (dangmyeon) per bowl",
+  "About 400–600 g (2–3 US cups) uncooked short-grain white rice, for serving",
+  "About 300–450 g (2–3 US cups) kimchi or kkakdugi (cubed radish kimchi), for serving",
+  "About 12 g (2 tbsp) gochugaru, for the spicy paste",
+  "About 18 g (1 tbsp) soy sauce, for the spicy paste",
+  "About 14 g (1 tbsp) toasted sesame oil, for the spicy paste",
+  "About 3 g (1 clove) garlic, minced, for the spicy paste",
+];
+
+const thaw = "Thaw just enough to separate. Seal the package in a leakproof bag if needed and submerge it in cold tap water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Separate the pieces and trim off any thick slabs of external fat. Cook the oxtail right away. Don’t thaw it on the counter or in hot water, and don’t refreeze meat thawed this way before cooking it.";
+const prepAromatics = "Prep the aromatics. Peel and halve the onion and peel the garlic. Trim the green onions, then cut the white and pale green parts (about 45 g) into 2-inch lengths for the pot. Thinly slice the green tops (about 45 g) and refrigerate them for serving.";
+const parboil = "Parboil. Put the oxtail in a stockpot of 8 quarts or more and cover it with cold water. Bring it to a boil over high heat, which takes about 20–30 minutes. Once it boils, start a 15-minute timer, or 10 minutes if the pieces had fully thawed. Without a stockpot, parboil in two batches in the Instant Pot with the lid off: select Sauté, choose High, set the time to 45 minutes, and keep the pot no more than about half full so the foam can’t boil over.";
+const drain = "Drain and rinse. Drain the oxtail in a colander and discard the water, which isn’t used in the soup. Gently rinse or wipe off the foam and grey bits without splashing. Wash the pot and anything the raw meat touched.";
+const load = "Load the pot. Arrange the oxtail in the clean inner pot without forcing the pieces in. Add the onion, garlic, green onion whites, and ginger if using. Measure 1,800 g (about 7½ US cups) of cold water and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first. Use at least 375 g. Save any water that’s left for diluting. If the oxtail and aromatics alone reach PC MAX, cook the half batches in Version 2 instead.";
+const icyRule = "Select Pressure Cook, Custom, High, and 60 minutes, or 70 minutes if the meat next to the bone in the thickest piece was still icy after parboiling. Turn Keep Warm and Reminder off.";
+const pressureCook = `Pressure cook. Lock the lid and set the steam-release switch to Seal. ${icyRule} Press Start and set a phone check-in for 1 hour 50 minutes, or 2 hours 5 minutes for the 70-minute cook.`;
+const noVent = "the Pro manual calls for natural release after soups and warns against quick release for fatty foods";
+const release = `Release the pressure naturally. When the display shows End, leave the switch on Seal until the float valve drops, about 30–45 minutes and sometimes longer. Don’t vent this pot: ${noVent}, and a full pot of fatty broth can spray from the valve. If the float valve is still up at the check-in, look again every 10 minutes. Open the lid only once the float valve is down, tilting it away from you.`;
+const checkMeat = "Check the meat. Lift out the largest piece with tongs. The meat should be well above 145°F (63°C) and pull easily from the bone. If it’s still firm, make sure the pot holds at least 375 g of liquid, lock the lid, pressure cook on High for another 10–15 minutes, and let the pressure release naturally again.";
+const strainAndDilute = "Strain, skim, and dilute. Move the oxtail to a bowl and cover it. Scoop out and discard the onion and green onions, and the garlic unless you want to eat it. For a clearer broth, pour it through a fine-mesh strainer. Skim off as much fat as you like. Stir in the saved water a little at a time, tasting as you go, until the broth tastes rich but not heavy. That’s up to about 1,000 g more, or about 2,800 g of water in all, and you may not need all of it. Select Sauté, choose High, and bring the broth to a boil.";
+const milkyBroth = "Optional milky broth. With the meat still out, boil the broth hard with the lid off for 20–30 minutes on Sauté High, with the Sauté time set to 30 minutes. Top up with hot water as it reduces and watch for boil-over. The broth turns cloudier and whiter, though how white depends on the bones and fat. Skip this step for a clear broth.";
+const substituteSimmer = "If using a radish substitute, simmer it in the broth until tender first: about 10 minutes for turnips or carrots and 5 for napa cabbage or leeks.";
+const seasonToTaste = (start: string, total: string) => `Return the oxtail and heat it through at a simmer. Stir in ${start}, and MSG if using, then taste and add more salt a little at a time. ${total} may take 12–16 g of salt in all, or keep it lightly salted and let everyone season their own bowl, as is traditional. If the pot gets too full to simmer safely, put the oxtail in the bowls and ladle the boiling broth over it.`;
+const serve = "Serve. Cook the glass noodles separately following the package directions and divide them among the bowls if using. Ladle in the oxtail and broth and top with the sliced green onion tops and more pepper. Serve with rice and kimchi, and watch for small bones. For the spicy paste, mix the gochugaru, soy sauce, sesame oil, and minced garlic, and let each person stir a spoonful into their bowl.";
+const store = "Store leftovers. Refrigerate them in shallow containers within 2 hours, or 1 hour above 90°F (32°C), and use within 3–4 days, or freeze for 2–3 months for best quality. The fat sets on top and the broth may gel. Lift off as much fat as you like, then bring the soup to a rolling boil to reheat.";
+
+const wholePackageTiming = "Timing from Start (estimates): about 20–35 min to reach pressure, longest with icy pieces, then 60–70 min on High and about 30–45 min of natural release, or roughly 1 hr 50 min–2 hr 30 min. The phone check-in is a reminder to look, not a release timer. Open only after the float valve drops. With Keep Warm off, the pot cools faster.";
+const potFit = "Pot fit: the oxtail can sit partly above the water, since the steam cooks it. The broth starts concentrated and is diluted afterward to keep the pot below PC MAX.";
+const scalingLimits = "Keep at least 375 g of water in the pot. One pot holds about one 2 kg (4.4 lb) package; split anything bigger into batches. The 60–70 min cook time follows the size of the pieces and how icy they are, not the batch size.";
+const frozenStorage = "Oxtail kept frozen at 0°F (−18°C) stays safe indefinitely, though its quality slowly declines. A sell-by date alone, like this package’s July 22, 2026, doesn’t show whether the meat was stored safely.";
+
+export const koreanOxtailSoupWithRadish: Entry = {
+  title: "Korean oxtail soup with radish (kkori gomtang)",
+  category: "Soup",
+  description: "The traditional version with Korean radish (mu) or daikon. A whole 4.31 lb Costco package of frozen oxtail is parboiled and pressure cooked with onion, garlic, green onions, and a little dried ginger, then thin slices of radish simmer in the finished broth. Allow about 3½–5 hours, mostly hands-off.",
+  yield: "6–8 servings",
+  program: "Pressure Cook",
+  mode: "Custom",
+  pressure: "High",
+  minutes: 60,
+  maxMinutes: 70,
+  release: "Full natural release, about 30–45 min. Don’t vent the fatty broth.",
+  keepWarm: "Off",
+  finish: "Dilute, simmer the radish 10–15 min, and season. Optional: boil hard 20–30 min first for a milky broth.",
+  equipment,
+  ingredients: [
+    wholePackage,
+    parboilingWater,
+    cookingWater,
+    dilutingWater,
+    "720 g (1.6 lb) Korean radish (mu) or daikon, about ½ a medium Korean radish",
+    "150 g (about 1 medium) yellow onion, peeled and halved",
+    "About 36 g (about 12 cloves) garlic, peeled and left whole",
+    greenOnions,
+    ginger,
+    salt,
+    pepper,
+  ],
+  optionalIngredients: ["About 2 g (½ tsp) MSG", ...servingExtras],
+  steps: [
+    thaw,
+    `${prepAromatics} Peel the radish and cut it into thin squares about 1½ inches (4 cm) across and ¼ inch (5 mm) thick, then refrigerate it until the broth is ready.`,
+    parboil,
+    drain,
+    load.replace("cook the half batches in Version 2 instead", "cook everything in two half batches instead"),
+    pressureCook,
+    release,
+    checkMeat,
+    strainAndDilute,
+    milkyBroth,
+    `Simmer the radish and season. Add the radish to the boiling broth and simmer for 10–15 minutes, until translucent and tender. ${seasonToTaste("the 9 g salt, ½ tsp pepper", "The whole pot")}`,
+    serve,
+    store,
+  ],
+  notes: [
+    wholePackageTiming,
+    "Before Start, allow 30–60 min to thaw, 40–55 min to parboil and clean up, and 5–10 min to load. Cut the radish while the soup cooks. After opening, allow 25–35 min to finish with the radish, plus 20–30 min for a milky broth.",
+    "Radish: Korean radish (mu) is denser and sweeter than daikon, but either works. It simmers in the finished broth instead of under pressure, which leaves room in the pot for the oxtail and water and keeps the slices intact.",
+    potFit,
+    `Scaling: per 1 kg (2.2 lb) of bone-in oxtail, use about 1,430 g water in all, 368 g radish, 77 g onion, 18 g garlic, 46 g green onions, ¼ tsp each of ginger and pepper, 4.6 g salt to start, and 1 g MSG. ${scalingLimits}`,
+    frozenStorage,
+  ].join("\n\n"),
+  change: "Added the radish version from the recipe notes, using their original whole-package amounts: 720 g Korean radish, 150 g onion, and 36 g garlic. The radish is sliced and simmered in the finished broth for 10–15 minutes, which leaves room in the pot for the oxtail and water. The frozen-oxtail steps, dried ginger, 60–70 minutes on High, and full natural release follow the final recipe.",
+  source: "",
+  draft: koreanOxtailSoupDraft,
+};
+
+export const koreanOxtailSoupHalfBatches: Entry = {
+  ...koreanOxtailSoupWithRadish,
+  title: "Korean oxtail soup in half batches",
+  description: "The no-radish soup in half batches of about 978 g (2.15 lb) of oxtail, each of which fits easily in the 6-quart pot with all its water. Cook one batch, or two back to back when the whole package won’t fit below PC MAX. One batch takes about 3–4½ hours from frozen and two take about 5–7 hours.",
+  yield: "3–4 servings per batch",
+  release: "Full natural release, about 20–35 min per batch. Don’t vent the fatty broth.",
+  finish: "Combine any batches, bring to a boil, and season. Optional: boil hard 20–30 min, lid off, for a milky broth.",
+  ingredients: [
+    "About 978 g (2.15 lb, half the package) frozen bone-in beef oxtail per batch",
+    "About 2,000 g (about 2 US quarts) water for parboiling, enough to cover; discarded",
+    "About 1,400 g (about 6 US cups) cold water for pressure cooking",
+    "125 g (about ½ large or 1 small) yellow onion, peeled and halved",
+    "About 23 g (6–8 cloves) garlic, peeled and left whole",
+    "About 45 g (3 medium) green onions, trimmed and divided: about 22 g white and pale green parts for cooking and 23 g green tops for serving",
+    "About 0.5 g (¼ tsp) pure ground or granulated dried ginger (optional)",
+    "4.5 g (about ¾ tsp) fine table salt to start, plus more to taste",
+    "About 0.6 g (¼ tsp) ground black pepper, plus more at the table",
+  ],
+  optionalIngredients: [
+    "About 1 g (¼ tsp) MSG",
+    "150–200 g (1–2 medium) turnips, 100–150 g napa cabbage, 50–75 g (1 medium) carrot, or 50–75 g (about ½) leek, in bite-size pieces, in place of radish",
+    "About 20 g (¾ oz) dried sweet potato glass noodles (dangmyeon) per bowl",
+    "About 200–300 g (1–1½ US cups) uncooked short-grain white rice, for serving",
+    "About 150–225 g (1–1½ US cups) kimchi or kkakdugi (cubed radish kimchi), for serving",
+    "About 6 g (1 tbsp) gochugaru, for the spicy paste",
+    "About 9 g (1½ tsp) soy sauce, for the spicy paste",
+    "About 7 g (1½ tsp) toasted sesame oil, for the spicy paste",
+    "About 1.5 g (½ clove) garlic, minced, for the spicy paste",
+  ],
+  steps: [
+    "Plan the batches. Two batches cook the whole package back to back when it won’t fit below PC MAX in one pot. To cook just one batch and save the rest raw, thaw the package in the refrigerator for about 24 hours instead of in cold water, then refreeze the unused half. Meat thawed in cold water has to be cooked before it’s refrozen.",
+    "Thaw and divide. Unless you thawed it in the refrigerator, partially thaw the package in cold water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Don’t thaw it on the counter or in hot water. Trim off any thick slabs of external fat and divide the pieces into two equal batches of about 978 g. Refrigerate the second batch, raw and covered, until its turn.",
+    "Prep the aromatics for each batch. Peel and halve the onion and peel the garlic. Cut the white and pale green parts of the green onions (about 22 g) into 2-inch lengths for the pot. Thinly slice the green tops (about 23 g) and refrigerate them for serving.",
+    "Parboil each batch just before it’s pressure cooked. Cover the oxtail with about 2,000 g of cold water and bring it to a boil in a stockpot, or in the Instant Pot with the lid off on Sauté High with the time set to 45 minutes. Once it boils, start a 15-minute timer, or 10 minutes if the pieces had fully thawed. Don’t parboil the second batch ahead and hold it, since partly cooked meat shouldn’t wait to finish cooking later.",
+    drain,
+    "Load the pot. Put the oxtail, onion, garlic, green onion whites, and ginger if using in the clean inner pot and add all 1,400 g of cold water. A half batch stays well below the PC MAX line.",
+    `Pressure cook. Lock the lid and set the steam-release switch to Seal. ${icyRule} Press Start and set a phone check-in for 1 hour 35 minutes, or 1 hour 50 minutes for the 70-minute cook.`,
+    `Release the pressure naturally. When the display shows End, leave the switch on Seal until the float valve drops, about 20–35 minutes. Don’t vent: ${noVent}. If the float valve is still up at the check-in, look again every 10 minutes. Open the lid only once the float valve is down, tilting it away from you.`,
+    checkMeat,
+    "Cook the second batch, if making one. Lift out the oxtail, scoop out and discard the onion and green onions, and refrigerate the oxtail and broth in covered containers. Wash the inner pot, then parboil, load, and cook the second batch the same way. With a stockpot, start its parboil at the first batch’s phone check-in to keep the wait short.",
+    "Strain, skim, and combine. Move the oxtail to a bowl and cover it. Scoop out and discard the onion and green onions, and the garlic unless you want to eat it. For a clearer broth, pour it through a fine-mesh strainer. Skim off as much fat as you like. If you made two batches, add the first batch’s broth to the pot and its oxtail to the bowl. Select Sauté, choose High, and bring the broth to a boil. If it tastes too strong, stir in a little water.",
+    milkyBroth,
+    `Season. ${substituteSimmer} ${seasonToTaste("4.5 g salt and ¼ tsp pepper per batch", "Both batches together")}`,
+    serve,
+    store,
+  ],
+  notes: [
+    "Timing per batch from Start (estimates): about 15–25 min to reach pressure, 60–70 min on High, and about 20–35 min of natural release, or roughly 1 hr 35 min–2 hr 10 min. The phone check-in is a reminder to look, not a release timer. Open only after the float valve drops. With Keep Warm off, the pot cools faster.",
+    "One batch: allow 30–60 min to thaw, 35–45 min to parboil and clean up, 5–10 min to load, and 15–20 min to finish. Two batches back to back take about 5–7 hours in all.",
+    "The cook time stays the same as for the whole package because it follows the size of the pieces. A half batch comes to pressure and releases sooner.",
+    "Both batches together use the whole-package amounts: 1,955 g oxtail, 2,800 g water, 250 g onion, 45 g garlic, 90 g green onions, ½ tsp ginger, 9 g salt to start, and 2 g MSG.",
+    `Scaling: per 1 kg (2.2 lb) of bone-in oxtail, use about 1,430 g water, 128 g onion, 23 g garlic, 46 g green onions, ¼ tsp each of ginger and pepper, 4.6 g salt to start, and 1 g MSG. ${scalingLimits}`,
+    frozenStorage,
+  ].join("\n\n"),
+  change: "Dropped the radish and raised the whole-package onion to 250 g and garlic to 45 g, as in the final recipe, then halved everything into batches of about 978 g of oxtail with 1,400 g of water. Each batch fits easily below PC MAX with all its water. The cook time stays 60–70 minutes on High per batch, with a shorter natural release.",
+};
+
+export const koreanOxtailSoup: Entry = {
+  ...koreanOxtailSoupWithRadish,
+  title: "Korean oxtail soup (kkori gomtang)",
+  description: "Clean, beef-forward Korean oxtail soup from a whole 4.31 lb Costco package of frozen oxtail, without radish. The oxtail is thawed just enough to separate, parboiled, and pressure cooked with onion, garlic, green onions, and a little dried ginger. The concentrated broth is then diluted and seasoned to taste. Allow about 3½–5 hours, mostly hands-off.",
+  finish: "Dilute to taste, bring to a boil, and season. Optional: boil hard 20–30 min, lid off, for a milky broth.",
+  ingredients: [
+    wholePackage,
+    parboilingWater,
+    cookingWater,
+    dilutingWater,
+    "250 g (about 1 large) yellow onion, peeled and halved",
+    "About 45 g (10–15 cloves, about 1 head) garlic, peeled and left whole",
+    greenOnions,
+    ginger,
+    salt,
+    pepper,
+  ],
+  optionalIngredients: [
+    "About 2 g (½ tsp) MSG",
+    "300–400 g (2–3 medium) turnips, 200–300 g napa cabbage, 100–150 g (1–2 medium) carrots, or 100–150 g (about 1) leek, in bite-size pieces, in place of radish",
+    ...servingExtras,
+  ],
+  steps: [
+    thaw,
+    prepAromatics,
+    parboil,
+    drain,
+    load,
+    pressureCook,
+    release,
+    checkMeat,
+    strainAndDilute,
+    milkyBroth,
+    `Season. ${substituteSimmer} ${seasonToTaste("the 9 g salt, ½ tsp pepper", "The whole pot")}`,
+    serve,
+    store,
+  ],
+  notes: [
+    wholePackageTiming,
+    "Before Start, allow 30–60 min to thaw, 40–55 min to parboil and clean up, and 5–10 min to load. After opening, allow 15–20 min to finish, plus 20–30 min for a milky broth.",
+    potFit,
+    `Scaling: per 1 kg (2.2 lb) of bone-in oxtail, use about 1,430 g water in all, 128 g onion, 23 g garlic, 46 g green onions, ¼ tsp each of ginger and pepper, 4.6 g salt to start, and 1 g MSG. ${scalingLimits}`,
+    "No radish is needed: the extra onion and garlic make up for it, and Version 1 has the radish version. Ginger should stay in the background. Use up to 1 tsp for more, or leave it out.",
+    frozenStorage,
+  ].join("\n\n"),
+  change: "The final recipe from the notes: the whole package in one pot without radish. Up to 1,800 g of water goes in before cooking, stopping at the PC MAX line, and the rest of the 2,800 g is stirred in afterward to taste. The 60–70 minutes on High and the full natural release are unchanged.",
+};

@@ -119,7 +119,7 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
         </button>
         <div id="paste-draft" className="paste-panel" hidden={!openPaste}>
           <label>Recipe text
-            <textarea name="draft" rows={6} maxLength={15000} defaultValue={current?.draft} placeholder={"Title: Hard-boiled eggs\nCook time: 5 min\nIngredients:\n- 6 large eggs\nInstructions:\n1. Add water and set the trivet inside."} />
+            <textarea name="draft" rows={6} maxLength={20000} defaultValue={current?.draft} placeholder={"Title: Hard-boiled eggs\nCook time: 5 min\nIngredients:\n- 6 large eggs\nInstructions:\n1. Add water and set the trivet inside."} />
           </label>
           <div className="paste-actions">
             <button type="button" className="button secondary" onClick={fillDraft}>Fill empty fields</button>
