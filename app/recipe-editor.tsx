@@ -139,18 +139,16 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
           <legend>{cookingSettingsTitle({ cookingMethod })}</legend>
           <div className="form-grid">
             <label>{instantPot ? "Program or button" : "Program or mode"} <input name="program" maxLength={80} defaultValue={current?.program} required placeholder={instantPot ? "e.g. Pressure Cook / Manual" : "e.g. Convection"} /></label>
-            {instantPot && <>
+            {instantPot ? <>
               <Choice title="Custom or preset" name="mode" options={modes} value={current?.mode} />
               <Choice title="Pressure" name="pressure" options={pressures} value={current?.pressure} />
-            </>}
-            {!instantPot && <label>Temperature <input name="temperature" maxLength={40} defaultValue={current?.temperature} placeholder="e.g. 425°F" /></label>}
-            <label>Cook time (minutes) <input name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={current?.minutes} required placeholder="e.g. 5" /></label>
-            {instantPot ? <>
-              <label>Release method <input name="release" maxLength={180} defaultValue={current?.release} required placeholder="e.g. 5 min natural, then quick" /></label>
               <Choice title="Keep Warm" name="keepWarm" options={warmOptions} value={current?.keepWarm} />
-            </> : <label>Upper cook time (optional) <input name="maxMinutes" type="number" inputMode="numeric" min={1} max={1440} step={1} defaultValue={current?.maxMinutes} placeholder="Minutes, for a range" /></label>}
+            </> : <label>Temperature <input name="temperature" maxLength={40} defaultValue={current?.temperature} placeholder="e.g. 425°F" /></label>}
+            <label>Cook time (minutes) <input name="minutes" type="number" inputMode="numeric" min={0} max={1440} step={1} defaultValue={current?.minutes} required placeholder="e.g. 5" /></label>
+            <label>Upper cook time (optional) <input name="maxMinutes" type="number" inputMode="numeric" min={1} max={1440} step={1} defaultValue={current?.maxMinutes} placeholder="Minutes, for a range" /></label>
+            {instantPot && <label>Release method <input name="release" maxLength={180} defaultValue={current?.release} required placeholder="e.g. 5 min natural, then quick" /></label>}
             <label>After cooking <input name="finish" maxLength={180} defaultValue={current?.finish} placeholder="e.g. 5 min in an ice bath" /></label>
-            <label>Equipment or model <input name="equipment" maxLength={180} defaultValue={current?.equipment} placeholder="e.g. Trivet, 6-quart Duo" /></label>
+            <label className={instantPot ? "span-two" : undefined}>Equipment or model <input name="equipment" maxLength={180} defaultValue={current?.equipment} placeholder="e.g. Trivet, 6-quart Duo" /></label>
           </div>
         </fieldset>
         <div>
