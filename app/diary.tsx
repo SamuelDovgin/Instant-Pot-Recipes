@@ -7,7 +7,7 @@ import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipe
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
-import { cajunBlackenedSalmonId, salmonReferenceGrams, scaleCajunBlackenedSalmon } from "../lib/cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
@@ -310,7 +310,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   </>;
 }
 
-function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
+export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
 }) {
   const potRoastVersion = version.number >= potRoastBrothVersion && version.number <= latestPotRoastBrothVersion
@@ -318,7 +318,9 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const roastVersion = recipe.id === potRoastId && !version.savedAt &&
     (potRoastVersion === potRoastSteamerVersion || potRoastVersion === potRoastBrothVersion) ? potRoastVersion : undefined;
   const roastScaler = roastVersion !== undefined;
-  const salmonVersion = recipe.id === cajunBlackenedSalmonId && (version.number === 1 || version.number === 2) ? version.number : undefined;
+  const salmonVersion = recipe.id === cajunBlackenedSalmonId && !version.savedAt ? salmonScalerVersion(version.number) : undefined;
+  const cremaBadge = salmonVersion === salmonCremaVersion;
+  const [cremaBatches, setCremaBatches] = useState<CremaBatches>(defaultCremaBatches);
   const oxtailVersion = recipe.id === koreanOxtailSoupId && !version.savedAt ? oxtailScalerVersion(version.number) : undefined;
   const oxtailScaler = oxtailVersion !== undefined;
   const defaultUnit = roastScaler ? "lb" : "g";
@@ -354,8 +356,8 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
   const entry = greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
-    : salmonVersion && grams !== undefined && grams !== salmonReferenceGrams
-    ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams, salmonVersion) }
+    : salmonVersion
+    ? { ...version.entry, ...scaleCajunBlackenedSalmon(grams ?? salmonReferenceGrams, salmonVersion, cremaBadge ? cremaBatches : 1) }
     : oxtailScaler && grams !== undefined && grams !== oxtailReferenceGrams
     ? { ...version.entry, ...scaleKoreanOxtailSoup(grams, oxtailVersion) }
     : version.entry);
@@ -375,7 +377,7 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   ] : [
     { Icon: Gauge, label: "Mode", value: entry.program },
     ...(entry.temperature ? [{ Icon: Thermometer, label: "Temperature", value: entry.temperature }] : []),
-    { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
+    { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion === 3 ? "Or longer, until 145°F" : salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
     ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
 
@@ -465,7 +467,15 @@ function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
-            <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>
+            {cremaBadge
+              ? <div className="optional-heading">
+                  <h4 className="optional-ingredients" id="crema-title">Optional Cajun lime crema</h4>
+                  <div className="batch-badge" role="group" aria-labelledby="crema-title">
+                    {([1, 2] as const).map((batches) => <button key={batches} type="button" aria-pressed={cremaBatches === batches}
+                      onClick={() => setCremaBatches(batches)}>{batches}×<span className="sr-only"> batch</span></button>)}
+                  </div>
+                </div>
+              : <h4 className="optional-ingredients">{salmonVersion ? "Optional Cajun lime crema" : "Optional ingredients"}</h4>}
             <IngredientChecklist ingredients={entry.optionalIngredients} />
           </>}
         </section>

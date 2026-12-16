@@ -38,8 +38,10 @@ test("scaled ingredient lists keep gram weights for seasonings and optional ingr
     for (const version of [potRoastSteamerVersion, potRoastBrothVersion]) {
       assertIngredientWeights(scalePotRoast(defaultPotRoastGrams * factor, version));
     }
-    for (const version of [1, 2]) {
-      assertIngredientWeights(scaleCajunBlackenedSalmon(salmonReferenceGrams * factor, version));
+    for (const version of [1, 2, 3]) {
+      for (const cremaBatches of [1, 2]) {
+        assertIngredientWeights(scaleCajunBlackenedSalmon(salmonReferenceGrams * factor, version, cremaBatches));
+      }
     }
     for (const version of [4, 5, 6]) {
       assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor, version), version === 6);

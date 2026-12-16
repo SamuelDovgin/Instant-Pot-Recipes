@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
-import { cajunBlackenedSalmonId, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
 import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
@@ -460,7 +460,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-02",
     illustration: "fish",
     entry: cajunBlackenedSalmonRecipe,
-    revisions: [{ entry: cajunBlackenedSalmonSheetPan, publishedOn: "2026-12-02" }],
+    revisions: [
+      { entry: cajunBlackenedSalmonSheetPan, publishedOn: "2026-12-02" },
+      { entry: cajunBlackenedSalmonLongerRoast, publishedOn: "2026-12-16" },
+    ],
   },
   {
     id: "ham-broccoli-quiche",
