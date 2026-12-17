@@ -32,8 +32,8 @@ test("scaled weights stay nonnegative and add up to the selected batch weight", 
 test("the dairy and berry smoothie is a searchable three-serving recipe", () => {
   const [recipe] = searchRecipes(starterRecipes, "smoothie kefir");
   assert.equal(recipe.id, berryKefirSmoothieId);
-  const { entry, publishedOn } = latest(recipe);
-  assert.equal(publishedOn, "2026-12-08");
+  const { entry } = latest(recipe);
+  assert.deepEqual(recipe.versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-12-08"], [2, "2026-12-17"]]);
   assert.equal(entry.yield, "3 servings");
   assert.equal(entry.minutes, 0);
   assert.ok(entrySchema.safeParse(entry).success);

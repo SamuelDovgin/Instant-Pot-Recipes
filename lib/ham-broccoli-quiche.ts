@@ -408,3 +408,66 @@ export const hamBroccoliQuicheWithThreeBroccoliCrowns: Entry = {
   change: "Listed the broccoli as bought last time: 3 medium-large ALDI broccoli crowns (1½ two-packs), about 750 g raw. The weight is an estimate from ALDI's listing of about 1.1 lb per pack. The 400 g roasted amount and the rest of the recipe are unchanged.",
   draft: `${hamBroccoliQuicheWithWholeSpamCan.draft}\n\nI used 3 medium large heads of broccoli last time. It was 3 from ALDI: 3 heads of a 2 pack, so 1.5 two-packs.\n\nALDI listing: Broccoli Crowns, per lb. About 1.1 lb each.`,
 };
+
+export const hamBroccoliQuicheId = "ham-broccoli-quiche";
+export type QuicheCount = 1 | 2;
+/** The card version with the 1 or 2 quiche choice. It opens on 2. */
+export const quicheChoiceVersion = 6;
+
+const countNote = "Choose 1 or 2 quiches at the top of the card. One quiche takes half of every ingredient and bakes for the same time at the same temperatures.";
+
+const oneQuiche = {
+  description: "One oven-baked quiche with roasted broccoli, half of a 340 g can of SPAM, and a half-and-half custard. Pre-bake the frozen crust before filling. Half of a 200 g block of Gruyère covers both the filling and topping.",
+  yield: "1 standard 9-inch quiche",
+  temperature: "425°F crust · 350°F quiche",
+  ingredients: [
+    "About 300 g (6 large eggs, without shells)",
+    "About 242 g (1 US cup) half-and-half",
+    "100 g (half a block) Gruyère, freshly shredded",
+    "170 g (half of a 12 oz can) SPAM 25% Less Sodium, diced",
+    "About 375 g (about 1½ medium-large ALDI crowns) raw broccoli, for 200 g weighed after roasting and chopped small",
+    "About 30 g (2 medium) green onions, trimmed and thinly sliced",
+    "About 4 g (1 tsp) chicken bouillon powder",
+    "About 0.6 g (¼ tsp) ground black pepper",
+    "About 143–228 g (1 frozen 9-inch pie crust, depending on brand and depth)",
+  ],
+  steps: [
+    "Roast the broccoli. Heat the oven to 400°F (205°C). Spread the broccoli in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. Weigh out 200 g after roasting, chop it small, and let it cool slightly.",
+    "Pre-bake the crust. Follow the package’s pre-baking directions if provided. Otherwise, heat the oven to 425°F (220°C). Set the frozen shell on a rimmed baking sheet. Line it with oven-safe parchment, add pie weights or dried beans, and bake for 10–12 minutes.",
+    "Finish pre-baking. If using the fallback method, carefully lift out the parchment and weights, prick the bottom 8–12 times with a fork, and bake for 6–8 more minutes at 425°F, until dry and lightly golden. Let the shell cool slightly and lower the oven to 350°F (175°C).",
+    "Dice half the can of SPAM, about 170 g. Set aside 45 g diced SPAM and 25 g shredded cheese for the topping.",
+    "Fill the crust. Spread 200 g roasted broccoli, 125 g diced SPAM, 75 g cheese, and about 30 g sliced green onions evenly in the crust.",
+    "Make the custard. Gently whisk the eggs, about 242 g (1 US cup) half-and-half, about 4 g (1 tsp) chicken bouillon powder, and about 0.6 g (¼ tsp) ground black pepper until smooth. Pour slowly into the crust, leaving about ¼ inch below the rim. Bake any extra custard in a greased oven-safe ramekin at 350°F. Check it separately and take it out once its center reaches 165°F (74°C).",
+    "Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the quiche and scatter 45 g reserved SPAM and 25 g reserved cheese over it.",
+    "Finish baking. Return to the oven for about 20–25 minutes more. Check the center of the quiche with an instant-read thermometer. Take it out when the center reaches 165°F (74°C). A slight jiggle is fine at that temperature.",
+    "Rest for 20–30 minutes before slicing so the custard can firm up.",
+  ],
+  notes: [
+    countNote,
+    "Cover and refrigerate the other half of the SPAM.",
+    "Cheese options, ranked for half of a 200 g block\n1. Gruyère — nutty, savory, and smooth-melting.\n2. Swiss — the closest budget substitute, with a milder flavor.\n3. Sharp cheddar — bolder and tangier.",
+    "Two-cheese variation. Use 50 g Gruyère and 50 g sharp cheddar. From each cheese, use 37.5 g in the filling and 12.5 g for the topping.",
+    "Richer custard variation. Replace the half-and-half with about 119 g (½ US cup) heavy cream plus about 122 g (½ US cup) whole milk.",
+    "The SPAM, cheese, and bouillon supply the salt. The 50–55 minute quiche bake starts when the filled crust goes in. The fallback crust pre-bake takes about 16–20 minutes of oven time. Allow extra time for roasting the broccoli, assembling, and resting.",
+  ].join("\n\n"),
+};
+
+/** Version 6's card for one or two quiches. Two is Version 5 with a note about the choice. */
+export function scaleQuiche(count: QuicheCount) {
+  const two = hamBroccoliQuicheWithThreeBroccoliCrowns;
+  if (count === 1) return oneQuiche;
+  return {
+    description: two.description,
+    yield: two.yield,
+    temperature: two.temperature,
+    ingredients: two.ingredients,
+    steps: two.steps,
+    notes: `${countNote}\n\n${two.notes}`,
+  };
+}
+
+export const hamBroccoliQuicheOneOrTwo: Entry = {
+  ...hamBroccoliQuicheWithThreeBroccoliCrowns,
+  ...scaleQuiche(2),
+  change: "Added a 1 or 2 quiche choice that starts on 2. One quiche uses half of every ingredient, including half the can of SPAM.",
+};

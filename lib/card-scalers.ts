@@ -1,0 +1,104 @@
+// The weight inputs added on December 17, 2026. The older scalers (salmon, pot roast, oxtail)
+// keep their own wiring in app/diary.tsx.
+
+import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
+import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
+import { oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import type { Entry } from "./recipes";
+import { gramsPerPound, type WeightUnit } from "./weight";
+import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
+
+export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
+  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes">>;
+
+export type CardScaler = {
+  /** The word used in "Scale by … weight". */
+  ingredient: string;
+  label: string;
+  defaultGrams: number;
+  defaultUnit: WeightUnit;
+  /** Names the batch shown while the input is empty or invalid. */
+  fallback: string;
+  presets: Record<WeightUnit, number[]>;
+  scale: (grams: number) => ScaledCard;
+  help: (grams: number) => string;
+};
+
+const whole = (amount: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount);
+const measures = "Spoon and cup measures are approximate.";
+const perBatch = (count: number, grams: number) =>
+  `this cooks in ${count} batches of about ${whole(grams)} g, and the amounts below are per batch.`;
+
+const risotto: CardScaler = {
+  ingredient: "mushroom",
+  label: "Trimmed oyster mushroom weight",
+  defaultGrams: risottoReferenceMushroomGrams,
+  defaultUnit: "g",
+  fallback: "500 g (1.1 lb)",
+  presets: { g: [300, 400, risottoReferenceMushroomGrams, 700], lb: [0.5, 1, 1.5, 2] },
+  scale: scaleOysterMushroomRisotto,
+  help: (grams) => {
+    const batch = risottoBatches(grams);
+    return `Ingredients, servings, and directions update as you type. ${measures}${grams < risottoMinBatchGrams
+      ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
+      : ""}${batch.count > 1 ? ` More than 1 kg (2.2 lb) passes the Half Fill line, so ${perBatch(batch.count, batch.grams)}` : ""}`;
+  },
+};
+
+const butterChicken: CardScaler = {
+  ingredient: "thigh",
+  label: "Raw boneless thigh weight",
+  defaultGrams: butterChickenReferenceGrams,
+  defaultUnit: "g",
+  fallback: "1,361 g (3 lb)",
+  presets: { g: [680, 907, butterChickenReferenceGrams, 1815], lb: [1.5, 2, 3, 4] },
+  scale: scaleButterChicken,
+  help: (grams) => {
+    const batch = butterChickenBatches(grams);
+    return `Ingredients, servings, and directions update as you type. ${measures}${batch.grams < 0.95 * butterChickenReferenceGrams
+      ? " The stock stays at the 375 mL minimum, so simmer the sauce longer."
+      : ""}${batch.count > 1 ? ` More than 4 lb (1.8 kg) doesn’t fit in one pot, so ${perBatch(batch.count, batch.grams)}` : ""}`;
+  },
+};
+
+const wholeChicken: CardScaler = {
+  ingredient: "chicken",
+  label: "Whole chicken weight",
+  defaultGrams: wholeChickenReferenceGrams,
+  defaultUnit: "lb",
+  fallback: "5¾ lb",
+  presets: { g: [1814, 2268, 2495, 2722], lb: [4, 5, 5.5, 6] },
+  scale: scaleWholeChicken,
+  help: (grams) => {
+    const pounds = grams / gramsPerPound;
+    return `Set ${wholeChickenMinutes(grams)} minutes on High. Salt, spices, and directions update as you type, and the stock ingredients stay the same.${pounds > wholeChickenLargePounds + 0.005
+      ? " A bird this large may not fit below PC MAX."
+      : pounds < 3.995 ? " This is below the card’s 4 lb chart, so check the temperature early." : ""}`;
+  },
+};
+
+const burgers: CardScaler = {
+  ingredient: "beef",
+  label: "Raw ground beef weight",
+  defaultGrams: burgerReferenceGrams,
+  defaultUnit: "g",
+  fallback: "1,066 g (2.35 lb)",
+  presets: { g: [454, 907, burgerReferenceGrams, 1361], lb: [1, 2, 2.35, 3] },
+  scale: scaleAirFryerBurgers,
+  help: (grams) => {
+    const patties = burgerPatties(grams);
+    return `${patties} ${patties > 1 ? "patties" : "patty"} of about ${whole(grams / patties)} g. The ${airFryerBurgers.minutes} minutes per batch stays the same.`;
+  },
+};
+
+// Each input belongs to the version it was built with, so earlier and personal versions keep
+// their saved text.
+const scalers: Record<string, CardScaler | undefined> = {
+  [`${oysterMushroomRisottoId}:3`]: risotto,
+  "classic-instant-pot-butter-chicken:4": butterChicken,
+  "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
+  "air-fryer-burgers:4": burgers,
+};
+
+export const cardScaler = (recipeId: string, version: number): CardScaler | undefined =>
+  scalers[`${recipeId}:${version}`];

@@ -26,6 +26,43 @@ export function spoonMeasure(teaspoons: number) {
   return `${kitchenNumber(teaspoons / 3, 4)} tbsp`;
 }
 
+const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const wholeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const twoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/** A scaled weight without its unit: one decimal below 20 g and whole grams from there. */
+export const gramNumber = (grams: number) => (grams < 20 ? oneDecimal : wholeNumber).format(grams);
+
+/** A weight that can lead an ingredient line, such as "10.5 g" or "1,361 g". */
+export const gramText = (grams: number) => grams < 0.1 ? "Under 0.1 g" : `${gramNumber(grams)} g`;
+
+/** gramText with "About", which "Under 0.1 g" already implies. */
+export const aboutGrams = (grams: number) => grams < 0.1 ? gramText(grams) : `About ${gramText(grams)}`;
+
+export const poundNumber = (pounds: number) => pounds < 0.005 ? "under 0.01" : twoDecimals.format(pounds);
+
+/** Two spoon measures as one range, such as "1–2 tsp". */
+export function spoonRange(lowTeaspoons: number, highTeaspoons: number) {
+  const low = spoonMeasure(lowTeaspoons);
+  const high = spoonMeasure(highTeaspoons);
+  if (low === high) return low;
+  const unit = [" tsp", " tbsp"].find((suffix) => low.endsWith(suffix) && high.endsWith(suffix));
+  return unit ? `${low.slice(0, -unit.length)}–${high}` : `${low} to ${high}`;
+}
+
+/** US cups to the nearest ⅛ from ¼ cup. Smaller amounts read better in spoons. */
+export function cupMeasure(cups: number) {
+  // A hair under ¼ cup still reads as ¼ cup, such as exactly half of a ½ cup measure.
+  if (cups < 0.245) return spoonMeasure(cups * 48);
+  return `${kitchenNumber(cups, 8)} US ${Math.round(cups * 8) > 8 ? "cups" : "cup"}`;
+}
+
+/** Garlic cloves to the nearest half, and at least a half. */
+export function cloveCount(cloves: number) {
+  const amount = Math.max(0.5, cloves);
+  return `${kitchenNumber(amount, 2)} ${Math.round(amount * 2) > 2 ? "cloves" : "clove"}`;
+}
+
 /** A cup range to the nearest ¼ cup, such as "1–1½ US cups". */
 export function cupRange(lowCups: number, highCups: number) {
   const low = kitchenNumber(lowCups, 4) || "¼";

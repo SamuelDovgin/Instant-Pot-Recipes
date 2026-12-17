@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { airFryerBurgers, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
-import { berryKefirSmoothie, berryKefirSmoothieId } from "./berry-kefir-smoothie";
+import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
+import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
+import { classicButterChicken, classicButterChickenByWeight } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
-import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
-import { hamBroccoliQuiche, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
+import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
-import { oysterMushroomRisotto, oysterMushroomRisottoId, oysterMushroomRisottoOriginal } from "./oyster-mushroom-risotto";
+import { oysterMushroomRisotto, oysterMushroomRisottoByWeight, oysterMushroomRisottoId, oysterMushroomRisottoOriginal } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
-import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
+import { wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
 export const pressures = ["High", "Low", "Not applicable"] as const;
@@ -229,6 +229,54 @@ const minimumWaterPlainChicken: Entry = {
   source: "https://www.williams-sonoma.com/netstorage/pdf/Instant-Pot-Pro-Multi-Use-Pressure-Cooker-EN-US-UserManual.pdf#page=30",
 };
 
+const hardBoiledEggs: Entry = {
+  title: "Hard-boiled eggs (4-5-5)",
+  category: "Breakfast",
+  description: "Fully set whites and golden, slightly creamy yolks. Allow 2 minutes to prep and about 20–25 minutes total.",
+  yield: "6–12 eggs",
+  program: "Pressure Cook",
+  mode: "Custom",
+  pressure: "High",
+  minutes: 4,
+  release: "5 min natural, then quick",
+  keepWarm: "Off",
+  finish: "5 min in an ice bath",
+  equipment: "6-quart Instant Pot Pro and stainless steel trivet",
+  ingredients: [
+    "About 340–680 g (6–12 large refrigerated eggs, weighed in their shells)",
+    "375 g (about 1.6 US cups) cold tap water for the pot",
+    "300 g (about 2 cups) ice",
+    "1,000 g (about 4¼ US cups) water for the ice bath, or enough to submerge the eggs",
+  ],
+  steps: [
+    "Pour the 375 g of cold tap water into the inner pot without preheating. Insert the trivet and put the eggs straight from the refrigerator onto it with their shells intact.",
+    "Lock the lid and set the steam-release switch to Seal. Choose Pressure Cook, set High for 4 minutes, and turn Keep Warm and Reminder off. Press Start.",
+    "While the eggs cook, prepare the ice bath. When cooking ends, use a separate timer and wait 5 minutes with the switch still set to Seal.",
+    "Vent any remaining pressure. Once the float valve drops, open the lid and move the eggs straight into the ice bath.",
+    "Chill in the ice bath for 5 minutes, then peel or refrigerate.",
+  ],
+  notes: "Use the same water and timing for 6 or 12 eggs. Refrigerate at 40°F (4°C) or below and use within 7 days, peeled or unpeeled.",
+  change: "",
+  source: "",
+  draft: "",
+};
+
+const plainChickenAnyAmount: Entry = {
+  ...minimumWaterPlainChicken,
+  notes: [
+    "Any amount of chicken: keep the 375 g water, 10 minutes on High, and the same release, as long as the breasts are similar thickness. The water is only there to build pressure, and the cook time follows the thickness of each breast, not the total weight. Keep everything below PC MAX, and split a bigger haul into batches with fresh water in each.",
+    "Measure the water before adding the chicken. 375 mL is the 6-quart Pro manual’s minimum, and the chicken releases more juice as it cooks.",
+    "Allow an estimated 15–25 minutes to pressurize, 10 minutes at High, and about 25–35 minutes for full natural release, for roughly 50–70 minutes from Start. Less chicken gets there sooner. With the timed option, the vent check is about 45–55 minutes from Start, plus any time to finish depressurizing. The 55-minute phone timer is a check-in. The float valve tells you when the lid can open.",
+  ].join("\n\n"),
+  change: "Added a note that the water, 10 minutes on High, and release stay the same for any amount of chicken.",
+};
+
+const hardBoiledEggsAnyNumber: Entry = {
+  ...hardBoiledEggs,
+  notes: "Any number of eggs: keep the 375 g water and 4-5-5 (4 minutes on High, 5 minutes natural release, 5 minutes in ice). The time depends on each egg going in cold, not on how many there are. The card is written for 6–12 large eggs; cook more than that as a second batch with fresh cold water.\n\nRefrigerate at 40°F (4°C) or below and use within 7 days, peeled or unpeeled.",
+  change: "Added a note that the water and 4-5-5 timing stay the same for any number of eggs.",
+};
+
 const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
     id: mexicanPintoBeansId,
@@ -246,37 +294,8 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-11-28",
     image: "./images/hard-boiled-eggs.webp",
     illustration: "egg",
-    entry: {
-      title: "Hard-boiled eggs (4-5-5)",
-      category: "Breakfast",
-      description: "Fully set whites and golden, slightly creamy yolks. Allow 2 minutes to prep and about 20–25 minutes total.",
-      yield: "6–12 eggs",
-      program: "Pressure Cook",
-      mode: "Custom",
-      pressure: "High",
-      minutes: 4,
-      release: "5 min natural, then quick",
-      keepWarm: "Off",
-      finish: "5 min in an ice bath",
-      equipment: "6-quart Instant Pot Pro and stainless steel trivet",
-      ingredients: [
-        "About 340–680 g (6–12 large refrigerated eggs, weighed in their shells)",
-        "375 g (about 1.6 US cups) cold tap water for the pot",
-        "300 g (about 2 cups) ice",
-        "1,000 g (about 4¼ US cups) water for the ice bath, or enough to submerge the eggs",
-      ],
-      steps: [
-        "Pour the 375 g of cold tap water into the inner pot without preheating. Insert the trivet and put the eggs straight from the refrigerator onto it with their shells intact.",
-        "Lock the lid and set the steam-release switch to Seal. Choose Pressure Cook, set High for 4 minutes, and turn Keep Warm and Reminder off. Press Start.",
-        "While the eggs cook, prepare the ice bath. When cooking ends, use a separate timer and wait 5 minutes with the switch still set to Seal.",
-        "Vent any remaining pressure. Once the float valve drops, open the lid and move the eggs straight into the ice bath.",
-        "Chill in the ice bath for 5 minutes, then peel or refrigerate.",
-      ],
-      notes: "Use the same water and timing for 6 or 12 eggs. Refrigerate at 40°F (4°C) or below and use within 7 days, peeled or unpeeled.",
-      change: "",
-      source: "",
-      draft: "",
-    },
+    entry: hardBoiledEggs,
+    revisions: [{ entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" }],
   },
   {
     id: potRoastId,
@@ -311,137 +330,23 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     revisions: [
       { entry: fivePoundPlainChicken, publishedOn: "2026-11-30" },
       { entry: minimumWaterPlainChicken, publishedOn: "2026-11-30" },
+      { entry: plainChickenAnyAmount, publishedOn: "2026-12-17" },
     ],
   },
   {
     id: "garlic-herb-whole-chicken-and-stock",
     publishedOn: "2026-11-29",
     illustration: "pot",
-    entry: {
-      title: "Garlic-herb whole chicken & homemade stock",
-      category: "Main dish",
-      description: "Cook a seasoned whole chicken first, then use the carcass and drippings for a second pressure cycle. Budget about 4 hours on cooking day, plus the optional overnight dry brine.",
-      yield: "About 1,130–1,590 g meat and 8–10 cups stock",
-      program: "Pressure Cook",
-      mode: "Custom",
-      pressure: "High",
-      minutes: 33,
-      release: "Chicken: 15 min natural, then vent if suitable",
-      keepWarm: "On",
-      finish: "Stock: High for 90 min, full natural release, Keep Warm Off",
-      equipment: "6-quart Instant Pot Pro, stainless-steel trivet, thermometer, and fine-mesh strainer",
-      ingredients: [
-        "2,495–2,722 g (5½–6 lb) whole chicken, fully thawed",
-        "28 g (2 tbsp) avocado oil, divided",
-        "15 g (about 2½ tsp) iodized granulated salt, less if the chicken is already brined",
-        "6 g (2 tsp) garlic powder",
-        "5 g (2 tsp) onion powder",
-        "5 g (2 tsp) sweet paprika",
-        "About 2.3 g (1 tsp) ground black pepper",
-        "About 1 g (1 tsp) dried thyme",
-        "About 0.5 g (½ tsp) dried rosemary",
-        "About 2 g (½ tsp) MSG (optional)",
-        "150 g (about 1 medium) yellow onion for the chicken",
-        "About 18 g (6 cloves) garlic for the chicken",
-        "475 g (about 2 US cups) water for the chicken",
-        "All bones, cartilage, skin, and trimmings from 1 cooked chicken (weight varies)",
-        "About 475–710 g (2–3 US cups) cooking liquid from the chicken, use all remaining liquid",
-        "200 g (about 1 large) yellow onion for the stock",
-        "200 g (about 2–3 medium) carrots for the stock",
-        "160 g (about 4 stalks) celery for the stock",
-        "About 12 g (4 cloves) garlic for the stock",
-        "About 0.3 g (2) dried bay leaves",
-        "About 2 g (1 tsp) whole black peppercorns",
-        "15 g (about ½ small bunch) fresh parsley (optional)",
-        "Up to about 1,420–1,890 g (6–8 US cups) additional water for stock, as space allows",
-      ],
-      steps: [
-        "Chicken · Dry-brine. Remove the giblets and neck. Reserve the neck, heart, and gizzard for the stock and leave out the liver. Pat the bird dry without rinsing. Spread the salt across the skin, beneath accessible breast skin, and lightly inside the cavity. Refrigerate the chicken uncovered on a wire rack over a rimmed tray on the bottom shelf for 12–24 hours at 40°F (4°C) or below. For same-day cooking, add the salt with the seasonings.",
-        "Chicken · Season and sear. Mix the garlic powder, onion powder, paprika, black pepper, thyme, rosemary, and optional MSG. Rub 14 g (1 tbsp) oil and the seasoning over the bird and beneath accessible breast skin. Preheat Sauté on High, add the other 14 g (1 tbsp) oil, and sear breast-side down for 4–5 minutes. Flip carefully and sear the back for 3–4 minutes. Lower the heat if the spices begin to burn. Lift the chicken onto a tray.",
-        "Chicken · Deglaze and set the trivet. Roughly chop the first onion and crush the 6 cloves of garlic. Sauté the onion for 2–3 minutes, then the garlic for 30 seconds. Add 475 g of water and scrape up the browned bits. Cancel Sauté, insert the trivet, and set the bird breast-side up. Check that the chicken, trivet, aromatics, and water fit below PC MAX.",
-        "Chicken · Cook. Set the switch to Seal and choose Pressure Cook · Custom · High. Set 33 minutes for 5½ lb or 36 minutes for 6 lb. Set Keep Warm On for the elapsed timer and Reminder Off. Press Start and set a 70-minute phone check-in.",
-        "Chicken · Release and check. After pressure cooking ends, allow 15 minutes of natural release. Vent any remaining pressure if the broth is thin, the batch is suitable, and your cooker allows it. Switch back to Seal if liquid sputters and let the rest release naturally. Open after the float valve drops. Check for 165°F (74°C) in the thickest breast and innermost thigh and wing without touching bone. If needed, cook a few minutes longer and recheck.",
-        "Chicken · Optional crisping. Lift the chicken onto a rimmed, oven-safe tray, brush lightly with oil or melted butter, and broil on High for about 4–8 minutes. Watch it continuously. Rest 5–10 minutes before carving. Skip broiling for shredded meal prep. Keep all the liquid in the pot.",
-        "Stock · Strip the chicken. Remove the breast, leg, wing, and back meat you want to eat and refrigerate it promptly. Break the carcass at the joints and return the bones, cartilage, neck, reserved heart and gizzard, and unwanted skin to the cooking liquid. The original aromatics can stay.",
-        "Stock · Add fresh aromatics and water. Roughly chop the second onion, carrots, and celery. Add them with the 4 garlic cloves, bay leaves, peppercorns, and optional parsley. Pour in enough water to just cover the compacted bones while staying below PC MAX. Leave the extra salt for when you use the stock.",
-        "Stock · Cook and release. With the switch on Seal, choose Pressure Cook · Custom · High for 90 minutes. Set Keep Warm and Reminder Off. Press Start and set a 2-hour-20-minute phone check-in. Leave the cooker sealed for a full natural release and open when the float valve drops.",
-        "Stock · Strain and chill. Remove the large solids with tongs and strain through fine mesh. If the stock tastes weak, simmer the strained liquid uncovered on Sauté. Cool promptly in an ice-water bath or shallow containers and refrigerate or freeze within 2 hours. Keep refrigerated at 40°F (4°C) or below for 3–4 days or freeze for 3–4 months for best quality.",
-      ],
-      notes: "Timing from Start (estimates)\nChicken: 10–20 minutes to pressurize, 33–36 minutes on High for a 5½–6 lb bird, then 15 minutes for the timed natural release. Check in at 70 minutes. Allow roughly 20–35 minutes after cooking for full natural release, potentially longer with Keep Warm on.\nStock: about 15–30 minutes to pressurize, 90 minutes on High, then about 30–60 minutes for full natural release. Check in at 2 hours 20 minutes and wait for the float valve.\n\nChicken sizing: 4 lb (1,814 g) → 24 min, 4½ lb (2,041 g) → 27 min, 5 lb (2,268 g) → 30 min, 5½ lb (2,495 g) → 33 min, 6 lb (2,722 g) → 36 min. These are starting times. Judge doneness with the thermometer.\n\nStock yield is about 1.9–2.4 L (8–10 US cups). Freeze in roughly 240 g and 475 g (1- and 2-cup) portions. You can skim the hardened fat after chilling. For a future batch with more body, try about 450 g (1 lb) of wings, backs, or feet if they fit below PC MAX.",
-      change: "",
-      source: "",
-      draft: wholeChickenStockDraft,
-    },
+    entry: wholeChickenStock,
+    revisions: [{ entry: wholeChickenStockByWeight, publishedOn: "2026-12-17" }],
   },
   {
     id: "classic-instant-pot-butter-chicken",
     publishedOn: "2026-11-29",
     initialVersion: 3,
     illustration: "pot",
-    entry: {
-      title: "Classic Instant Pot Pro butter chicken",
-      category: "Main dish",
-      description: "Yogurt-marinated thighs seared in the pot, with garam masala, tomato paste, real butter, and cream. Marinate for at least 30 minutes or overnight. Allow about 50–70 minutes to cook, plus extra time if the sauce needs it.",
-      yield: "8–10 servings",
-      program: "Pressure Cook",
-      mode: "Custom",
-      pressure: "High",
-      minutes: 5,
-      release: "10 min natural, then vent if suitable",
-      keepWarm: "Off",
-      finish: "Reduce sauce, then finish with butter and cream",
-      equipment: "6-quart Instant Pot Pro and food thermometer. Immersion blender optional.",
-      ingredients: [
-        "1,361 g (3 lb) boneless, skinless chicken thighs",
-        "120 g (½ US cup) plain full-fat Greek yogurt, for the marinade",
-        "30 g (2 tbsp) lemon juice, for the marinade",
-        "About 9 g (3 cloves) garlic, minced, for the marinade",
-        "About 6 g (1 tbsp) fresh ginger, grated, for the marinade",
-        "About 5 g (2 tsp) garam masala, for the marinade",
-        "About 5 g (2 tsp) sweet paprika, for the marinade",
-        "About 2 g (1 tsp) ground cumin, for the marinade",
-        "About 1.5 g (½ tsp) ground turmeric, for the marinade",
-        "9 g (1½ tsp) iodized table salt, for the marinade",
-        "28 g (2 tbsp) neutral oil",
-        "113 g (1 stick or 8 tbsp) unsalted butter, divided",
-        "150 g (about 1 medium) yellow or white onion, finely diced",
-        "About 18 g (6 cloves) garlic, minced, for the sauce",
-        "About 6 g (1 tbsp) fresh ginger, grated, for the sauce",
-        "794 g (one 28 oz can) crushed tomatoes",
-        "48 g (3 tbsp) tomato paste",
-        "About 375 g (375 mL or about 1.6 US cups) unsalted chicken stock",
-        "240 g (1 US cup) heavy whipping cream",
-        "About 7–8 g (1 tbsp) garam masala, for the sauce",
-        "About 7 g (1 tbsp) sweet paprika, for the sauce",
-        "About 2 g (1 tsp) ground cumin, for the sauce",
-        "About 4 g (2 tsp) ground coriander, for the sauce",
-        "About 1.5 g (½ tsp) ground turmeric, for the sauce",
-        "About 6 g (1 tsp) iodized table salt, for the sauce",
-        "About 2.5 g (1 tsp) garam masala, for finishing",
-        "About 2 g (½ tsp) MSG (optional)",
-        "About 0.5 g (¼ tsp) cayenne (optional)",
-        "About 4–8 g (1–2 tsp) sugar, only if needed",
-        "About 1.5 g (2 tsp) crushed kasuri methi (optional)",
-        "10 g (¼ US cup) fresh cilantro (optional)",
-        "About 555 g (3 US cups) dry basmati rice, for serving",
-        "About 500–750 g (4–6 full-size pieces) garlic naan (optional, check package weight)",
-      ],
-      steps: [
-        "Marinate. Trim excess fat and leave the thighs whole. Mix the yogurt, lemon juice, marinade garlic and ginger, garam masala, paprika, cumin, turmeric, and 9 g salt. Coat the thighs, cover, and refrigerate at least 30 minutes. Allow 2–4 hours if you have time or 8–12 hours overnight.",
-        "Sear. Preheat Sauté · Custom at level 5 with the lid off. Shake excess marinade off the thighs and discard the leftover raw marinade. Use the 28 g (2 tbsp) oil across 2–3 batches. Sear for 2–3 minutes per side until golden in spots, then transfer to a plate. Remove any blackened residue before building the sauce.",
-        "Sauté the aromatics. Set Sauté · Custom to level 3. Melt 28 g (2 tbsp) of the butter and cook the diced onion for 4–6 minutes. Add the sauce garlic and ginger and cook 30–60 seconds. Stir in the sauce garam masala, paprika, cumin, coriander, turmeric, and optional cayenne for 20–30 seconds. Press Cancel.",
-        "Deglaze and layer. Add the 375 mL unsalted stock and scrape the bottom clean. Return the chicken and juices and add the sauce salt, reducing it if the stock is salted. Pour the crushed tomatoes over the chicken and spoon the tomato paste on top. Leave the tomato layer undisturbed and keep everything below PC MAX.",
-        "Pressure cook. Set the switch to Seal. Select Pressure Cook · Custom · High for 5 minutes, Keep Warm Off, and Vent Reminder 10 minutes. Press Start and set a 30-minute phone check-in.",
-        "Release and check. When the cook cycle ends, wait 10 minutes with the switch on Seal. If pressure remains, vent only if suitable for your cooker and the sauce. Use full natural release if the contents are thick or foamy or if liquid sputters. Open only once the float valve drops. Check the thickest thighs for 165°F (74°C) and continue cooking if needed.",
-        "Reduce the sauce. Lift the chicken out with tongs and stir in the tomato paste. Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for 10–20 minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.",
-        "Finish. Lower Sauté to level 1. Stir in the remaining 85 g (6 tbsp) butter, then slowly add the cream. Add the finishing garam masala, optional MSG, and crushed kasuri methi. Cut the thighs into bite-sized pieces and return them and their juices to the sauce. Simmer gently for 3–5 minutes, taste, and press Cancel.",
-        "Adjust and serve. Taste before adding sugar. A little salt can lift a bland sauce, cream can soften a tomato-forward sauce, and a little lemon juice can cut richness. Serve with basmati rice and optional naan and cilantro. Refrigerate leftovers within 2 hours and use within 3–4 days, or freeze for up to 3 months for best quality.",
-      ],
-      notes: "Timing from Start: allow about 10–20 min to pressurize, 5 min on High, and 10 min of natural release, for roughly 25–35 min to the release check. Set a 30-minute phone check-in from Start. Full natural release may take about 20–35 min after cooking, or longer with a larger or thicker batch. Add prep, browning, and reduction to the pressure-stage time. The 50–70 min cooking estimate excludes marination.\n\nThis 3 lb adaptation is inspired by Amy + Jacky’s tested recipe. The larger batch and revised ingredients have their own timing and consistency variables. The original draft has the detailed seasoning adjustments and grocery list.",
-      change: "Classic everyday adaptation with a yogurt marinade, seared thighs, and a butter-and-cream finish.",
-      source: "https://www.pressurecookrecipes.com/instant-pot-butter-chicken/",
-      draft: classicButterChickenDraft,
-    },
+    entry: classicButterChicken,
+    revisions: [{ entry: classicButterChickenByWeight, publishedOn: "2026-12-17" }],
   },
   {
     id: sesameGarlicGreensId,
@@ -466,7 +371,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     ],
   },
   {
-    id: "ham-broccoli-quiche",
+    id: hamBroccoliQuicheId,
     publishedOn: "2026-12-02",
     illustration: "egg",
     entry: hamBroccoliQuiche,
@@ -475,6 +380,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: hamBroccoliQuicheWithWeighedGreenOnions, publishedOn: "2026-12-03" },
       { entry: hamBroccoliQuicheWithWholeSpamCan, publishedOn: "2026-12-03" },
       { entry: hamBroccoliQuicheWithThreeBroccoliCrowns, publishedOn: "2026-12-11" },
+      { entry: hamBroccoliQuicheOneOrTwo, publishedOn: "2026-12-17" },
     ],
   },
   {
@@ -482,6 +388,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-08",
     illustration: "glass",
     entry: berryKefirSmoothie,
+    revisions: [{ entry: berryKefirSmoothieByServings, publishedOn: "2026-12-17" }],
   },
   {
     id: "air-fryer-burgers",
@@ -491,6 +398,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     revisions: [
       { entry: airFryerBurgersWithCheese, publishedOn: "2026-12-10" },
       { entry: airFryerBurgersWithMeasuredSeasoning, publishedOn: "2026-12-10" },
+      { entry: airFryerBurgersByWeight, publishedOn: "2026-12-17" },
     ],
   },
   {
@@ -498,7 +406,10 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-11",
     illustration: "rice",
     entry: oysterMushroomRisottoOriginal,
-    revisions: [{ entry: oysterMushroomRisotto, publishedOn: "2026-12-11" }],
+    revisions: [
+      { entry: oysterMushroomRisotto, publishedOn: "2026-12-11" },
+      { entry: oysterMushroomRisottoByWeight, publishedOn: "2026-12-17" },
+    ],
   },
   {
     id: koreanOxtailSoupId,

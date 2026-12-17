@@ -177,3 +177,9 @@ Actual nutrition will vary with your kefir brand, berry mixture and seed measure
 
 Overall, I think your existing smoothie is already a very good daily nutritional supplement for your family. I wouldn’t complicate it unnecessarily. Increasing the flaxseed proportion and doubling the total seed serving would be my two main changes.`,
 };
+
+export const berryKefirSmoothieByServings: Entry = {
+  ...berryKefirSmoothie,
+  notes: `Scale by glasses: each one takes about 216 g (about ⅞ US cup) kefir, ⅓ small banana (33 g), 100 g frozen berries, and 1 level tbsp seed premix. Multiply by the number of people, and blend in two rounds if it won’t fit the blender.\n\n${berryKefirSmoothie.notes}`,
+  change: "Added a note with the per-glass amounts for making more or fewer servings.",
+};

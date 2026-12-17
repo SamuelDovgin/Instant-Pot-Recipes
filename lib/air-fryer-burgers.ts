@@ -1,4 +1,6 @@
+import { gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
 import type { Entry } from "./recipes";
+import { gramsPerPound } from "./weight";
 
 export const airFryerBurgers: Entry = {
   title: "Crispy & Juicy Air Fryer Burgers",
@@ -96,4 +98,62 @@ export const airFryerBurgersWithMeasuredSeasoning: Entry = {
     ...airFryerBurgersWithCheese.steps.slice(4),
   ],
   change: "Added the total seasoning yield and the amount per patty, split evenly between both sides.",
+};
+
+export const burgerReferenceGrams = 1066;
+/** The tested patty. The count moves in whole patties of about this weight. */
+export const burgerPattyGrams = 89;
+const referencePatties = 12;
+const cheeseGramsPerPatty = 14;
+
+export const burgerPatties = (beefGrams: number) => Math.max(1, Math.round(beefGrams / burgerPattyGrams));
+
+// Two thirds of a slice per patty, written in thirds: 5 patties take 3⅓ slices.
+function cheeseSlices(patties: number) {
+  const thirds = patties * 2;
+  return `${Math.floor(thirds / 3) || ""}${["", "⅓", "⅔"][thirds % 3]}`;
+}
+
+// Version 4 scales by the raw ground beef. At 1,066 g it reproduces Version 3's 12 patties.
+export function scaleAirFryerBurgers(beefGrams: number) {
+  const patties = burgerPatties(beefGrams);
+  const each = beefGrams / patties;
+  const portion = Math.round(each);
+  const share = patties / referencePatties;
+  const wholeSlices = Math.ceil((patties * 2) / 3);
+  const slices = `${cheeseSlices(patties)} slice${patties > 1 ? "s" : ""}`;
+  const offSize = Math.abs(each - burgerPattyGrams) > 0.1 * burgerPattyGrams;
+  const salt = 10.5 * share;
+  const pepper = 2.3 * share;
+  const msg = 2 * share;
+
+  return {
+    yield: `${patties} burger${patties > 1 ? "s" : ""} (about ${portion} g beef each)`,
+    ingredients: [
+      `${gramText(beefGrams)} (${poundNumber(beefGrams / gramsPerPound)} lb) ground beef, 85/15 or 80/20`,
+      `${gramText(salt)} (${spoonMeasure(1.75 * share)}) iodized table salt`,
+      `${gramText(pepper)} (${spoonMeasure(share)}) ground black pepper`,
+      `${gramText(msg)} (${spoonMeasure(share / 2)}) MSG`,
+      `About ${gramText(cheeseGramsPerPatty * patties)} (${slices} at 21 g each) American cheese, ⅔ slice per burger`,
+    ],
+    steps: [
+      `Mix the salt, pepper, and MSG in a small bowl. This makes about ${kitchenNumber(3.25 * share, 4)} tsp of seasoning for ${patties} ${patties > 1 ? "patties" : "patty"}.`,
+      patties > 1
+        ? `Divide the beef into ${patties} portions of about ${portion} g each. Gently flatten them into thin patties of even thickness without packing the meat tightly.`
+        : `Gently flatten the ${portion} g of beef into one thin patty of even thickness without packing the meat tightly.`,
+      ...airFryerBurgersWithMeasuredSeasoning.steps.slice(2),
+    ],
+    notes: [
+      "Scaling: enter your raw ground beef. It makes whole patties of about 89 g, and each gets the same seasoning, ⅔ slice of cheese, and 3 minutes per side. A bigger pack just means more basket loads.",
+      ...(offSize ? [`At this weight each patty is about ${portion} g instead of 89 g, so check the center of the thickest one.`] : []),
+      `Cut ${wholeSlices > 1 ? `each of the ${wholeSlices} cheese slices` : "the cheese slice"} into 3 equal strips. Use 2 strips per burger. Slice weights vary by brand.`,
+      airFryerBurgers.notes,
+    ].join("\n\n"),
+  };
+}
+
+export const airFryerBurgersByWeight: Entry = {
+  ...airFryerBurgersWithMeasuredSeasoning,
+  ...scaleAirFryerBurgers(burgerReferenceGrams),
+  change: "Added a raw ground beef weight input in grams or pounds, starting at 1,066 g. It sets the patty count at about 89 g each and scales the seasoning and cheese.",
 };
