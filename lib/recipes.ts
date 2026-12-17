@@ -10,7 +10,7 @@ import { oysterMushroomRisotto, oysterMushroomRisottoByWeight, oysterMushroomRis
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
-import { sausageBeefMeatballs, sausageBeefMeatballsId } from "./sausage-beef-meatballs";
+import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
 import { thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
@@ -437,6 +437,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     publishedOn: "2026-12-17",
     illustration: "pot",
     entry: sausageBeefMeatballs,
+    revisions: [{ entry: sausageBeefMeatballsQuarterCup, publishedOn: "2026-12-17" }],
   },
 ];
 

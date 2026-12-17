@@ -5,7 +5,7 @@ import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurg
 import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
 import { oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
-import { meatballCount, meatballReferenceGrams, sausageBeefMeatballsId, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
+import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
@@ -121,6 +121,13 @@ const meatballs: CardScaler = {
   help: (grams) => `About ${meatballCount(grams)} at 2 tbsp each. Every Crispi load takes the same 16–18 minutes, so more meat means more loads. ${measures}`,
 };
 
+// Version 2 has the same input and amounts, with 55–70 g (about ¼ cup) meatballs and the loads counted.
+const quarterCupMeatballs: CardScaler = {
+  ...meatballs,
+  scale: scaleQuarterCupMeatballs,
+  help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes. ${measures}`,
+};
+
 // Each input belongs to the version it was built with, so earlier and personal versions keep
 // their saved text.
 const scalers: Record<string, CardScaler | undefined> = {
@@ -130,6 +137,7 @@ const scalers: Record<string, CardScaler | undefined> = {
   "air-fryer-burgers:4": burgers,
   [`${thaiRedCurryBologneseId}:1`]: bolognese,
   [`${sausageBeefMeatballsId}:1`]: meatballs,
+  [`${sausageBeefMeatballsId}:2`]: quarterCupMeatballs,
 };
 
 export const cardScaler = (recipeId: string, version: number): CardScaler | undefined =>
