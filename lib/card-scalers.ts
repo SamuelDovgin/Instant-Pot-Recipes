@@ -3,7 +3,7 @@
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
 import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
-import { oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import { jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
@@ -11,7 +11,15 @@ import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
-  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes">>;
+  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish">>;
+
+/** A choice shown above the weight input that changes the recipe along with it, such as the rice. */
+export type ScalerChoice = {
+  title: string;
+  options: { id: string; label: string }[];
+  defaultId: string;
+  help: (id: string) => string;
+};
 
 export type CardScaler = {
   /** The word used in "Scale by … weight". */
@@ -22,8 +30,9 @@ export type CardScaler = {
   /** Names the batch shown while the input is empty or invalid. */
   fallback: string;
   presets: Record<WeightUnit, number[]>;
-  scale: (grams: number) => ScaledCard;
-  help: (grams: number) => string;
+  choice?: ScalerChoice;
+  scale: (grams: number, choice?: string) => ScaledCard;
+  help: (grams: number, choice?: string) => string;
 };
 
 const whole = (amount: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount);
@@ -38,13 +47,31 @@ const risotto: CardScaler = {
   defaultUnit: "g",
   fallback: "500 g (1.1 lb)",
   presets: { g: [300, 400, risottoReferenceMushroomGrams, 700], lb: [0.5, 1, 1.5, 2] },
-  scale: scaleOysterMushroomRisotto,
-  help: (grams) => {
-    const batch = risottoBatches(grams);
-    return `Ingredients, servings, and directions update as you type. ${measures}${grams < risottoMinBatchGrams
-      ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
-      : ""}${batch.count > 1 ? ` More than 1 kg (2.2 lb) passes the Half Fill line, so ${perBatch(batch.count, batch.grams)}` : ""}`;
+  scale: (grams) => scaleOysterMushroomRisotto(grams),
+  help: (grams) => risottoHelp(grams, risottoOnePotGrams, "1 kg (2.2 lb)"),
+};
+
+function risottoHelp(grams: number, onePotGrams: number, onePot: string) {
+  const batch = risottoBatches(grams, onePotGrams);
+  return `Ingredients, servings, and directions update as you type. ${measures}${grams < risottoMinBatchGrams
+    ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
+    : ""}${batch.count > 1 ? ` More than ${onePot} passes the Half Fill line, so ${perBatch(batch.count, batch.grams)}` : ""}`;
+}
+
+// Version 4 keeps the mushroom weight input and adds a rice choice: the original Arborio and
+// shallots, or jasmine rice and yellow onion.
+const risottoWithRiceChoice: CardScaler = {
+  ...risotto,
+  choice: {
+    title: "Which rice",
+    options: risottoRiceOptions,
+    defaultId: "arborio",
+    help: risottoRiceHelp,
   },
+  scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio"),
+  help: (grams, rice) => rice === "jasmine"
+    ? risottoHelp(grams, jasmineOnePotGrams, "800 g (1.8 lb) with jasmine’s extra stock")
+    : risotto.help(grams),
 };
 
 const butterChicken: CardScaler = {
@@ -132,6 +159,7 @@ const quarterCupMeatballs: CardScaler = {
 // their saved text.
 const scalers: Record<string, CardScaler | undefined> = {
   [`${oysterMushroomRisottoId}:3`]: risotto,
+  [`${oysterMushroomRisottoId}:4`]: risottoWithRiceChoice,
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,

@@ -326,6 +326,8 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const oxtailVersion = recipe.id === koreanOxtailSoupId && !version.savedAt ? oxtailScalerVersion(version.number) : undefined;
   const oxtailScaler = oxtailVersion !== undefined;
   const scaler = version.savedAt ? undefined : cardScaler(recipe.id, version.number);
+  // The card remounts for each version, so a choice always opens on its default.
+  const [scalerChoice, setScalerChoice] = useState(scaler?.choice?.defaultId);
   const quicheChoice = recipe.id === hamBroccoliQuicheId && !version.savedAt && version.number === quicheChoiceVersion;
   const [quiches, setQuiches] = useState<QuicheCount>(2);
   const defaultUnit = scaler?.defaultUnit ?? (roastScaler ? "lb" : "g");
@@ -360,7 +362,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensGrams = Number(greensWeight);
   const greensReady = greensVersion !== 5 || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
   const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
-  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams) }
+  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice) }
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
@@ -416,7 +418,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
       : scaler
-        ? scaler.help(grams)
+        ? scaler.help(grams, scalerChoice)
         : roastScaler
         ? "Ingredients, servings, and directions update as you type. Spoon and cup measures are approximate."
         : oxtailScaler
@@ -457,6 +459,14 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
         batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} />}
+      {scaler?.choice && scalerChoice && <section className="weight-scaler recipe-choice" aria-labelledby="scaler-choice-title">
+        <h3 id="scaler-choice-title">{scaler.choice.title}</h3>
+        <div className="greens-presets" role="group" aria-labelledby="scaler-choice-title">
+          {scaler.choice.options.map(({ id, label }) => <button key={id} type="button" className="button secondary"
+            aria-pressed={scalerChoice === id} onClick={() => setScalerChoice(id)}>{label}</button>)}
+        </div>
+        <p className="greens-help" role="status">{scaler.choice.help(scalerChoice)}</p>
+      </section>}
       {(scaler || roastScaler || oxtailScaler) && weightScaler}
       {quicheChoice && <section className="weight-scaler" aria-labelledby="quiche-count-title">
         <h3 id="quiche-count-title">How many quiches</h3>
@@ -484,6 +494,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <section>
           <h3>Ingredients</h3>
           <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
+            : scalerChoice ? `choice-${scalerChoice}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             {cremaBadge

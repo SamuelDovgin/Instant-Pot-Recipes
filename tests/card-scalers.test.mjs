@@ -22,7 +22,8 @@ const eggs = "hard-boiled-eggs-4-5-5";
 const smoothie = "berry-kefir-smoothie";
 
 const scaled = [[risotto, 3], [butter, 4], [chicken, 2], [burgers, 4]];
-const added = [...scaled, [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
+// The risotto's weight input arrived in Version 3, and Version 4 (the rice choice) is the newest.
+const added = [[risotto, 4], ...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
 
 const recipeOf = (id) => starterRecipes.find((recipe) => recipe.id === id);
 const entryOf = (id, number) => recipeOf(id).versions.find((version) => version.number === number).entry;
@@ -176,4 +177,59 @@ test("cards without a weight input say what stays the same", () => {
   assert.match(entryOf(eggs, 2).notes, /^Any number of eggs: keep the 375 g water and 4-5-5/);
   assert.match(entryOf(smoothie, 2).notes, /^Scale by glasses:/);
   assert.match(entryOf(quiche, 6).notes, /^Choose 1 or 2 quiches/);
+});
+
+test("the risotto's Version 4 opens on the original and offers jasmine rice and onion", () => {
+  const four = cardScaler(risotto, 4);
+  const three = cardScaler(risotto, 3);
+  assert.equal(four.choice.defaultId, "arborio");
+  assert.deepEqual(four.choice.options.map(({ id }) => id), ["arborio", "jasmine"]);
+  assert.equal(three.choice, undefined);
+  // The original is Version 3 as published, at every weight.
+  for (let grams = 100; grams <= 8000; grams += 37) {
+    assert.deepEqual(four.scale(grams, "arborio"), three.scale(grams), `${grams} g`);
+    assert.equal(four.help(grams, "arborio"), three.help(grams), `${grams} g`);
+  }
+  for (const key of ["description", "yield", "minutes", "release", "finish", "ingredients", "optionalIngredients", "steps", "notes"]) {
+    assert.deepEqual(entryOf(risotto, 4)[key], entryOf(risotto, 3)[key], key);
+  }
+
+  const markup = cardMarkup(risotto, 4);
+  assert.match(markup, /aria-pressed="true">Original: Arborio and shallots<\/button>/);
+  assert.match(markup, /aria-pressed="false">Alternative: jasmine rice and onion<\/button>/);
+  assert.ok(markup.includes("300 g (about 1½ US cups) Arborio rice, unrinsed"));
+  assert.ok(!cardMarkup(risotto, 3).includes("scaler-choice-title"));
+});
+
+test("the jasmine alternative follows the tested jasmine swap and splits above 800 g", () => {
+  const card = scaleOysterMushroomRisotto(500, "jasmine");
+  assert.equal(card.minutes, 10);
+  assert.equal(find(card, "jasmine rice, unrinsed"), "300 g (about 1⅝ US cups or 2¼ rice-cooker cups) jasmine rice, unrinsed");
+  assert.equal(find(card, "low-sodium chicken stock"), "About 990 g (990 mL, about 4⅛ US cups) low-sodium chicken stock");
+  assert.equal(find(card, "yellow onion"), "80 g (about ¾ medium, ½ US cup finely diced) yellow onion");
+  assert.ok(!card.ingredients.some((line) => /arborio|shallot/i.test(line)));
+  assert.ok(!card.steps.some((step) => /shallot/i.test(step)));
+  assert.ok(card.steps.some((step) => step.includes("High pressure, and 10 minutes") && step.includes("15-minute phone check-in")));
+  assert.ok(card.steps.some((step) => step.startsWith("Quick-release right away.")));
+  assert.ok(card.steps.some((step) => step.includes("Never add it before pressure cooking")));
+
+  const small = scaleOysterMushroomRisotto(150, "jasmine");
+  assert.equal(small.yield, "2 servings");
+  assert.match(find(small, "low-sodium chicken stock"), /^About 495 g \(495 mL/);
+
+  assert.equal(scaleOysterMushroomRisotto(800, "jasmine").yield, "6½ servings");
+  assert.equal(scaleOysterMushroomRisotto(900, "jasmine").yield, "3½ servings per batch · 2 batches");
+  assert.equal(scaleOysterMushroomRisotto(900).yield, "7 servings");
+  assert.match(cardScaler(risotto, 4).help(900, "jasmine"), /More than 800 g \(1\.8 lb\) with jasmine’s extra stock passes the Half Fill line, so this cooks in 2 batches of about 450 g/);
+
+  for (let grams = 100; grams <= 8000; grams += 37) {
+    const jasmine = { ...entryOf(risotto, 4), ...cardScaler(risotto, 4).scale(grams, "jasmine") };
+    assert.ok(entrySchema.safeParse(jasmine).success, `${grams} g`);
+    for (const line of [...lines(jasmine), jasmine.notes, jasmine.yield, jasmine.description, cardScaler(risotto, 4).help(grams, "jasmine")]) {
+      assert.doesNotMatch(line, /NaN|undefined|Infinity/, `${grams} g`);
+    }
+    for (const line of [...jasmine.ingredients, ...jasmine.optionalIngredients]) {
+      assert.match(line, /^(?:About |Under |Up to about )?[\d,.]+(?:–[\d,.]+)? g\b/, line);
+    }
+  }
 });
