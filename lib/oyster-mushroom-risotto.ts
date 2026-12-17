@@ -746,7 +746,9 @@ export const risottoRiceOptions: { id: RisottoRice; label: string }[] = [
 
 // The jasmine swap follows The Recipe Well's Instant Pot risotto, whose jasmine note raises the
 // broth from 2 to 2½ US cups per cup of rice and the time from 6 to 10 minutes on High, still with
-// a quick release. Dry jasmine is about 180 g per US cup (jasmine bags list a ¼ cup serving as
+// a quick release, and uses half again as much lemon because the extra broth dilutes the flavor.
+// Twosleevers' shrimp risotto goes the other way (less water, 5 minutes) for firmer, less creamy
+// rice; this card wants it creamy. Dry jasmine is about 180 g per US cup (jasmine bags list a ¼ cup serving as
 // about 45 g), so 2½ cups of stock per cup is about 3.3 g of stock per gram of rice, and a level
 // 180 mL rice-cooker cup holds about 137 g.
 const jasmineGramsPerUsCup = 180;
@@ -797,7 +799,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const pepper = factor;
   const coldButter = 25 * factor;
   const parmesan = 60 * factor;
-  const lemon = 5 * factor;
+  const lemon = (jasmine ? 7.5 : 5) * factor;
   const herbs = 8 * factor;
   const extraStock = 100 * factor;
   const msg = 0.5 * factor;
@@ -867,12 +869,12 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
       most === 1
         ? `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown them in one batch: add the ${gramText(browningOil)} olive oil and let the mushrooms’ moisture cook off before they brown. Add the ${gramText(browningButter)} butter toward the end and season lightly with the ${gramText(mushroomSalt)} salt. Lift them out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes, or brown them in a skillet while you start the base.`
         : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningBatches}, keeping the small pieces together in one batch. Divide the ${gramText(browningOil)} olive oil between the batches and let the mushrooms’ moisture cook off before they brown. Add a share of the ${gramText(browningButter)} butter toward the end of each batch and season lightly with the ${gramText(mushroomSalt)} salt. Lift each batch out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
-      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${gramText(baseButter)} butter for the base. Cook the ${jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. Add the rice and stir for 2–3 minutes, until the edges of the grains turn translucent.`,
+      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${gramText(baseButter)} butter for the base. Cook the ${jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. ${jasmine ? "Add the rice without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir" : "Add the rice and stir"} for 2–3 minutes, until the edges of the grains turn translucent.`,
       `Deglaze and season. Pour in the wine and scrape the bottom thoroughly. Let it reduce for about 2–3 minutes, until most of it has evaporated. If using miso, whisk it into a ladle of the stock first. Add the ${gramText(stock)} stock, soy sauce, thyme, pepper, and the MSG and miso if using. Return the small browned mushroom pieces, then stir, scrape the bottom clean, and check that all the rice is submerged.`,
       `Pressure cook. Press Cancel. Lock the lid and set the steam-release switch to Seal. Select Pressure Cook, Custom, High pressure, and ${minutes} minutes. Turn Keep Warm and Reminder off. Press Start and set a ${checkIn}-minute phone check-in. After the check-in, stay close: the display counts down the ${minutes} minutes once the pot reaches pressure.`,
       quickRelease,
       jasmine
-        ? `Finish. Stir hard for 1–2 minutes. It looks soupy at first and thickens as you stir and as it stands. Stir in the ${gramText(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. Add the lemon juice and herbs, then taste and adjust the salt and pepper.`
+        ? `Finish. Stir hard for 1–2 minutes. It looks soupy at first and thickens as you stir and as it stands. Stir in the ${gramText(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. Add the lemon juice and herbs, then taste and adjust the salt, pepper, and lemon.`
         : `Finish. Stir vigorously for 30–60 seconds. Stir in the ${gramText(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. Add the lemon juice and herbs, then taste and adjust the salt and pepper.`,
       jasmine
         ? `Adjust and serve. If it is still loose after a few minutes, simmer it on Sauté Low for 2–3 minutes, stirring, until it thickens. If it gets too thick, stir in the warm stock a little at a time. Cornstarch isn’t needed, and risotto recipes don’t use it. If you want it anyway, mix ${spoonMeasure(factor)} with ${spoonMeasure(3 * factor)} of cold stock and simmer it in on Sauté for about 1 minute. Never add it before pressure cooking, since starch under pressure can scorch and set off the burn warning. Serve right away with the reserved mushrooms on top.`
@@ -880,7 +882,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
     ],
     notes: (jasmine ? [
       `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated 15–25 min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base.`,
-      "Jasmine rice: this follows The Recipe Well’s tested jasmine swap for its Instant Pot risotto, 2½ US cups of broth per cup of rice instead of 2 and 10 minutes on High instead of 6, still quick-released. Two readers made it, one with jasmine and one with basmati, and liked it. Most other sources say long-grain rice can’t match Arborio’s creaminess, so expect soft, creamy rice rather than a classic risotto. A level 180 mL rice-cooker cup holds about 137 g.",
+      "Jasmine rice: this follows the jasmine version of The Recipe Well’s Instant Pot risotto, which its author has made: 2½ US cups of broth per cup of rice instead of 2, 10 minutes on High instead of 6, a quick release, and half again as much lemon, because the extra broth dilutes the flavor. One reader made it with jasmine and said it turned out perfect. Twosleevers’ Instant Pot shrimp risotto goes the other way for jasmine, with 1 cup of water per cup of rice and 5 minutes, which should give firmer but less creamy rice. A level 180 mL rice-cooker cup holds about 137 g.",
       `Scaling: enter your trimmed harvest. Rice, stock, and the rest follow at 500 g mushrooms to 300 g rice (4 servings), and ${minutes} min on High stays. Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder. With jasmine’s extra stock, more than 800 g (1.8 lb) of mushrooms would pass the Half Fill line, so it cooks as two or more batches.`,
       mushroomStockNote,
       wineNote,
@@ -912,5 +914,5 @@ export const oysterMushroomRisottoByWeight: Entry = {
 // rice choice (lib/card-scalers.ts).
 export const oysterMushroomRisottoRiceChoice: Entry = {
   ...oysterMushroomRisottoByWeight,
-  change: "Added a Which rice choice that opens on the original, Version 3’s Arborio and shallots. The alternative swaps in jasmine rice and yellow onion, with 2½ cups of stock per cup of rice, 10 minutes on High, and a quick release, following The Recipe Well’s tested jasmine swap. Jasmine batches split above 800 g of mushrooms.",
+  change: "Added a Which rice choice that opens on the original, Version 3’s Arborio and shallots. The alternative swaps in jasmine rice and yellow onion, with 2½ cups of stock per cup of rice, 10 minutes on High, a quick release, and half again as much lemon, following The Recipe Well’s tested jasmine swap. Jasmine batches split above 800 g of mushrooms.",
 };

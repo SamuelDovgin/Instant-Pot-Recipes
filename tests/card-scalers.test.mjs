@@ -212,6 +212,13 @@ test("the jasmine alternative follows the tested jasmine swap and splits above 8
   assert.ok(card.steps.some((step) => step.includes("High pressure, and 10 minutes") && step.includes("15-minute phone check-in")));
   assert.ok(card.steps.some((step) => step.startsWith("Quick-release right away.")));
   assert.ok(card.steps.some((step) => step.includes("Never add it before pressure cooking")));
+  // The Recipe Well uses half again as much lemon with jasmine; the original keeps 1 tsp.
+  assert.equal(find(card, "fresh lemon juice"), "About 7.5 g (1½ tsp) fresh lemon juice");
+  assert.equal(find(scaleOysterMushroomRisotto(500), "fresh lemon juice"), "About 5 g (1 tsp) fresh lemon juice");
+  assert.ok(card.steps.some((step) => step.includes("Add the rice without rinsing it")));
+  assert.match(card.notes, /One reader made it with jasmine and said it turned out perfect/);
+  assert.match(card.notes, /Twosleevers/);
+  assert.doesNotMatch(card.notes, /basmati/);
 
   const small = scaleOysterMushroomRisotto(150, "jasmine");
   assert.equal(small.yield, "2 servings");
