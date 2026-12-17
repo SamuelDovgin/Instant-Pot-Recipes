@@ -11,6 +11,7 @@ import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
+import { thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
@@ -423,6 +424,12 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: koreanOxtailSoupWithRedRadishes, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupServeFirst, publishedOn: "2026-12-13" },
     ],
+  },
+  {
+    id: thaiRedCurryBologneseId,
+    publishedOn: "2026-12-17",
+    illustration: "pot",
+    entry: thaiRedCurryBolognese,
   },
 ];
 

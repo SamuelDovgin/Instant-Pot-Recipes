@@ -26,6 +26,16 @@ export function spoonMeasure(teaspoons: number) {
   return `${kitchenNumber(teaspoons / 3, 4)} tbsp`;
 }
 
+/**
+ * spoonMeasure with ⅛ tsp steps up to 1 tbsp, for a seasoning split into parts that must add up,
+ * such as 1½ tsp of pepper as 1⅛ tsp in the pot and ⅜ tsp to taste.
+ */
+export function fineSpoonMeasure(teaspoons: number) {
+  if (Math.round(teaspoons * 8) >= 24) return spoonMeasure(teaspoons);
+  const eighths = kitchenNumber(teaspoons, 8);
+  return eighths ? `${eighths} tsp` : "a pinch";
+}
+
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const wholeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const twoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });

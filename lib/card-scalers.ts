@@ -5,6 +5,7 @@ import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurg
 import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
 import { oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
+import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
@@ -91,6 +92,22 @@ const burgers: CardScaler = {
   },
 };
 
+const bolognese: CardScaler = {
+  ingredient: "beef",
+  label: "Raw ground beef weight",
+  defaultGrams: bologneseReferenceGrams,
+  defaultUnit: "g",
+  fallback: "1,066 g (2.35 lb)",
+  presets: { g: [454, 907, bologneseReferenceGrams, 1361], lb: [1, 2, 2.35, 3] },
+  scale: scaleThaiRedCurryBolognese,
+  help: (grams) => {
+    const batch = bologneseBatch(grams);
+    return `Ingredients, servings, and directions update as you type. ${measures}${batch === "large"
+      ? " A bigger batch takes longer to brown and to thicken."
+      : batch === "small" ? " A smaller batch browns and thickens sooner." : ""}`;
+  },
+};
+
 // Each input belongs to the version it was built with, so earlier and personal versions keep
 // their saved text.
 const scalers: Record<string, CardScaler | undefined> = {
@@ -98,6 +115,7 @@ const scalers: Record<string, CardScaler | undefined> = {
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
+  [`${thaiRedCurryBologneseId}:1`]: bolognese,
 };
 
 export const cardScaler = (recipeId: string, version: number): CardScaler | undefined =>
