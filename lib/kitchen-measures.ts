@@ -73,6 +73,38 @@ export function cloveCount(cloves: number) {
   return `${kitchenNumber(amount, 2)} ${Math.round(amount * 2) > 2 ? "cloves" : "clove"}`;
 }
 
+/** A garlic range to the nearest half clove, such as "5–6 cloves". Under a quarter clove is "under ½ clove". */
+export function cloveRange(lowCloves: number, highCloves: number) {
+  if (highCloves < 0.25) return "under ½ clove";
+  const low = kitchenNumber(Math.max(0.5, lowCloves), 2);
+  const high = kitchenNumber(Math.max(0.5, highCloves), 2);
+  return `${low === high ? high : `${low}–${high}`} ${Math.round(Math.max(0.5, highCloves) * 2) > 2 ? "cloves" : "clove"}`;
+}
+
+/** A weight range that can lead an ingredient line, such as "15–18 g". Tiny ranges show only the upper weight. */
+export function gramRange(lowGrams: number, highGrams: number) {
+  const low = gramNumber(lowGrams);
+  const high = gramNumber(highGrams);
+  return lowGrams < 0.1 || low === high ? gramText(highGrams) : `${low}–${high} g`;
+}
+
+/** gramRange with "About", which "Under 0.1 g" already implies. */
+export const aboutGramRange = (lowGrams: number, highGrams: number) =>
+  highGrams < 0.1 ? gramText(highGrams) : `About ${gramRange(lowGrams, highGrams)}`;
+
+/**
+ * Large eggs to the nearest half, and at least a half, such as "3 large eggs, without shells".
+ * A half egg is beaten and then weighed, and under a quarter egg is "a little beaten egg".
+ */
+export function eggCount(eggs: number) {
+  if (eggs < 0.25) return "a little beaten egg";
+  const halves = Math.max(1, Math.round(eggs * 2));
+  const several = halves > 2;
+  return `${kitchenNumber(halves / 2, 2)} large ${several ? "eggs" : "egg"}, ${halves % 2
+    ? "beaten, then weighed"
+    : `without ${several ? "shells" : "the shell"}`}`;
+}
+
 /** A cup range to the nearest ¼ cup, such as "1–1½ US cups". */
 export function cupRange(lowCups: number, highCups: number) {
   const low = kitchenNumber(lowCups, 4) || "¼";

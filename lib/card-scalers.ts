@@ -5,6 +5,7 @@ import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurg
 import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
 import { oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
+import { meatballCount, meatballReferenceGrams, sausageBeefMeatballsId, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
@@ -108,6 +109,18 @@ const bolognese: CardScaler = {
   },
 };
 
+const meatballs: CardScaler = {
+  ingredient: "meat",
+  label: "Raw meat weight, sausage plus beef",
+  defaultGrams: meatballReferenceGrams,
+  defaultUnit: "lb",
+  fallback: "3.25 lb",
+  // 1,475 g is the card's 454 g of sausage plus 1,021 g of beef.
+  presets: { g: [907, 1361, 1475, 1814], lb: [2, 3, 3.25, 4] },
+  scale: scaleSausageBeefMeatballs,
+  help: (grams) => `About ${meatballCount(grams)} at 2 tbsp each. Every Crispi load takes the same 16–18 minutes, so more meat means more loads. ${measures}`,
+};
+
 // Each input belongs to the version it was built with, so earlier and personal versions keep
 // their saved text.
 const scalers: Record<string, CardScaler | undefined> = {
@@ -116,6 +129,7 @@ const scalers: Record<string, CardScaler | undefined> = {
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
   [`${thaiRedCurryBologneseId}:1`]: bolognese,
+  [`${sausageBeefMeatballsId}:1`]: meatballs,
 };
 
 export const cardScaler = (recipeId: string, version: number): CardScaler | undefined =>
