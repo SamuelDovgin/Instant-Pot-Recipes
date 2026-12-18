@@ -3,7 +3,7 @@
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
 import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
-import { jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
@@ -198,6 +198,13 @@ const scalers: Record<string, CardScaler | undefined> = {
   [`${oysterMushroomRisottoId}:10`]: {
     ...risottoWithYellowOnion,
     scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 10),
+  },
+  [`${oysterMushroomRisottoId}:11`]: {
+    ...risottoWithYellowOnion,
+    scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 11),
+    help: (grams, rice) => rice === "jasmine"
+      ? risottoHelp(grams, higherLiquidJasmineOnePotGrams, `${higherLiquidJasmineOnePotGrams} g with jasmine’s extra liquid`)
+      : risottoHelp(grams, higherLiquidArborioOnePotGrams, `${higherLiquidArborioOnePotGrams} g with the extra liquid`),
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,

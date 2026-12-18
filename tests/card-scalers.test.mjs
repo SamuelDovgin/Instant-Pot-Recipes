@@ -258,11 +258,11 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
 
 test("the latest risotto scales onion and finishing amounts from the 200 g mushroom batch", () => {
   const version = latest(recipeOf(risotto));
-  assert.equal(version.number, 10);
+  assert.equal(version.number, 11);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);
 
-  const scaler = cardScaler(risotto, 10);
+  const scaler = cardScaler(risotto, 11);
   for (const rice of ["arborio", "jasmine"]) {
     for (const grams of [200, 250, 500]) {
       const card = scaler.scale(grams, rice);
@@ -279,6 +279,9 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
       assert.equal(butterSteps.length, 3);
       assert.match(butterSteps[1], grams === 500 ? /15 g \(about 1 tbsp\) butter/ : /7.5 g \(about ½ tbsp\) butter/);
       assert.match(butterSteps[2], grams === 500 ? /25 g \(about 1¾ tbsp\) cold butter/ : /12.5 g \(about ⅞ tbsp\) cold butter/);
+      const pressureWater = grams === 500 ? "236 g (1 US cup)" : "118 g (½ US cup)";
+      assert.ok(card.ingredients.includes(`About ${pressureWater} water or low-sodium stock, for pressure cooking`));
+      assert.ok(card.steps.some((step) => step.startsWith("Deglaze") && step.includes(pressureWater) && step.includes("nothing is stuck")));
       const salt = grams === 500 ? "1 tsp" : "½ tsp";
       const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
       assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));
@@ -288,4 +291,9 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
     }
   }
   assert.deepEqual(version.entry.ingredients, scaler.scale(scaler.defaultGrams).ingredients);
+  for (const [rice, limit] of [["arborio", 850], ["jasmine", 700]]) {
+    assert.doesNotMatch(scaler.scale(limit, rice).yield, /batches/);
+    assert.match(scaler.scale(limit + 1, rice).yield, /2 batches/);
+    assert.match(scaler.help(limit + 1, rice), /2 batches/);
+  }
 });
