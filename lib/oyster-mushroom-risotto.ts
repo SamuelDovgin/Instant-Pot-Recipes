@@ -766,9 +766,9 @@ function riceCookerCups(grams: number) {
 // Version 3 scales by the trimmed oyster mushrooms. At 500 g it reproduces Version 2's amounts.
 // Version 4 adds the rice choice: "arborio" is Version 3 as published, and "jasmine" swaps in
 // jasmine rice and yellow onion, with more stock and a longer cook.
-export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", version?: 5 | 6 | 7) {
+export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", version?: 5 | 6 | 7 | 8) {
   const jasmine = riceType === "jasmine";
-  const butterType = version === 7 ? "salted" : "unsalted";
+  const butterType = (version ?? 0) >= 7 ? "salted" : "unsalted";
   const revisedFinish = version !== undefined;
   const { count, grams } = risottoBatches(mushroomGrams, jasmine ? jasmineOnePotGrams : risottoOnePotGrams);
   // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the
@@ -793,6 +793,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const stock = (jasmine ? 300 * jasmineStockPerRiceGram : 750) * factor;
   const wine = 120 * factor;
   const shallotsOrOnion = 80 * factor;
+  const useYellowOnion = version === 8;
   const garlic = 12 * factor;
   const baseOil = 15 * factor;
   const baseButter = 15 * factor;
@@ -805,7 +806,9 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const herbs = 8 * factor;
   const extraStock = 100 * factor;
   // The 200 g harvest used the minimum rice batch, so scale its finishing amounts with the rice.
-  const finishFactor = version === 6 || version === 7 ? factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams) : factor;
+  const finishFactor = (version ?? 0) >= 6 ? factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams) : factor;
+  const onionCount = finishFactor;
+  const yellowOnionGrams = 110 * onionCount;
   const finishingSalt = spoonMeasure(0.5 * finishFactor);
   // One-third US cup is about 79 g of water. Stock is close enough for this estimate.
   const finishingCups = finishFactor === 1 ? "⅓ US cup"
@@ -864,7 +867,9 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
         : `${gramText(rice)} (about ${cupMeasure(rice / 200)}) Arborio rice, unrinsed`,
       `${aboutGrams(stock)} (${millilitres(stock)} mL, about ${cupMeasure(stock / 236.588)}) low-sodium chicken stock`,
       `${aboutGrams(wine)} (${cupMeasure(wine / 240)}) dry white wine`,
-      jasmine
+      useYellowOnion
+        ? `${aboutGrams(yellowOnionGrams)} (${kitchenNumber(onionCount, 4)} medium) yellow onion, finely diced`
+        : jasmine
         ? `${gramText(shallotsOrOnion)} (about ${kitchenNumber(Math.max(0.25, shallotsOrOnion / 110), 4)} medium, ${cupMeasure(shallotsOrOnion / 160)} finely diced) yellow onion`
         : `${gramText(shallotsOrOnion)} (about ${kitchenNumber(Math.max(0.5, 2 * factor), 2)} medium, ${cupMeasure(shallotsOrOnion / 160)} finely diced) shallots, or the same weight of yellow onion`,
       `${aboutGrams(garlic)} (${cloveCount(4 * factor)}) garlic, minced`,
@@ -893,7 +898,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
       most === 1
         ? `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown them in one batch: add the ${gramText(browningOil)} olive oil and let the mushrooms’ moisture cook off before they brown. Add the ${gramText(browningButter)} butter toward the end and season lightly with the ${browningSalt} salt. Lift them out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes, or brown them in a skillet while you start the base.`
         : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningBatches}, keeping the small pieces together in one batch. Divide the ${gramText(browningOil)} olive oil between the batches and let the mushrooms’ moisture cook off before they brown. Add a share of the ${gramText(browningButter)} butter toward the end of each batch and season lightly with the ${browningSalt} salt. Lift each batch out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
-      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${gramText(baseButter)} butter for the base. Cook the ${jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. ${jasmine ? "Add the rice without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir" : "Add the rice and stir"} for 2–3 minutes, until the edges of the grains turn translucent.`,
+      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${gramText(baseButter)} butter for the base. Cook the ${useYellowOnion ? "yellow onion for about 4–5 minutes, until soft," : jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. ${jasmine ? "Add the rice without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir" : "Add the rice and stir"} for 2–3 minutes, until the edges of the grains turn translucent.`,
       `Deglaze and season. Pour in the wine and scrape the bottom thoroughly. Let it reduce for about 2–3 minutes, until most of it has evaporated. If using miso, whisk it into a ladle of the stock first. Add the ${gramText(stock)} stock, soy sauce, thyme, pepper, and the MSG and miso if using. Return the small browned mushroom pieces, then stir, scrape the bottom clean, and check that all the rice is submerged.`,
       `Pressure cook. Press Cancel. Lock the lid and set the steam-release switch to Seal. Select Pressure Cook, Custom, High pressure, and ${minutes} minutes. Turn Keep Warm and Reminder off. Press Start and set a ${checkIn}-minute phone check-in. After the check-in, stay close: the display counts down the ${minutes} minutes once the pot reaches pressure.`,
       quickRelease,
@@ -957,4 +962,10 @@ export const oysterMushroomRisottoSaltedButter: Entry = {
   ...oysterMushroomRisottoFinishByBatch,
   ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 7),
   change: "Used salted butter for browning the mushrooms, cooking the base, and finishing. Kept the finishing salt and liquid from the 200 g mushroom batch.",
+};
+
+export const oysterMushroomRisottoYellowOnion: Entry = {
+  ...oysterMushroomRisottoSaltedButter,
+  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 8),
+  change: "Switched both rice choices to diced yellow onion, using one medium onion (about 110 g) for the 200 g mushroom batch and scaling with the rice.",
 };

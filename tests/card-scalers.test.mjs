@@ -256,18 +256,21 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
   assert.deepEqual(entryOf(risotto, 5).ingredients, scaler.scale(500).ingredients);
 });
 
-test("the latest risotto uses the finishing amounts from the 200 g mushroom batch", () => {
+test("the latest risotto scales onion and finishing amounts from the 200 g mushroom batch", () => {
   const version = latest(recipeOf(risotto));
-  assert.equal(version.number, 7);
+  assert.equal(version.number, 8);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);
 
-  const scaler = cardScaler(risotto, 7);
+  const scaler = cardScaler(risotto, 8);
   for (const rice of ["arborio", "jasmine"]) {
     for (const grams of [200, 250, 500]) {
       const card = scaler.scale(grams, rice);
       assert.equal(card.ingredients.filter((line) => /\bsalted butter\b/.test(line)).length, 3);
       assert.ok(!card.ingredients.some((line) => line.includes("unsalted butter")));
+      assert.ok(card.ingredients.includes(`About ${grams === 500 ? "220 g (2 medium)" : "110 g (1 medium)"} yellow onion, finely diced`));
+      assert.ok(card.steps.some((step) => step.includes("Cook the yellow onion")));
+      assert.ok(!lines(card).some((line) => /shallot/i.test(line)));
       const salt = grams === 500 ? "1 tsp" : "½ tsp";
       const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
       assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));
