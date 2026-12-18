@@ -8,6 +8,7 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
 import { cardScaler } from "../lib/card-scalers";
+import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { hamBroccoliQuicheId, quicheChoiceVersion, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
@@ -339,7 +340,37 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [storageCapacity, setStorageCapacity] = useState("2300");
   const [beanWeight, setBeanWeight] = useState(String(defaultBeanGrams));
   const [unit, setUnit] = useState<WeightUnit>(defaultUnit);
-  const [weight, setWeight] = useState<{ input: string; unit: WeightUnit }>({ input: String(defaultWeight), unit: defaultUnit });
+  const [weight, setWeight] = useState({ input: String(defaultWeight), unit: defaultUnit });
+  const mushroomWeightKey = scaler && recipe.id === oysterMushroomRisottoId
+    ? "pot-notes:risotto-mushroom-weight:v1" : undefined;
+  useEffect(() => {
+    if (!mushroomWeightKey) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(mushroomWeightKey) ?? "null");
+      if (typeof saved?.input !== "string" || (saved.unit !== "g" && saved.unit !== "lb") ||
+          (saved.displayUnit !== "g" && saved.displayUnit !== "lb") ||
+          weightInGrams(saved.input, saved.unit) === undefined) return;
+      setWeight({ input: saved.input, unit: saved.unit });
+      setUnit(saved.displayUnit);
+    } catch {
+      // The scaler can open at its default without browser storage.
+    }
+  }, [mushroomWeightKey]);
+
+  function saveMushroomWeight(nextWeight: typeof weight, displayUnit: WeightUnit) {
+    if (!mushroomWeightKey || weightInGrams(nextWeight.input, nextWeight.unit) === undefined) return;
+    try {
+      localStorage.setItem(mushroomWeightKey, JSON.stringify({ ...nextWeight, displayUnit }));
+    } catch {
+      // Weight changes still work when browser storage is unavailable.
+    }
+  }
+
+  function changeWeight(input: string) {
+    const nextWeight = { input, unit };
+    setWeight(nextWeight);
+    saveMushroomWeight(nextWeight, unit);
+  }
   const grams = weightInGrams(weight.input, weight.unit);
   const weightInput = grams !== undefined && weight.unit !== unit ? weightInputValue(grams, unit) : weight.input;
   const beanVersion = recipe.id === mexicanPintoBeansId && !version.savedAt &&
@@ -401,17 +432,20 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       <div className="greens-weight-input">
         <input id="recipe-weight" type="number" inputMode="decimal" step="any" value={weightInput}
           aria-describedby="weight-unit weight-help" aria-invalid={grams === undefined}
-          onChange={(event) => setWeight({ input: event.target.value, unit })} />
+          onChange={(event) => changeWeight(event.target.value)} />
         <span className="sr-only" id="weight-unit">{unit === "lb" ? "Weight in pounds" : "Weight in grams"}</span>
         <div className="weight-units" role="group" aria-label={`${weightIngredient} weight units`}>
           {weightUnits.map((option) => <button key={option} type="button" className="button secondary"
-            aria-pressed={unit === option} onClick={() => setUnit(option)}>{option}</button>)}
+            aria-pressed={unit === option} onClick={() => {
+              setUnit(option);
+              saveMushroomWeight(weight, option);
+            }}>{option}</button>)}
         </div>
       </div>
     </div>
     <div className="greens-presets" role="group" aria-label={`Preset ${weightIngredient} weights`}>
       {weightPresets[unit].map((preset) => <button key={preset} type="button" className="button secondary"
-        aria-pressed={Number(weightInput) === preset} onClick={() => setWeight({ input: String(preset), unit })}>
+        aria-pressed={Number(weightInput) === preset} onClick={() => changeWeight(String(preset))}>
         {weightFormat.format(preset)} {unit}
       </button>)}
     </div>
