@@ -766,8 +766,9 @@ function riceCookerCups(grams: number) {
 // Version 3 scales by the trimmed oyster mushrooms. At 500 g it reproduces Version 2's amounts.
 // Version 4 adds the rice choice: "arborio" is Version 3 as published, and "jasmine" swaps in
 // jasmine rice and yellow onion, with more stock and a longer cook.
-export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", revisedFinish = false) {
+export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", finishVersion?: 5 | 6) {
   const jasmine = riceType === "jasmine";
+  const revisedFinish = finishVersion !== undefined;
   const { count, grams } = risottoBatches(mushroomGrams, jasmine ? jasmineOnePotGrams : risottoOnePotGrams);
   // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the
   // 2-serving batch, so a small harvest makes a milder risotto instead of a soupy one.
@@ -802,9 +803,13 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const lemon = (jasmine ? 7.5 : 5) * factor;
   const herbs = 8 * factor;
   const extraStock = 100 * factor;
-  const finishingSalt = spoonMeasure(0.5 * factor);
+  // The 200 g harvest used the minimum rice batch, so scale its finishing amounts with the rice.
+  const finishFactor = finishVersion === 6 ? factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams) : factor;
+  const finishingSalt = spoonMeasure(0.5 * finishFactor);
   // One-third US cup is about 79 g of water. Stock is close enough for this estimate.
-  const finishingLiquid = `${aboutGrams(79 * factor)} (${factor === 1 ? "⅓ US cup" : cupMeasure(factor / 3)})`;
+  const finishingCups = finishFactor === 1 ? "⅓ US cup"
+    : finishFactor === 2 ? "⅔ US cup" : cupMeasure(finishFactor / 3);
+  const finishingLiquid = `${aboutGrams(79 * finishFactor)} (${finishingCups})`;
   const msg = 0.5 * factor;
   const miso = 10 * factor;
 
@@ -937,6 +942,12 @@ export const oysterMushroomRisottoRiceChoice: Entry = {
 
 export const oysterMushroomRisottoSeasoned: Entry = {
   ...oysterMushroomRisottoRiceChoice,
-  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", true),
+  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 5),
   change: "Added ½ tsp fine salt at the finish and about 79 g (⅓ US cup) warm water or stock after the rice is cooked, per 4 servings.",
+};
+
+export const oysterMushroomRisottoFinishByBatch: Entry = {
+  ...oysterMushroomRisottoSeasoned,
+  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 6),
+  change: "Based the finishing amounts on the 200 g mushroom batch: ½ tsp fine salt and about 79 g (⅓ US cup) warm water or stock. The additions scale with the rice from the 2-serving minimum.",
 };

@@ -6,7 +6,7 @@ import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackened
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
-import { oysterMushroomRisotto, oysterMushroomRisottoByWeight, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSeasoned } from "./oyster-mushroom-risotto";
+import { oysterMushroomRisotto, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSeasoned } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
@@ -413,6 +413,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: oysterMushroomRisottoByWeight, publishedOn: "2026-12-17" },
       { entry: oysterMushroomRisottoRiceChoice, publishedOn: "2026-12-17" },
       { entry: oysterMushroomRisottoSeasoned, publishedOn: "2026-12-17" },
+      { entry: oysterMushroomRisottoFinishByBatch, publishedOn: "2026-12-18" },
     ],
   },
   {

@@ -22,7 +22,7 @@ const eggs = "hard-boiled-eggs-4-5-5";
 const smoothie = "berry-kefir-smoothie";
 
 const scaled = [[risotto, 3], [butter, 4], [chicken, 2], [burgers, 4]];
-const added = [[risotto, 5], ...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
+const added = [...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
 
 const recipeOf = (id) => starterRecipes.find((recipe) => recipe.id === id);
 const entryOf = (id, number) => recipeOf(id).versions.find((version) => version.number === number).entry;
@@ -240,7 +240,7 @@ test("the jasmine alternative follows the tested jasmine swap and splits above 8
   }
 });
 
-test("the latest risotto scales the finishing salt and liquid for both rice choices", () => {
+test("Version 5 scales the finishing salt and liquid for both rice choices", () => {
   const scaler = cardScaler(risotto, 5);
   for (const rice of ["arborio", "jasmine"]) {
     const card = scaler.scale(500, rice);
@@ -254,4 +254,25 @@ test("the latest risotto scales the finishing salt and liquid for both rice choi
     assert.match(find(halfBatch, "warm water or low-sodium stock, for finishing"), /^About 40 g /);
   }
   assert.deepEqual(entryOf(risotto, 5).ingredients, scaler.scale(500).ingredients);
+});
+
+test("the latest risotto uses the finishing amounts from the 200 g mushroom batch", () => {
+  const version = latest(recipeOf(risotto));
+  assert.equal(version.number, 6);
+  assert.equal(version.publishedOn, "2026-12-18");
+  assert.ok(entrySchema.safeParse(version.entry).success);
+
+  const scaler = cardScaler(risotto, 6);
+  for (const rice of ["arborio", "jasmine"]) {
+    for (const grams of [200, 250, 500]) {
+      const card = scaler.scale(grams, rice);
+      const salt = grams === 500 ? "1 tsp" : "½ tsp";
+      const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
+      assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));
+      assert.ok(card.ingredients.includes(`About ${liquid} warm water or low-sodium stock, for finishing`));
+      assert.ok(card.steps.some((step) => step.startsWith("Finish.") && step.includes(`${salt} fine salt`)));
+      assert.ok(card.steps.some((step) => step.includes("Once the rice is cooked") && step.includes(liquid)));
+    }
+  }
+  assert.deepEqual(version.entry.ingredients, scaler.scale(scaler.defaultGrams).ingredients);
 });
