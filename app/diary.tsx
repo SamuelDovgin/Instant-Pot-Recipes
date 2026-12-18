@@ -327,7 +327,6 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const oxtailVersion = recipe.id === koreanOxtailSoupId && !version.savedAt ? oxtailScalerVersion(version.number) : undefined;
   const oxtailScaler = oxtailVersion !== undefined;
   const scaler = version.savedAt ? undefined : cardScaler(recipe.id, version.number);
-  // The card remounts for each version, so a choice always opens on its default.
   const [scalerChoice, setScalerChoice] = useState(scaler?.choice?.defaultId);
   const quicheChoice = recipe.id === hamBroccoliQuicheId && !version.savedAt && version.number === quicheChoiceVersion;
   const [quiches, setQuiches] = useState<QuicheCount>(2);
@@ -341,12 +340,15 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [beanWeight, setBeanWeight] = useState(String(defaultBeanGrams));
   const [unit, setUnit] = useState<WeightUnit>(defaultUnit);
   const [weight, setWeight] = useState({ input: String(defaultWeight), unit: defaultUnit });
-  const mushroomWeightKey = scaler && recipe.id === oysterMushroomRisottoId
-    ? "pot-notes:risotto-mushroom-weight:v1" : undefined;
+  const weightStorageKey = scaler
+    ? recipe.id === oysterMushroomRisottoId ? "pot-notes:risotto-mushroom-weight:v1" : `pot-notes:recipe-weight:${recipe.id}:v1`
+    : undefined;
+  const choiceStorageKey = scaler ? `pot-notes:recipe-choice:${recipe.id}:v1` : undefined;
+  const choice = scaler?.choice;
   useEffect(() => {
-    if (!mushroomWeightKey) return;
+    if (!weightStorageKey) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(mushroomWeightKey) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(weightStorageKey) ?? "null");
       if (typeof saved?.input !== "string" || (saved.unit !== "g" && saved.unit !== "lb") ||
           (saved.displayUnit !== "g" && saved.displayUnit !== "lb") ||
           weightInGrams(saved.input, saved.unit) === undefined) return;
@@ -355,21 +357,53 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     } catch {
       // The scaler can open at its default without browser storage.
     }
-  }, [mushroomWeightKey]);
+  }, [weightStorageKey]);
 
-  function saveMushroomWeight(nextWeight: typeof weight, displayUnit: WeightUnit) {
-    if (!mushroomWeightKey || weightInGrams(nextWeight.input, nextWeight.unit) === undefined) return;
+  useEffect(() => {
+    if (!choiceStorageKey || !choice) return;
     try {
-      localStorage.setItem(mushroomWeightKey, JSON.stringify({ ...nextWeight, displayUnit }));
+      const saved = localStorage.getItem(choiceStorageKey);
+      if (saved && choice.options.some(({ id }) => id === saved)) setScalerChoice(saved);
+    } catch {
+      // The default option is available without browser storage.
+    }
+  }, [choiceStorageKey, choice]);
+
+  function saveWeight(nextWeight: typeof weight, displayUnit: WeightUnit) {
+    if (!weightStorageKey || weightInGrams(nextWeight.input, nextWeight.unit) === undefined) return;
+    try {
+      localStorage.setItem(weightStorageKey, JSON.stringify({ ...nextWeight, displayUnit }));
     } catch {
       // Weight changes still work when browser storage is unavailable.
+    }
+  }
+
+  function changeScalerChoice(id: string) {
+    setScalerChoice(id);
+    if (!choiceStorageKey) return;
+    try {
+      localStorage.setItem(choiceStorageKey, id);
+    } catch {
+      // The choice still works when browser storage is unavailable.
+    }
+  }
+
+  function resetScaler() {
+    setWeight({ input: String(defaultWeight), unit: defaultUnit });
+    setUnit(defaultUnit);
+    setScalerChoice(choice?.defaultId);
+    try {
+      if (weightStorageKey) localStorage.removeItem(weightStorageKey);
+      if (choiceStorageKey) localStorage.removeItem(choiceStorageKey);
+    } catch {
+      // The visible settings can still reset without browser storage.
     }
   }
 
   function changeWeight(input: string) {
     const nextWeight = { input, unit };
     setWeight(nextWeight);
-    saveMushroomWeight(nextWeight, unit);
+    saveWeight(nextWeight, unit);
   }
   const grams = weightInGrams(weight.input, weight.unit);
   const weightInput = grams !== undefined && weight.unit !== unit ? weightInputValue(grams, unit) : weight.input;
@@ -438,7 +472,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           {weightUnits.map((option) => <button key={option} type="button" className="button secondary"
             aria-pressed={unit === option} onClick={() => {
               setUnit(option);
-              saveMushroomWeight(weight, option);
+              saveWeight(weight, option);
             }}>{option}</button>)}
         </div>
       </div>
@@ -448,6 +482,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         aria-pressed={Number(weightInput) === preset} onClick={() => changeWeight(String(preset))}>
         {weightFormat.format(preset)} {unit}
       </button>)}
+      {scaler && <button type="button" className="button secondary" onClick={resetScaler}>Reset to defaults</button>}
     </div>
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
@@ -497,7 +532,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <h3 id="scaler-choice-title">{scaler.choice.title}</h3>
         <div className="greens-presets" role="group" aria-labelledby="scaler-choice-title">
           {scaler.choice.options.map(({ id, label }) => <button key={id} type="button" className="button secondary"
-            aria-pressed={scalerChoice === id} onClick={() => setScalerChoice(id)}>{label}</button>)}
+            aria-pressed={scalerChoice === id} onClick={() => changeScalerChoice(id)}>{label}</button>)}
         </div>
         <p className="greens-help" role="status">{scaler.choice.help(scalerChoice)}</p>
       </section>}
