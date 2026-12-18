@@ -168,6 +168,10 @@ const scalers: Record<string, CardScaler | undefined> = {
     ...risottoWithRiceChoice,
     scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 6),
   },
+  [`${oysterMushroomRisottoId}:7`]: {
+    ...risottoWithRiceChoice,
+    scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 7),
+  },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,

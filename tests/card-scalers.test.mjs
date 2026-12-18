@@ -258,14 +258,16 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
 
 test("the latest risotto uses the finishing amounts from the 200 g mushroom batch", () => {
   const version = latest(recipeOf(risotto));
-  assert.equal(version.number, 6);
+  assert.equal(version.number, 7);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);
 
-  const scaler = cardScaler(risotto, 6);
+  const scaler = cardScaler(risotto, 7);
   for (const rice of ["arborio", "jasmine"]) {
     for (const grams of [200, 250, 500]) {
       const card = scaler.scale(grams, rice);
+      assert.equal(card.ingredients.filter((line) => /\bsalted butter\b/.test(line)).length, 3);
+      assert.ok(!card.ingredients.some((line) => line.includes("unsalted butter")));
       const salt = grams === 500 ? "1 tsp" : "½ tsp";
       const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
       assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));

@@ -766,9 +766,10 @@ function riceCookerCups(grams: number) {
 // Version 3 scales by the trimmed oyster mushrooms. At 500 g it reproduces Version 2's amounts.
 // Version 4 adds the rice choice: "arborio" is Version 3 as published, and "jasmine" swaps in
 // jasmine rice and yellow onion, with more stock and a longer cook.
-export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", finishVersion?: 5 | 6) {
+export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", version?: 5 | 6 | 7) {
   const jasmine = riceType === "jasmine";
-  const revisedFinish = finishVersion !== undefined;
+  const butterType = version === 7 ? "salted" : "unsalted";
+  const revisedFinish = version !== undefined;
   const { count, grams } = risottoBatches(mushroomGrams, jasmine ? jasmineOnePotGrams : risottoOnePotGrams);
   // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the
   // 2-serving batch, so a small harvest makes a milder risotto instead of a soupy one.
@@ -804,7 +805,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const herbs = 8 * factor;
   const extraStock = 100 * factor;
   // The 200 g harvest used the minimum rice batch, so scale its finishing amounts with the rice.
-  const finishFactor = finishVersion === 6 ? factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams) : factor;
+  const finishFactor = version === 6 || version === 7 ? factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams) : factor;
   const finishingSalt = spoonMeasure(0.5 * finishFactor);
   // One-third US cup is about 79 g of water. Stock is close enough for this estimate.
   const finishingCups = finishFactor === 1 ? "⅓ US cup"
@@ -856,7 +857,7 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
     ingredients: [
       `${mushrooms} (about ${oneDecimal.format(grams / gramsPerPound)} lb) fresh oyster mushrooms, weighed after trimming`,
       `${oil(browningOil)}, for the mushrooms`,
-      `${gramText(browningButter)} (${butterSpoons(browningButter)}) unsalted butter, for the mushrooms`,
+      `${gramText(browningButter)} (${butterSpoons(browningButter)}) ${butterType} butter, for the mushrooms`,
       `${revisedFinish ? browningSalt : `${aboutGrams(mushroomSalt)} (${spoonMeasure(mushroomSalt / 6)})`} fine salt for the mushrooms${revisedFinish ? "" : ", plus more to taste"}`,
       jasmine
         ? `${gramText(rice)} (about ${cupMeasure(rice / jasmineGramsPerUsCup)} or ${riceCookerCups(rice)}) jasmine rice, unrinsed`
@@ -868,11 +869,11 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
         : `${gramText(shallotsOrOnion)} (about ${kitchenNumber(Math.max(0.5, 2 * factor), 2)} medium, ${cupMeasure(shallotsOrOnion / 160)} finely diced) shallots, or the same weight of yellow onion`,
       `${aboutGrams(garlic)} (${cloveCount(4 * factor)}) garlic, minced`,
       `${gramText(baseOil)} (about ${spoonMeasure(baseOil / 4.5)}) olive oil, for the base`,
-      `${gramText(baseButter)} (${butterSpoons(baseButter)}) unsalted butter, for the base`,
+      `${gramText(baseButter)} (${butterSpoons(baseButter)}) ${butterType} butter, for the base`,
       `${aboutGrams(soy)} (${spoonMeasure(soy / 6)}) regular soy sauce`,
       `${revisedFinish ? spoonMeasure(thyme) : `${aboutGrams(thyme)} (${spoonMeasure(thyme)})`} dried thyme`,
       `${revisedFinish ? (reference ? "A scant ½ tsp" : spoonMeasure(pepper / 2.3)) : `${aboutGrams(pepper)} (${pepperMeasure})`} ground black pepper`,
-      `${gramText(coldButter)} (about ${butterSpoons(coldButter)}) cold unsalted butter, cubed, for finishing`,
+      `${gramText(coldButter)} (about ${butterSpoons(coldButter)}) cold ${butterType} butter, cubed, for finishing`,
       `${gramText(parmesan)} (about ${kitchenNumber(parmesan / 28.35, 4) || "¼"} oz) Parmesan, freshly grated`,
       `${aboutGrams(lemon)} (${spoonMeasure(lemon / 5)}) fresh lemon juice`,
       `${gramText(herbs)} (about ${reference ? "2–3 tbsp" : spoonMeasure(herbs / 1.1)} chopped) fresh parsley or chives`,
@@ -950,4 +951,10 @@ export const oysterMushroomRisottoFinishByBatch: Entry = {
   ...oysterMushroomRisottoSeasoned,
   ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 6),
   change: "Based the finishing amounts on the 200 g mushroom batch: ½ tsp fine salt and about 79 g (⅓ US cup) warm water or stock. The additions scale with the rice from the 2-serving minimum.",
+};
+
+export const oysterMushroomRisottoSaltedButter: Entry = {
+  ...oysterMushroomRisottoFinishByBatch,
+  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 7),
+  change: "Used salted butter for browning the mushrooms, cooking the base, and finishing. Kept the finishing salt and liquid from the 200 g mushroom batch.",
 };
