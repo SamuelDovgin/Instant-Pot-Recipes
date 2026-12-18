@@ -258,11 +258,11 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
 
 test("the latest risotto scales onion and finishing amounts from the 200 g mushroom batch", () => {
   const version = latest(recipeOf(risotto));
-  assert.equal(version.number, 9);
+  assert.equal(version.number, 10);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);
 
-  const scaler = cardScaler(risotto, 9);
+  const scaler = cardScaler(risotto, 10);
   for (const rice of ["arborio", "jasmine"]) {
     for (const grams of [200, 250, 500]) {
       const card = scaler.scale(grams, rice);
@@ -275,6 +275,10 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
       const deglazingStock = grams === 500 ? "120 g (½ US cup)" : "60 g (¼ US cup)";
       assert.ok(card.ingredients.some((line) => line.includes(`${deglazingStock} extra low-sodium stock plus ${vinegar} unseasoned rice vinegar`)));
       assert.ok(card.steps.some((step) => step.includes("scrape up all the browned bits") && step.includes(vinegar)));
+      const butterSteps = card.steps.filter((step) => step.includes(" tbsp) ") && step.includes(" butter"));
+      assert.equal(butterSteps.length, 3);
+      assert.match(butterSteps[1], grams === 500 ? /15 g \(about 1 tbsp\) butter/ : /7.5 g \(about ½ tbsp\) butter/);
+      assert.match(butterSteps[2], grams === 500 ? /25 g \(about 1¾ tbsp\) cold butter/ : /12.5 g \(about ⅞ tbsp\) cold butter/);
       const salt = grams === 500 ? "1 tsp" : "½ tsp";
       const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
       assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));

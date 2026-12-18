@@ -26,7 +26,7 @@ test("each built-in card includes gram weights, including optional ingredients",
         ? entry.ingredients.filter((ingredient) => !ingredient.endsWith("from 1 cooked chicken (weight varies)"))
         : entry.ingredients;
       const spoonSeasonings = recipe.id === koreanOxtailSoupId && number === 6 ? oxtailSpices
-        : recipe.id === "oyster-mushroom-risotto" && (number >= 5 && number <= 9) ? risottoSpices : undefined;
+        : recipe.id === "oyster-mushroom-risotto" && (number >= 5 && number <= 10) ? risottoSpices : undefined;
       assertIngredientWeights({ ...entry, ingredients }, spoonSeasonings);
     }
   }

@@ -766,9 +766,10 @@ function riceCookerCups(grams: number) {
 // Version 3 scales by the trimmed oyster mushrooms. At 500 g it reproduces Version 2's amounts.
 // Version 4 adds the rice choice: "arborio" is Version 3 as published, and "jasmine" swaps in
 // jasmine rice and yellow onion, with more stock and a longer cook.
-export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", version?: 5 | 6 | 7 | 8 | 9) {
+export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: RisottoRice = "arborio", version?: 5 | 6 | 7 | 8 | 9 | 10) {
   const jasmine = riceType === "jasmine";
   const butterType = (version ?? 0) >= 7 ? "salted" : "unsalted";
+  const wineSubstitute = (version ?? 0) >= 9;
   const revisedFinish = version !== undefined;
   const { count, grams } = risottoBatches(mushroomGrams, jasmine ? jasmineOnePotGrams : risottoOnePotGrams);
   // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the
@@ -820,6 +821,11 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const millilitres = (amount: number) => gramNumber(amount);
   const oil = (amount: number) => `${gramText(amount)} (about ${spoonMeasure(amount / 4.5)}) olive oil`;
   const butterSpoons = (amount: number) => spoonMeasure(amount / 4.7);
+  const butterInStep = (amount: number) => {
+    if (version !== 10) return gramText(amount);
+    const tablespoons = kitchenNumber(amount / 14.2, 8);
+    return `${gramText(amount)} (${tablespoons ? `about ${tablespoons}` : "less than ⅛"} tbsp)`;
+  };
   const servings = `${kitchenNumber(4 * factor, 2)} serving${Math.round(8 * factor) > 2 ? "s" : ""}`;
   const minutes = jasmine ? jasmineMinutes : 5;
   // Estimates. Jasmine's extra stock takes a little longer to come to pressure.
@@ -844,16 +850,16 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
   const mushroomStockNote = `Mushroom stock (optional): simmer clean, substrate-free stem trimmings in extra stock for 15–20 min, strain, and weigh out ${gramText(stock)}. ${cartonNote}`;
   const wineVinegar = spoonMeasure(factor);
   const deglazingStock = `about ${gramText(wine)} (${cupMeasure(wine / 240)}) extra low-sodium stock`;
-  const wineNote = version === 9
+  const wineNote = wineSubstitute
     ? "Wine substitute: use 1 tsp unseasoned rice vinegar per ½ US cup stock (1:24 by volume). This adapts America’s Test Kitchen’s broth-and-wine-vinegar ratio. Use the stock to loosen the browned bits, then add the vinegar to taste at the finish. Skip cream and truffle oil, which can mute or overpower the oyster mushrooms."
     : "Without wine, deglaze with a little more stock and add extra lemon at the end. Skip cream and truffle oil, which can mute or overpower the oyster mushrooms.";
-  const deglaze = version === 9
+  const deglaze = wineSubstitute
     ? `Pour in the wine or ${deglazingStock} and scrape up all the browned bits. Simmer until most of the liquid has evaporated. If using stock in place of wine, add up to ${wineVinegar} unseasoned rice vinegar to taste at the finish, in place of the lemon juice.`
     : "Pour in the wine and scrape the bottom thoroughly. Let it reduce for about 2–3 minutes, until most of it has evaporated.";
 
   const browningSalt = revisedFinish ? spoonMeasure(mushroomSalt / 6) : gramText(mushroomSalt);
   const pepperMeasure = reference ? "a scant ½ tsp" : `about ${spoonMeasure(pepper / 2.3)}`;
-  const adjustSeasoning = jasmine && version !== 9 ? "pepper and lemon" : "pepper";
+  const adjustSeasoning = jasmine && !wineSubstitute ? "pepper and lemon" : "pepper";
   const season = revisedFinish
     ? `stir in ${finishingSalt} fine salt. Taste and adjust ${adjustSeasoning}.`
     : `taste and adjust the salt${jasmine ? ", pepper, and lemon" : " and pepper"}.`;
@@ -867,13 +873,13 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
     ingredients: [
       `${mushrooms} (about ${oneDecimal.format(grams / gramsPerPound)} lb) fresh oyster mushrooms, weighed after trimming`,
       `${oil(browningOil)}, for the mushrooms`,
-      `${gramText(browningButter)} (${butterSpoons(browningButter)}) ${butterType} butter, for the mushrooms`,
+      `${version === 10 ? butterInStep(browningButter) : `${gramText(browningButter)} (${butterSpoons(browningButter)})`} ${butterType} butter, for the mushrooms`,
       `${revisedFinish ? browningSalt : `${aboutGrams(mushroomSalt)} (${spoonMeasure(mushroomSalt / 6)})`} fine salt for the mushrooms${revisedFinish ? "" : ", plus more to taste"}`,
       jasmine
         ? `${gramText(rice)} (about ${cupMeasure(rice / jasmineGramsPerUsCup)} or ${riceCookerCups(rice)}) jasmine rice, unrinsed`
         : `${gramText(rice)} (about ${cupMeasure(rice / 200)}) Arborio rice, unrinsed`,
       `${aboutGrams(stock)} (${millilitres(stock)} mL, about ${cupMeasure(stock / 236.588)}) low-sodium chicken stock`,
-      `${aboutGrams(wine)} (${cupMeasure(wine / 240)}) dry white wine${version === 9 ? `, or ${deglazingStock} plus ${wineVinegar} unseasoned rice vinegar` : ""}`,
+      `${aboutGrams(wine)} (${cupMeasure(wine / 240)}) dry white wine${wineSubstitute ? `, or ${deglazingStock} plus ${wineVinegar} unseasoned rice vinegar` : ""}`,
       useYellowOnion
         ? `${aboutGrams(yellowOnionGrams)} (${kitchenNumber(onionCount, 4)} medium) yellow onion, finely diced`
         : jasmine
@@ -881,11 +887,11 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
         : `${gramText(shallotsOrOnion)} (about ${kitchenNumber(Math.max(0.5, 2 * factor), 2)} medium, ${cupMeasure(shallotsOrOnion / 160)} finely diced) shallots, or the same weight of yellow onion`,
       `${aboutGrams(garlic)} (${cloveCount(4 * factor)}) garlic, minced`,
       `${gramText(baseOil)} (about ${spoonMeasure(baseOil / 4.5)}) olive oil, for the base`,
-      `${gramText(baseButter)} (${butterSpoons(baseButter)}) ${butterType} butter, for the base`,
+      `${version === 10 ? butterInStep(baseButter) : `${gramText(baseButter)} (${butterSpoons(baseButter)})`} ${butterType} butter, for the base`,
       `${aboutGrams(soy)} (${spoonMeasure(soy / 6)}) regular soy sauce`,
       `${revisedFinish ? spoonMeasure(thyme) : `${aboutGrams(thyme)} (${spoonMeasure(thyme)})`} dried thyme`,
       `${revisedFinish ? (reference ? "A scant ½ tsp" : spoonMeasure(pepper / 2.3)) : `${aboutGrams(pepper)} (${pepperMeasure})`} ground black pepper`,
-      `${gramText(coldButter)} (about ${butterSpoons(coldButter)}) cold ${butterType} butter, cubed, for finishing`,
+      `${version === 10 ? butterInStep(coldButter) : `${gramText(coldButter)} (about ${butterSpoons(coldButter)})`} cold ${butterType} butter, cubed, for finishing`,
       `${gramText(parmesan)} (about ${kitchenNumber(parmesan / 28.35, 4) || "¼"} oz) Parmesan, freshly grated`,
       `${aboutGrams(lemon)} (${spoonMeasure(lemon / 5)}) fresh lemon juice`,
       `${gramText(herbs)} (about ${reference ? "2–3 tbsp" : spoonMeasure(herbs / 1.1)} chopped) fresh parsley or chives`,
@@ -903,15 +909,15 @@ export function scaleOysterMushroomRisotto(mushroomGrams: number, riceType: Riso
     steps: [
       `Prepare the mushrooms. Cut off the tough cluster base and any attached growing substrate, then weigh out ${mushrooms}. Tear the mushrooms lengthwise into strips rather than chopping them. Tear about one-third (about ${smallPieces} g) into smaller pieces to cook with the rice and leave the rest in larger strips.`,
       most === 1
-        ? `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown them in one batch: add the ${gramText(browningOil)} olive oil and let the mushrooms’ moisture cook off before they brown. Add the ${gramText(browningButter)} butter toward the end and season lightly with the ${browningSalt} salt. Lift them out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes, or brown them in a skillet while you start the base.`
-        : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningBatches}, keeping the small pieces together in one batch. Divide the ${gramText(browningOil)} olive oil between the batches and let the mushrooms’ moisture cook off before they brown. Add a share of the ${gramText(browningButter)} butter toward the end of each batch and season lightly with the ${browningSalt} salt. Lift each batch out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
-      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${gramText(baseButter)} butter for the base. Cook the ${useYellowOnion ? "yellow onion for about 4–5 minutes, until soft," : jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. ${jasmine ? "Add the rice without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir" : "Add the rice and stir"} for 2–3 minutes, until the edges of the grains turn translucent.`,
+        ? `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown them in one batch: add the ${gramText(browningOil)} olive oil and let the mushrooms’ moisture cook off before they brown. Add the ${butterInStep(browningButter)} butter toward the end and season lightly with the ${browningSalt} salt. Lift them out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes, or brown them in a skillet while you start the base.`
+        : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningBatches}, keeping the small pieces together in one batch. Divide the ${gramText(browningOil)} olive oil between the batches and let the mushrooms’ moisture cook off before they brown. Add a share of the ${butterInStep(browningButter)} butter toward the end of each batch and season lightly with the ${browningSalt} salt. Lift each batch out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
+      `Build the base. Set Sauté · Custom to level 3. Add the ${gramText(baseOil)} olive oil and ${butterInStep(baseButter)} butter for the base. Cook the ${useYellowOnion ? "yellow onion for about 4–5 minutes, until soft," : jasmine ? "onion for 4–5 minutes, until soft," : "shallots for 3–4 minutes,"} then add the garlic for 30 seconds. ${jasmine ? "Add the rice without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir" : "Add the rice and stir"} for 2–3 minutes, until the edges of the grains turn translucent.`,
       `Deglaze and season. ${deglaze} If using miso, whisk it into a ladle of the stock first. Add the ${gramText(stock)} stock, soy sauce, thyme, pepper, and the MSG and miso if using. Return the small browned mushroom pieces, then stir, scrape the bottom clean, and check that all the rice is submerged.`,
       `Pressure cook. Press Cancel. Lock the lid and set the steam-release switch to Seal. Select Pressure Cook, Custom, High pressure, and ${minutes} minutes. Turn Keep Warm and Reminder off. Press Start and set a ${checkIn}-minute phone check-in. After the check-in, stay close: the display counts down the ${minutes} minutes once the pot reaches pressure.`,
       quickRelease,
       jasmine
-        ? `Finish. Stir hard for 1–2 minutes. It looks soupy at first and thickens as you stir and as it stands. Stir in the ${gramText(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. ${version === 9 ? "Add the herbs and the lemon juice or rice vinegar, then" : "Add the lemon juice and herbs, then"} ${season}`
-        : `Finish. Stir vigorously for 30–60 seconds. Stir in the ${gramText(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. ${version === 9 ? "Add the herbs and the lemon juice or rice vinegar, then" : "Add the lemon juice and herbs, then"} ${season}`,
+        ? `Finish. Stir hard for 1–2 minutes. It looks soupy at first and thickens as you stir and as it stands. Stir in the ${butterInStep(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. ${wineSubstitute ? "Add the herbs and the lemon juice or rice vinegar, then" : "Add the lemon juice and herbs, then"} ${season}`
+        : `Finish. Stir vigorously for 30–60 seconds. Stir in the ${butterInStep(coldButter)} cold butter a little at a time, then the Parmesan. Fold in most of the remaining browned mushrooms, keeping the crispiest pieces for the top. ${wineSubstitute ? "Add the herbs and the lemon juice or rice vinegar, then" : "Add the lemon juice and herbs, then"} ${season}`,
       jasmine
         ? `Adjust and serve. If it is still loose after a few minutes, simmer it on Sauté Low for 2–3 minutes, stirring, until it thickens. ${revisedFinish ? loosen : "If it gets too thick, stir in the warm stock a little at a time."} Cornstarch isn’t needed, and risotto recipes don’t use it. If you want it anyway, mix ${spoonMeasure(factor)} with ${spoonMeasure(3 * factor)} of cold stock and simmer it in on Sauté for about 1 minute. Never add it before pressure cooking, since starch under pressure can scorch and set off the burn warning. Serve right away with the reserved mushrooms on top.`
         : `Adjust and serve. If the rice is still slightly firm, cook it on Sauté Low for 1–2 minutes, stirring. ${loosen} Serve right away with the reserved mushrooms on top.`,
@@ -981,4 +987,10 @@ export const oysterMushroomRisottoWineSubstitute: Entry = {
   ...oysterMushroomRisottoYellowOnion,
   ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 9),
   change: "Added a wine substitute that scales with the batch: extra stock for deglazing and unseasoned rice vinegar for finishing.",
+};
+
+export const oysterMushroomRisottoButterMeasures: Entry = {
+  ...oysterMushroomRisottoWineSubstitute,
+  ...scaleOysterMushroomRisotto(risottoReferenceMushroomGrams, "arborio", 10),
+  change: "Added approximate tablespoon equivalents alongside butter weights in the browning, base, and finishing steps.",
 };
