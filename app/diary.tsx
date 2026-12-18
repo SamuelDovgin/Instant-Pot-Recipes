@@ -12,14 +12,15 @@ import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { hamBroccoliQuicheId, quicheChoiceVersion, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
-import { beanBowlCapacity, beanBowlDefaultMl, defaultBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
+import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
-import { defaultGreens, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
+import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
 import { SeedPremixCalculator } from "./seed-premix-calculator";
+import { useRecipeSetting } from "./use-recipe-setting";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" });
 const weightFormat = new Intl.NumberFormat("en-US");
@@ -323,24 +324,26 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const roastScaler = roastVersion !== undefined;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && !version.savedAt ? salmonScalerVersion(version.number) : undefined;
   const cremaBadge = salmonVersion === salmonCremaVersion;
-  const [cremaBatches, setCremaBatches] = useState<CremaBatches>(defaultCremaBatches);
+  const [cremaBatches, setCremaBatches, resetCremaBatches] = useRecipeSetting(
+    cremaBadge ? `${recipe.id}:crema-batches` : undefined, defaultCremaBatches,
+    (value): value is CremaBatches => value === 1 || value === 2,
+  );
   const oxtailVersion = recipe.id === koreanOxtailSoupId && !version.savedAt ? oxtailScalerVersion(version.number) : undefined;
   const oxtailScaler = oxtailVersion !== undefined;
   const scaler = version.savedAt ? undefined : cardScaler(recipe.id, version.number);
   const [scalerChoice, setScalerChoice] = useState(scaler?.choice?.defaultId);
   const quicheChoice = recipe.id === hamBroccoliQuicheId && !version.savedAt && version.number === quicheChoiceVersion;
-  const [quiches, setQuiches] = useState<QuicheCount>(2);
+  const [quiches, setQuiches, resetQuiches] = useRecipeSetting<QuicheCount>(
+    quicheChoice ? `${recipe.id}:quiche-count` : undefined, 2,
+    (value): value is QuicheCount => value === 1 || value === 2,
+  );
   const defaultUnit = scaler?.defaultUnit ?? (roastScaler ? "lb" : "g");
   const defaultWeight = scaler ? weightInputValue(scaler.defaultGrams, scaler.defaultUnit)
     : roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
-  const [beanMethod, setBeanMethod] = useState<"inner-pot" | "pot-in-pot">("inner-pot");
-  const [scaleBeansForStorage, setScaleBeansForStorage] = useState(false);
-  const [beanCapacity, setBeanCapacity] = useState(String(beanBowlDefaultMl));
-  const [storageCapacity, setStorageCapacity] = useState("2300");
-  const [beanWeight, setBeanWeight] = useState(String(defaultBeanGrams));
   const [unit, setUnit] = useState<WeightUnit>(defaultUnit);
   const [weight, setWeight] = useState({ input: String(defaultWeight), unit: defaultUnit });
-  const weightStorageKey = scaler
+  const canScaleWeight = Boolean(scaler || roastScaler || salmonVersion || oxtailScaler);
+  const weightStorageKey = canScaleWeight
     ? recipe.id === oysterMushroomRisottoId ? "pot-notes:risotto-mushroom-weight:v1" : `pot-notes:recipe-weight:${recipe.id}:v1`
     : undefined;
   const choiceStorageKey = scaler ? `pot-notes:recipe-choice:${recipe.id}:v1` : undefined;
@@ -392,6 +395,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     setWeight({ input: String(defaultWeight), unit: defaultUnit });
     setUnit(defaultUnit);
     setScalerChoice(choice?.defaultId);
+    resetCremaBatches();
     try {
       if (weightStorageKey) localStorage.removeItem(weightStorageKey);
       if (choiceStorageKey) localStorage.removeItem(choiceStorageKey);
@@ -410,6 +414,42 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const beanVersion = recipe.id === mexicanPintoBeansId && !version.savedAt &&
     (version.number === 2 || version.number === 3 || version.number === 4) ? version.number : undefined;
   const weightVersion = beanVersion === 2 ? undefined : beanVersion;
+  const beanKey = beanVersion ? `${recipe.id}:${beanVersion}` : undefined;
+  const [beanMethod, setBeanMethod, resetBeanMethod] = useRecipeSetting<"inner-pot" | "pot-in-pot">(
+    beanKey && `${beanKey}:method`, "inner-pot",
+    (value): value is "inner-pot" | "pot-in-pot" => value === "inner-pot" || value === "pot-in-pot",
+  );
+  const [scaleBeansForStorage, setScaleBeansForStorage, resetBeanStorage] = useRecipeSetting(
+    beanKey && `${beanKey}:scale-for-storage`, false, (value): value is boolean => typeof value === "boolean",
+  );
+  const [beanCapacity, setBeanCapacity, resetBeanCapacity] = useRecipeSetting(
+    beanKey && `${beanKey}:pot-in-pot-capacity`, String(beanBowlDefaultMl),
+    (value): value is string => typeof value === "string" && beanBowlCapacity(value) !== undefined,
+  );
+  const [storageCapacity, setStorageCapacity, resetStorageCapacity] = useRecipeSetting(
+    beanKey && `${beanKey}:storage-capacity`, "2300",
+    (value): value is string => {
+      const capacity = typeof value === "string" ? beanBowlCapacity(value) : undefined;
+      return capacity !== undefined && (!weightVersion || capacity >= beanWaterPlans[weightVersion].minStorageBowlMl);
+    },
+  );
+  const [beanWeight, setBeanWeight, resetBeanWeight] = useRecipeSetting(
+    weightVersion ? `${beanKey}:weight` : undefined, String(defaultBeanGrams),
+    (value): value is string => {
+      const grams = typeof value === "string" ? Number(value) : NaN;
+      return Boolean(weightVersion && Number.isInteger(grams) &&
+        grams >= beanWaterPlans[weightVersion].minBeanGrams && grams <= maxBeanGrams);
+    },
+  );
+
+  function resetBeans() {
+    resetBeanMethod();
+    resetBeanStorage();
+    resetBeanCapacity();
+    resetStorageCapacity();
+    resetBeanWeight();
+  }
+
   const useBowl = beanMethod === "pot-in-pot" || scaleBeansForStorage;
   const storageBowl = weightVersion && beanMethod === "inner-pot";
   const capacity = storageBowl ? storageCapacity : beanCapacity;
@@ -422,8 +462,16 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensVersion = recipe.id === sesameGarlicGreensId && !version.savedAt &&
     (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5)
     ? version.number : undefined;
-  const [greens, setGreens] = useState<Greens>(greensVersion === 5 ? "soybean" : defaultGreens);
-  const [greensWeight, setGreensWeight] = useState(String(referenceWeight));
+  const greensKey = greensVersion ? `${recipe.id}:${greensVersion}` : undefined;
+  const [greens, setGreens, resetGreens] = useRecipeSetting<Greens>(
+    greensKey && `${greensKey}:type`, greensVersion === 5 ? "soybean" : defaultGreens,
+    (value): value is Greens => typeof value === "string" && Object.hasOwn(greensOptions, value) &&
+      (greensVersion === 5 || value !== "soybean"),
+  );
+  const [greensWeight, setGreensWeight, resetGreensWeight] = useRecipeSetting(
+    greensKey && `${greensKey}:weight`, String(referenceWeight),
+    (value): value is string => typeof value === "string" && weightInGrams(value, "g") !== undefined,
+  );
   const greensGrams = Number(greensWeight);
   const greensReady = greensVersion !== 5 || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
   const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
@@ -459,7 +507,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const weightIngredient = scaler?.ingredient ?? (roastScaler ? "chuck roast" : oxtailScaler ? "oxtail" : "salmon");
   const weightPresets = scaler?.presets ?? (roastScaler ? roastPresets : oxtailScaler ? oxtailPresets : salmonPresets);
   const weightFallback = scaler?.fallback ?? (roastScaler ? "5 lb" : oxtailScaler ? "original 1,955 g (4.31 lb)" : "original 1,134 g (2.5 lb)");
-  const weightScaler = (scaler || roastScaler || salmonVersion || oxtailScaler) && <section className="weight-scaler" aria-labelledby="weight-scaler-title">
+  const weightScaler = canScaleWeight && <section className="weight-scaler" aria-labelledby="weight-scaler-title">
     <h3 id="weight-scaler-title">Scale by {roastScaler ? "meat" : weightIngredient} weight</h3>
     <div className="greens-weight">
       <label htmlFor="recipe-weight">{scaler?.label ?? `${oxtailScaler ? "Frozen" : "Raw"} ${weightIngredient} weight`}</label>
@@ -482,7 +530,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         aria-pressed={Number(weightInput) === preset} onClick={() => changeWeight(String(preset))}>
         {weightFormat.format(preset)} {unit}
       </button>)}
-      {scaler && <button type="button" className="button secondary" onClick={resetScaler}>Reset to defaults</button>}
+      <button type="button" className="button secondary" onClick={resetScaler}>Reset to defaults</button>
     </div>
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
@@ -527,7 +575,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
-        batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} />}
+        batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} onReset={resetBeans} />}
       {scaler?.choice && scalerChoice && <section className="weight-scaler recipe-choice" aria-labelledby="scaler-choice-title">
         <h3 id="scaler-choice-title">{scaler.choice.title}</h3>
         <div className="greens-presets" role="group" aria-labelledby="scaler-choice-title">
@@ -542,6 +590,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <div className="greens-presets" role="group" aria-label="Number of quiches">
           {([1, 2] as const).map((count) => <button key={count} type="button" className="button secondary"
             aria-pressed={quiches === count} onClick={() => setQuiches(count)}>{count} {count === 1 ? "quiche" : "quiches"}</button>)}
+          <button type="button" className="button secondary" onClick={resetQuiches}>Reset to defaults</button>
         </div>
         <p className="greens-help" role="status">Ingredients and directions update. The bake time stays the same.</p>
       </section>}
@@ -557,7 +606,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
       </section>}
       {greensVersion && <GreensCalculator version={greensVersion} greens={greens} setGreens={setGreens}
-        weight={greensWeight} setWeight={setGreensWeight} />}
+        weight={greensWeight} setWeight={setGreensWeight} onReset={() => {
+          resetGreens();
+          resetGreensWeight();
+        }} />}
       {salmonVersion && weightScaler}
       {greensReady && <div className="recipe-instructions">
         <section>

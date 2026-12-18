@@ -8,12 +8,13 @@ import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, soybeanC
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];
 
-export function GreensCalculator({ version, greens, setGreens, weight, setWeight }: {
+export function GreensCalculator({ version, greens, setGreens, weight, setWeight, onReset }: {
   version: GreensRecipeVersion;
   greens: Greens;
   setGreens: (greens: Greens) => void;
   weight: string;
   setWeight: (weight: string) => void;
+  onReset: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState<"copied" | "manual">();
   const grams = Number(weight);
@@ -65,6 +66,10 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
     <div className="greens-presets" role="group" aria-label="Preset weights">
       {presets.map((preset) => <button key={preset} type="button" className="button secondary"
         aria-pressed={grams === preset} onClick={() => changeWeight(String(preset))}>{preset} g</button>)}
+      <button type="button" className="button secondary" onClick={() => {
+        onReset();
+        setCopyStatus(undefined);
+      }}>Reset to defaults</button>
     </div>
     {valid ? <>
       <dl className="greens-summary" aria-live="polite">

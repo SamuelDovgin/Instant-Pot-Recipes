@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { scaleSeedPremix, seedPremixReferenceGrams, type SeedPremixRatio } from "../lib/berry-kefir-smoothie";
+import { berryKefirSmoothieId, scaleSeedPremix, seedPremixReferenceGrams, type SeedPremixRatio } from "../lib/berry-kefir-smoothie";
 import { formatGrams } from "../lib/weight";
+import { useRecipeSetting } from "./use-recipe-setting";
 
 const presets = [350, seedPremixReferenceGrams, 1000];
 
 export function SeedPremixCalculator() {
-  const [ratio, setRatio] = useState<SeedPremixRatio>("proposed");
-  const [weight, setWeight] = useState(String(seedPremixReferenceGrams));
+  const [ratio, setRatio, resetRatio] = useRecipeSetting<SeedPremixRatio>(
+    `${berryKefirSmoothieId}:premix-ratio`, "proposed",
+    (value): value is SeedPremixRatio => value === "proposed" || value === "original",
+  );
+  const [weight, setWeight, resetWeight] = useRecipeSetting(
+    `${berryKefirSmoothieId}:premix-weight`, String(seedPremixReferenceGrams),
+    (value): value is string => typeof value === "string" && Number.isSafeInteger(Number(value)) && Number(value) > 0,
+  );
   const grams = Number(weight);
   const amounts = scaleSeedPremix(grams, ratio);
 
@@ -31,6 +37,10 @@ export function SeedPremixCalculator() {
     <div className="greens-presets" role="group" aria-label="Preset premix weights">
       {presets.map((preset) => <button key={preset} type="button" className="button secondary"
         aria-pressed={grams === preset} onClick={() => setWeight(String(preset))}>{formatGrams(preset)}</button>)}
+      <button type="button" className="button secondary" onClick={() => {
+        resetWeight();
+        resetRatio();
+      }}>Reset to defaults</button>
     </div>
     <div aria-live="polite" aria-atomic="true">
       {amounts ? <dl className="settings-grid seed-premix-amounts">
