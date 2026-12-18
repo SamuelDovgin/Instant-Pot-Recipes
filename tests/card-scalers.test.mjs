@@ -22,8 +22,7 @@ const eggs = "hard-boiled-eggs-4-5-5";
 const smoothie = "berry-kefir-smoothie";
 
 const scaled = [[risotto, 3], [butter, 4], [chicken, 2], [burgers, 4]];
-// The risotto's weight input arrived in Version 3, and Version 4 (the rice choice) is the newest.
-const added = [[risotto, 4], ...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
+const added = [[risotto, 5], ...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
 
 const recipeOf = (id) => starterRecipes.find((recipe) => recipe.id === id);
 const entryOf = (id, number) => recipeOf(id).versions.find((version) => version.number === number).entry;
@@ -239,4 +238,20 @@ test("the jasmine alternative follows the tested jasmine swap and splits above 8
       assert.match(line, /^(?:About |Under |Up to about )?[\d,.]+(?:–[\d,.]+)? g\b/, line);
     }
   }
+});
+
+test("the latest risotto scales the finishing salt and liquid for both rice choices", () => {
+  const scaler = cardScaler(risotto, 5);
+  for (const rice of ["arborio", "jasmine"]) {
+    const card = scaler.scale(500, rice);
+    assert.ok(card.ingredients.includes("½ tsp fine salt, for finishing"));
+    assert.ok(card.ingredients.includes("About 79 g (⅓ US cup) warm water or low-sodium stock, for finishing"));
+    assert.ok(card.steps.some((step) => step.startsWith("Finish.") && step.includes("½ tsp fine salt")));
+    assert.ok(card.steps.some((step) => step.includes("Once the rice is cooked") && step.includes("79 g (⅓ US cup)")));
+
+    const halfBatch = scaler.scale(250, rice);
+    assert.ok(halfBatch.ingredients.includes("¼ tsp fine salt, for finishing"));
+    assert.match(find(halfBatch, "warm water or low-sodium stock, for finishing"), /^About 40 g /);
+  }
+  assert.deepEqual(entryOf(risotto, 5).ingredients, scaler.scale(500).ingredients);
 });

@@ -8,9 +8,12 @@ import { starterRecipes } from "../lib/recipes.ts";
 
 const gramWeight = /^(?:About |Under |Up to about |<)?[\d,.]+(?:–[\d,.]+)? g\b/;
 
-function assertIngredientWeights(entry, allowOxtailSpices = false) {
+const oxtailSpices = /^(?:A pinch of|[\d⅛¼⅜½⅝¾⅞]+ tsp) (?:pure ground or granulated dried ginger|ground black pepper|MSG|gochugaru)/;
+const risottoSpices = /^(?:A scant ½ tsp|[\d⅛¼⅜½⅝¾⅞]+ tsp) (?:fine salt|dried thyme|ground black pepper|MSG)\b/;
+
+function assertIngredientWeights(entry, spoonSeasonings) {
   for (const ingredient of [...entry.ingredients, ...(entry.optionalIngredients ?? [])]) {
-    if (allowOxtailSpices && /^(?:A pinch of|[\d⅛¼⅜½⅝¾⅞]+ tsp) (?:pure ground or granulated dried ginger|ground black pepper|MSG|gochugaru)/.test(ingredient)) continue;
+    if (spoonSeasonings?.test(ingredient)) continue;
     assert.match(ingredient, gramWeight, ingredient);
   }
 }
@@ -22,7 +25,9 @@ test("each built-in card includes gram weights, including optional ingredients",
         // The stock uses all parts left after carving, so the batch determines the weight.
         ? entry.ingredients.filter((ingredient) => !ingredient.endsWith("from 1 cooked chicken (weight varies)"))
         : entry.ingredients;
-      assertIngredientWeights({ ...entry, ingredients }, recipe.id === koreanOxtailSoupId && number === 6);
+      const spoonSeasonings = recipe.id === koreanOxtailSoupId && number === 6 ? oxtailSpices
+        : recipe.id === "oyster-mushroom-risotto" && number === 5 ? risottoSpices : undefined;
+      assertIngredientWeights({ ...entry, ingredients }, spoonSeasonings);
     }
   }
 });
@@ -44,7 +49,7 @@ test("scaled ingredient lists keep gram weights for seasonings and optional ingr
       }
     }
     for (const version of [4, 5, 6]) {
-      assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor, version), version === 6);
+      assertIngredientWeights(scaleKoreanOxtailSoup(oxtailReferenceGrams * factor, version), version === 6 ? oxtailSpices : undefined);
     }
   }
 });
