@@ -258,11 +258,11 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
 
 test("the latest risotto scales onion and finishing amounts from the 200 g mushroom batch", () => {
   const version = latest(recipeOf(risotto));
-  assert.equal(version.number, 8);
+  assert.equal(version.number, 9);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);
 
-  const scaler = cardScaler(risotto, 8);
+  const scaler = cardScaler(risotto, 9);
   for (const rice of ["arborio", "jasmine"]) {
     for (const grams of [200, 250, 500]) {
       const card = scaler.scale(grams, rice);
@@ -271,6 +271,10 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
       assert.ok(card.ingredients.includes(`About ${grams === 500 ? "220 g (2 medium)" : "110 g (1 medium)"} yellow onion, finely diced`));
       assert.ok(card.steps.some((step) => step.includes("Cook the yellow onion")));
       assert.ok(!lines(card).some((line) => /shallot/i.test(line)));
+      const vinegar = grams === 500 ? "1 tsp" : "½ tsp";
+      const deglazingStock = grams === 500 ? "120 g (½ US cup)" : "60 g (¼ US cup)";
+      assert.ok(card.ingredients.some((line) => line.includes(`${deglazingStock} extra low-sodium stock plus ${vinegar} unseasoned rice vinegar`)));
+      assert.ok(card.steps.some((step) => step.includes("scrape up all the browned bits") && step.includes(vinegar)));
       const salt = grams === 500 ? "1 tsp" : "½ tsp";
       const liquid = grams === 500 ? "158 g (⅔ US cup)" : "79 g (⅓ US cup)";
       assert.ok(card.ingredients.includes(`${salt} fine salt, for finishing`));

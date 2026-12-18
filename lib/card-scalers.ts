@@ -74,6 +74,21 @@ const risottoWithRiceChoice: CardScaler = {
     : risotto.help(grams),
 };
 
+const risottoWithYellowOnion: CardScaler = {
+  ...risottoWithRiceChoice,
+  choice: {
+    title: "Which rice",
+    options: [
+      { id: "arborio", label: "Arborio rice" },
+      { id: "jasmine", label: "Jasmine rice" },
+    ],
+    defaultId: "arborio",
+    help: (rice) => rice === "jasmine"
+      ? "Jasmine rice uses more stock and cooks for 10 minutes on High."
+      : "Arborio rice cooks for 5 minutes on High.",
+  },
+};
+
 const butterChicken: CardScaler = {
   ingredient: "thigh",
   label: "Raw boneless thigh weight",
@@ -173,19 +188,12 @@ const scalers: Record<string, CardScaler | undefined> = {
     scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 7),
   },
   [`${oysterMushroomRisottoId}:8`]: {
-    ...risottoWithRiceChoice,
-    choice: {
-      title: "Which rice",
-      options: [
-        { id: "arborio", label: "Arborio rice" },
-        { id: "jasmine", label: "Jasmine rice" },
-      ],
-      defaultId: "arborio",
-      help: (rice) => rice === "jasmine"
-        ? "Jasmine rice uses more stock and cooks for 10 minutes on High."
-        : "Arborio rice cooks for 5 minutes on High.",
-    },
+    ...risottoWithYellowOnion,
     scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 8),
+  },
+  [`${oysterMushroomRisottoId}:9`]: {
+    ...risottoWithYellowOnion,
+    scale: (grams, rice) => scaleOysterMushroomRisotto(grams, rice === "jasmine" ? "jasmine" : "arborio", 9),
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
