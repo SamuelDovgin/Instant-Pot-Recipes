@@ -2,7 +2,7 @@
 // keep their own wiring in app/diary.tsx.
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
-import { butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
+import { butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
@@ -230,6 +230,26 @@ const scalers: Record<string, CardScaler | undefined> = {
   "classic-instant-pot-butter-chicken:6": {
     ...butterChickenWithChoice,
     scale: (grams, mode = "fit") => scaleButterChicken(grams, mode, true),
+  },
+  "classic-instant-pot-butter-chicken:7": {
+    ...butterChickenWithChoice,
+    defaultGrams: butterChickenCookedGrams,
+    defaultUnit: "lb",
+    fallback: "2,404 g (5.3 lb)",
+    presets: { g: [1361, 1815, butterChickenCookedGrams], lb: [3, 4, 5.3] },
+    choice: {
+      ...butterChickenWithChoice.choice!,
+      help: (mode) => mode === "match"
+        ? "Keep scaled stock and all tomatoes in the pressure stage; split into batches as needed. Tomatoes round to whole 28 oz cans within 15%."
+        : "Use about 612 g stock per pressure batch. Try one full 28 oz tomato can before cooking and reserve the rest for reduction, as observed at 5.3 lb. Check PC MAX.",
+    },
+    scale: (grams, mode = "fit") => scaleButterChicken(grams, mode, false, true),
+    help: (grams, mode) => {
+      const batch = butterChickenCanPlan(grams, mode);
+      return batch.count > 1
+        ? `For this weight and sauce choice, ${perBatch(batch.count, batch.grams)} Check each loaded pot below PC MAX.`
+        : "Check the loaded pot below PC MAX; hold back more tomato or split the chicken if needed. The 5.3 lb fit is a cooking observation. Stock and can measures are approximate.";
+    },
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,

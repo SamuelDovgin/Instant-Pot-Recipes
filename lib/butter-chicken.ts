@@ -109,9 +109,40 @@ function tomatoes(factor: number) {
   return `${aboutGrams(scaled)} (about ${kitchenNumber(factor, 4) || "¼"} of a 28 oz can) crushed tomatoes`;
 }
 
+// Version 7 rounds within 15% of a whole 28 oz can, including 5.3 lb → two cans.
+export function butterChickenCanTomatoes(thighGrams: number) {
+  const scaled = canGrams * thighGrams / butterChickenReferenceGrams;
+  const cans = Math.round(scaled / canGrams);
+  return cans >= 1 && Math.abs(scaled - cans * canGrams) <= 0.15 * cans * canGrams
+    ? cans * canGrams
+    : Math.round(scaled);
+}
+
+export const butterChickenCookedGrams = Math.round(5.3 * gramsPerPound);
+const extraStockGrams = 237; // About one US cup added during the December 19 cook.
+
+export function butterChickenCanPlan(totalGrams: number, mode = "fit") {
+  const fit = mode !== "match";
+  const maxGrams = butterChickenReferenceGrams * (fit
+    ? (workingFillMl - minimumStockGrams - extraStockGrams) / chickenAndAromaticsMl
+    : workingFillMl / (chickenAndAromaticsMl + canGrams * 1.15 + minimumStockGrams));
+  const count = Math.max(1, Math.ceil(totalGrams / maxGrams));
+  const grams = totalGrams / count;
+  const tomatoGrams = butterChickenCanTomatoes(grams);
+  const stock = fit ? minimumStockGrams + extraStockGrams : Math.max(minimumStockGrams, Math.round(minimumStockGrams * grams / butterChickenReferenceGrams));
+  return { count, grams, stock, tomatoGrams, reserve: fit ? Math.max(0, tomatoGrams - canGrams) : 0 };
+}
+
+function canTomatoMeasure(grams: number) {
+  const cans = grams / canGrams;
+  return Number.isInteger(cans)
+    ? `${gramText(grams)} (${cans === 1 ? "one 28 oz can" : `${cans} 28 oz cans`})`
+    : `${gramText(grams)} (about ${kitchenNumber(cans, 8) || "⅛"} of a 28 oz can)`;
+}
+
 // Version 4 scales by the raw boneless thighs. At 1,361 g it reproduces Version 3's amounts.
-export function scaleButterChicken(thighGrams: number, mode?: string, showTurmericGrams = false) {
-  const plan = mode ? butterChickenPlan(thighGrams, mode) : undefined;
+export function scaleButterChicken(thighGrams: number, mode?: string, showTurmericGrams = false, canFriendly = false) {
+  const plan = mode ? (canFriendly ? butterChickenCanPlan(thighGrams, mode) : butterChickenPlan(thighGrams, mode)) : undefined;
   const { count, grams } = plan ?? butterChickenBatches(thighGrams);
   const factor = grams / butterChickenReferenceGrams;
   const load = factor < 0.7 ? "small" : factor > 1.15 ? "large" : "standard";
@@ -121,9 +152,9 @@ export function scaleButterChicken(thighGrams: number, mode?: string, showTurmer
 
   function seasoning(baseGrams: number, baseTsp: number) {
     const spoons = spoonMeasure(baseTsp * factor);
-    return plan && baseTsp * factor <= 1 ? spoons : `${aboutGrams(baseGrams * factor)} (${spoons})`;
+    return canFriendly || (plan && baseTsp * factor <= 1) ? spoons : `${aboutGrams(baseGrams * factor)} (${spoons})`;
   }
-  const turmeric = showTurmericGrams
+  const turmeric = showTurmericGrams && !canFriendly
     ? `${aboutGrams(1.5 * factor)} (${spoonMeasure(0.5 * factor)})`
     : seasoning(1.5, 0.5);
   const thighs = `${gramText(grams)} (${poundNumber(grams / gramsPerPound)} lb)`;
@@ -147,7 +178,9 @@ export function scaleButterChicken(thighGrams: number, mode?: string, showTurmer
   const fullRelease = load === "large" ? "25–40" : "20–35";
   const reduction = load === "large" || startsThin ? "15–30" : "10–20";
 
-  const layer = plan?.reserve
+  const layer = canFriendly && plan
+    ? `Layer ${canTomatoMeasure(plan.tomatoGrams - plan.reserve)} crushed tomatoes over the chicken. ${plan.reserve ? `Reserve ${canTomatoMeasure(plan.reserve)} crushed tomatoes for reduction. ` : ""}Spoon all the tomato paste on top before pressure cooking; do not stir the tomato layer into the stock.`
+    : plan?.reserve
     ? `Set aside ${gramText(plan.reserve)} crushed tomatoes for the uncovered simmer. ${plan.reserve < plan.tomatoGrams ? "Layer the rest over the thighs. " : ""}Spoon the paste on top without stirring.`
     : "Pour the crushed tomatoes over the chicken and spoon the tomato paste on top. Leave the tomato layer undisturbed and keep everything below PC MAX.";
 
@@ -169,11 +202,11 @@ export function scaleButterChicken(thighGrams: number, mode?: string, showTurmer
       `${gramText(150 * factor)} (about ${kitchenNumber(Math.max(0.25, factor), 4)} medium) yellow or white onion, finely diced`,
       `${aboutGrams(18 * factor)} (${cloveCount(6 * factor)}) garlic, minced, for the sauce`,
       `${aboutGrams(6 * factor)} (${spoonMeasure(3 * factor)}) fresh ginger, grated, for the sauce`,
-      plan ? `${gramText(plan.tomatoGrams)} (about ${cupMeasure(plan.tomatoGrams / 242)}) crushed tomatoes` : tomatoes(factor),
+      canFriendly && plan ? `${canTomatoMeasure(plan.tomatoGrams)} crushed tomatoes` : plan ? `${gramText(plan.tomatoGrams)} (about ${cupMeasure(plan.tomatoGrams / 242)}) crushed tomatoes` : tomatoes(factor),
       `${gramText(48 * factor)} (${spoonMeasure(9 * factor)}) tomato paste`,
-      `${aboutGrams(stock)} (${gramNumber(stock)} mL or about ${(stock / 236.588).toFixed(1)} US cups) unsalted chicken stock`,
+      `${aboutGrams(stock)} (${canFriendly ? `about ${cupMeasure(stock / 236.588)}` : `${gramNumber(stock)} mL or about ${(stock / 236.588).toFixed(1)} US cups`}) unsalted chicken stock`,
       `${gramText(240 * factor)} (${cupMeasure(factor)}) heavy whipping cream`,
-      `${range(7, 8)} (${spoonMeasure(3 * factor)}) garam masala, for the sauce`,
+      `${canFriendly ? spoonMeasure(3 * factor) : `${range(7, 8)} (${spoonMeasure(3 * factor)})`} garam masala, for the sauce`,
       `${seasoning(7, 3)} sweet paprika, for the sauce`,
       `${seasoning(2, 1)} ground cumin, for the sauce`,
       `${seasoning(4, 2)} ground coriander, for the sauce`,
@@ -182,7 +215,7 @@ export function scaleButterChicken(thighGrams: number, mode?: string, showTurmer
       `${seasoning(2.5, 1)} garam masala, for finishing`,
       `${seasoning(2, 0.5)} MSG (optional)`,
       `${seasoning(0.5, 0.25)} cayenne (optional)`,
-      `${range(4, 8)} (${spoonRange(factor, 2 * factor)}) sugar, only if needed`,
+      `${canFriendly ? spoonRange(factor, 2 * factor) : `${range(4, 8)} (${spoonRange(factor, 2 * factor)})`} sugar, only if needed`,
       `${seasoning(1.5, 2)} crushed kasuri methi (optional)`,
       `${gramText(10 * factor)} (${cupMeasure(factor / 4)}) fresh cilantro (optional)`,
       `${aboutGrams(555 * factor)} (${cupMeasure(3 * factor)}) dry basmati rice, for serving`,
@@ -192,16 +225,16 @@ export function scaleButterChicken(thighGrams: number, mode?: string, showTurmer
       `Marinate. Trim excess fat and leave the thighs whole. Mix the yogurt, lemon juice, marinade garlic and ginger, garam masala, paprika, cumin, turmeric, and ${gramText(marinadeSalt)} salt. Coat the thighs, cover, and refrigerate at least 30 minutes. Allow 2–4 hours if you have time or 8–12 hours overnight.`,
       `Sear. Preheat Sauté · Custom at level 5 with the lid off. Shake excess marinade off the thighs and discard the leftover raw marinade. Use the ${gramText(searOil)} (${spoonMeasure(searOil / (14 / 3))}) oil across ${searBatches}. Sear for 2–3 minutes per side until golden in spots, then transfer to a plate. Remove any blackened residue before building the sauce.`,
       `Sauté the aromatics. Set Sauté · Custom to level 3. Melt ${gramText(sauteButter)} (${spoonsOfButter(sauteButter)}) of the butter and cook the diced onion for 4–6 minutes. Add the sauce garlic and ginger and cook 30–60 seconds. Stir in the sauce garam masala, paprika, cumin, coriander, turmeric, and optional cayenne for 20–30 seconds. Press Cancel.`,
-      `Deglaze and layer. Add the ${gramNumber(stock)} mL unsalted stock and scrape the bottom clean. Return the chicken and juices and add the sauce salt, reducing it if the stock is salted. ${layer}${plan ? " Check the loaded pot before sealing. If it reaches PC MAX, hold back more crushed tomatoes for the simmer. If still at the line, divide into batches with at least 375 mL stock each." : ""}`,
+      `Deglaze and layer. Add ${canFriendly ? `${aboutGrams(stock).toLowerCase()} (about ${cupMeasure(stock / 236.588)})` : `the ${gramNumber(stock)} mL`} unsalted stock and scrape the bottom clean. Return the chicken and juices and add the sauce salt, reducing it if the stock is salted. ${layer}${plan ? " Check the loaded pot before sealing. If it reaches PC MAX, hold back more crushed tomatoes for the simmer. If still at the line, divide into batches with at least 375 mL stock each." : ""}`,
       `Pressure cook. Set the switch to Seal. Select Pressure Cook · Custom · High for 5 minutes, Keep Warm Off, and Vent Reminder ${plan ? "Off" : "10 minutes"}. Press Start and set a ${checkIn}-minute phone check-in.`,
       plan ? "Release and check. Leave on Seal for a full natural release. Open once the float valve drops. Check several of the thickest thighs for 165°F (74°C) and simmer until they reach temperature if needed." : "Release and check. When the cook cycle ends, wait 10 minutes with the switch on Seal. If pressure remains, vent only if suitable for your cooker and the sauce. Use full natural release if the contents are thick or foamy or if liquid sputters. Open only once the float valve drops. Check the thickest thighs for 165°F (74°C) and continue cooking if needed.",
-      `Reduce the sauce. Lift the chicken out with tongs and stir in the tomato paste.${plan ? " Add any reserved tomatoes and bring to a simmer." : ""} Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for ${reduction} minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.`,
+      `Reduce the sauce. Lift the chicken out with tongs and stir in the tomato paste.${canFriendly && plan?.reserve ? ` Add the reserved ${canTomatoMeasure(plan.reserve)} crushed tomatoes now and bring to a simmer.` : plan ? " Add any reserved tomatoes and bring to a simmer." : ""} Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for ${reduction} minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.`,
       `Finish. Lower Sauté to level 1. Stir in the remaining ${gramText(finishingButter)} (${spoonsOfButter(finishingButter)}) butter, then slowly add the cream. Add the finishing garam masala, optional MSG, and crushed kasuri methi. Cut the thighs into bite-sized pieces and return them and their juices to the sauce. Simmer gently for 3–5 minutes, taste, and press Cancel.`,
       "Adjust and serve. Taste before adding sugar. A little salt can lift a bland sauce, cream can soften a tomato-forward sauce, and a little lemon juice can cut richness. Serve with basmati rice and optional naan and cilantro. Refrigerate leftovers within 2 hours and use within 3–4 days, or freeze for up to 3 months for best quality.",
     ],
     notes: [
       plan ? `From Start, allow about ${pressurize} minutes or longer to pressurize, 5 minutes on High and about ${fullRelease} minutes for full natural release. Plan on roughly ${load === "small" ? "33–55" : load === "large" ? "42–67" : "35–60"} minutes to opening, sometimes longer. Check the display ${checkIn} minutes after Start and wait for the float valve to drop. Allow extra time for searing and reduction.` : `Timing from Start: allow about ${pressurize} min to pressurize, 5 min on High, and 10 min of natural release, for roughly ${toRelease} min to the release check. Set a ${checkIn}-minute phone check-in from Start. Full natural release may take about ${fullRelease} min after cooking, or longer with a larger or thicker batch. Add prep, browning, and reduction to the pressure-stage time. The 50–70 min cooking estimate excludes marination.`,
-      plan ? "Amounts are per pressure batch. Cook the rice separately. Sear the thighs in single layers before pressure cooking." : "Scaling: enter the raw thigh weight before trimming. Everything follows the 3 lb batch. The stock never drops below the 375 mL the 6-quart Pro needs, so smaller batches start thinner and need a longer simmer. More than 4 lb (1.8 kg) cooks as two or more batches. The 5 minutes on High follows the size of the thighs, not the total weight.",
+      canFriendly ? "December 19, 2026 cooking note: at about 2,404 g (5.3 lb) thighs, the cook reported fitting one full 794 g (28 oz) can and all the tomato paste before pressure cooking, with the second can planned for reduction. Fit mode records about 237 g (1 US cup) extra stock beyond the previous 375 g, for about 612 g total. This is an observed fit, not a guaranteed capacity; hold back more tomato or split the load if needed. Tomatoes round to whole 28 oz cans within 15%; other ingredients still scale with chicken weight. Amounts are per pressure batch. Cook rice separately." : plan ? "Amounts are per pressure batch. Cook the rice separately. Sear the thighs in single layers before pressure cooking." : "Scaling: enter the raw thigh weight before trimming. Everything follows the 3 lb batch. The stock never drops below the 375 mL the 6-quart Pro needs, so smaller batches start thinner and need a longer simmer. More than 4 lb (1.8 kg) cooks as two or more batches. The 5 minutes on High follows the size of the thighs, not the total weight.",
       "This 3 lb adaptation is inspired by Amy + Jacky’s tested recipe. The larger batch and revised ingredients have their own timing and consistency variables. The original draft has the detailed seasoning adjustments and grocery list.",
     ].join("\n\n"),
   };
@@ -225,4 +258,10 @@ export const weighedTurmericButterChicken: Entry = {
   ...classicButterChickenWithBatchChoice,
   ...scaleButterChicken(butterChickenReferenceGrams, "fit", true),
   change: "Added estimated gram weights alongside teaspoons for ground turmeric in the marinade and sauce.",
+};
+
+export const canFriendlyButterChicken: Entry = {
+  ...weighedTurmericButterChicken,
+  ...scaleButterChicken(butterChickenCookedGrams, "fit", false, true),
+  change: "December 19, 2026: recorded a 5.3 lb cook with about 1 extra US cup stock, one full 28 oz tomato can and all the paste before pressure cooking, and the second can for reduction. Round nearby tomato amounts to whole 28 oz cans.",
 };
