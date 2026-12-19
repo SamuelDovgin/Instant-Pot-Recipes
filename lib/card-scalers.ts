@@ -2,7 +2,7 @@
 // keep their own wiring in app/diary.tsx.
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
-import { butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
+import { butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
@@ -96,12 +96,31 @@ const butterChicken: CardScaler = {
   defaultUnit: "g",
   fallback: "1,361 g (3 lb)",
   presets: { g: [680, 907, butterChickenReferenceGrams, 1815], lb: [1.5, 2, 3, 4] },
-  scale: scaleButterChicken,
+  scale: (grams) => scaleButterChicken(grams),
   help: (grams) => {
     const batch = butterChickenBatches(grams);
     return `Ingredients, servings, and directions update as you type. ${measures}${batch.grams < 0.95 * butterChickenReferenceGrams
       ? " The stock stays at the 375 mL minimum, so simmer the sauce longer."
       : ""}${batch.count > 1 ? ` More than 4 lb (1.8 kg) doesn’t fit in one pot, so ${perBatch(batch.count, batch.grams)}` : ""}`;
+  },
+};
+
+const butterChickenWithChoice: CardScaler = {
+  ...butterChicken,
+  choice: {
+    title: "Sauce and batch size",
+    defaultId: "fit",
+    options: [{ id: "fit", label: "Fit in one batch" }, { id: "match", label: "True match" }],
+    help: (mode) => mode === "match"
+      ? "Keep the original sauce proportions, with at least 375 mL stock per pressure batch."
+      : "Use less stock when needed and finish any reserved tomatoes after pressure cooking.",
+  },
+  scale: (grams, mode = "fit") => scaleButterChicken(grams, mode),
+  help: (grams, mode) => {
+    const batch = butterChickenPlan(grams, mode);
+    return batch.count > 1
+      ? `For this weight and sauce choice, ${perBatch(batch.count, batch.grams)}`
+      : "One pressure batch planned. Check that the loaded pot is below PC MAX before sealing.";
   },
 };
 
@@ -207,6 +226,7 @@ const scalers: Record<string, CardScaler | undefined> = {
       : risottoHelp(grams, higherLiquidArborioOnePotGrams, `${higherLiquidArborioOnePotGrams} g with the extra liquid`),
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
+  "classic-instant-pot-butter-chicken:5": butterChickenWithChoice,
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
   [`${thaiRedCurryBologneseId}:1`]: bolognese,

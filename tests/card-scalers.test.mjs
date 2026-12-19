@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
 import { scaleAirFryerBurgers } from "../lib/air-fryer-burgers.ts";
-import { scaleButterChicken } from "../lib/butter-chicken.ts";
+import { butterChickenPlan, scaleButterChicken } from "../lib/butter-chicken.ts";
 import { cardScaler } from "../lib/card-scalers.ts";
 import { scaleQuiche } from "../lib/ham-broccoli-quiche.ts";
 import { scaleOysterMushroomRisotto } from "../lib/oyster-mushroom-risotto.ts";
@@ -22,7 +22,7 @@ const eggs = "hard-boiled-eggs-4-5-5";
 const smoothie = "berry-kefir-smoothie";
 
 const scaled = [[risotto, 3], [butter, 4], [chicken, 2], [burgers, 4]];
-const added = [...scaled.filter(([id]) => id !== risotto), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
+const added = [...scaled.filter(([id]) => id !== risotto && id !== butter), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
 
 const recipeOf = (id) => starterRecipes.find((recipe) => recipe.id === id);
 const entryOf = (id, number) => recipeOf(id).versions.find((version) => version.number === number).entry;
@@ -296,4 +296,20 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
     assert.match(scaler.scale(limit + 1, rice).yield, /2 batches/);
     assert.match(scaler.help(limit + 1, rice), /2 batches/);
   }
+});
+
+test("butter chicken v5 plans the same 5.28 lb weight in either sauce mode", () => {
+  const grams = 5.28 * gramsPerPound;
+  const scaler = cardScaler(butter, 5);
+  assert.equal(latest(recipeOf(butter)).publishedOn, "2026-12-18");
+  assert.match(cardMarkup(butter, 5), /Fit in one batch/);
+  assert.match(cardMarkup(butter, 5), /True match/);
+  const fit = scaler.scale(grams);
+  assert.match(fit.ingredients[0], /2,395 g/);
+  assert.match(find(fit, "unsalted chicken stock"), /375 mL/);
+  assert.match(fit.steps.join(" "), /Set aside 1,033 g/);
+  assert.match(scaler.scale(grams, "match").yield, /2 batches/);
+  assert.equal(butterChickenPlan(6 * gramsPerPound).count, 2);
+  assert.equal(butterChickenPlan(3 * gramsPerPound, "match").reserve, 0);
+  assert.doesNotMatch(fit.notes, /More than 4 lb/);
 });
