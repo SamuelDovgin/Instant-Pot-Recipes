@@ -227,6 +227,10 @@ const scalers: Record<string, CardScaler | undefined> = {
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "classic-instant-pot-butter-chicken:5": butterChickenWithChoice,
+  "classic-instant-pot-butter-chicken:6": {
+    ...butterChickenWithChoice,
+    scale: (grams, mode = "fit") => scaleButterChicken(grams, mode, true),
+  },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
   [`${thaiRedCurryBologneseId}:1`]: bolognese,

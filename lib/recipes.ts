@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
-import { classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice } from "./butter-chicken";
+import { classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
@@ -351,6 +351,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
     revisions: [
       { entry: classicButterChickenByWeight, publishedOn: "2026-12-17" },
       { entry: classicButterChickenWithBatchChoice, publishedOn: "2026-12-18" },
+      { entry: weighedTurmericButterChicken, publishedOn: "2026-12-18" },
     ],
   },
   {

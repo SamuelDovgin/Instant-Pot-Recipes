@@ -110,7 +110,7 @@ function tomatoes(factor: number) {
 }
 
 // Version 4 scales by the raw boneless thighs. At 1,361 g it reproduces Version 3's amounts.
-export function scaleButterChicken(thighGrams: number, mode?: string) {
+export function scaleButterChicken(thighGrams: number, mode?: string, showTurmericGrams = false) {
   const plan = mode ? butterChickenPlan(thighGrams, mode) : undefined;
   const { count, grams } = plan ?? butterChickenBatches(thighGrams);
   const factor = grams / butterChickenReferenceGrams;
@@ -123,6 +123,9 @@ export function scaleButterChicken(thighGrams: number, mode?: string) {
     const spoons = spoonMeasure(baseTsp * factor);
     return plan && baseTsp * factor <= 1 ? spoons : `${aboutGrams(baseGrams * factor)} (${spoons})`;
   }
+  const turmeric = showTurmericGrams
+    ? `${aboutGrams(1.5 * factor)} (${spoonMeasure(0.5 * factor)})`
+    : seasoning(1.5, 0.5);
   const thighs = `${gramText(grams)} (${poundNumber(grams / gramsPerPound)} lb)`;
   const marinadeSalt = 9 * factor;
   const searOil = Math.max(14, 28 * factor);
@@ -159,7 +162,7 @@ export function scaleButterChicken(thighGrams: number, mode?: string) {
       `${seasoning(5, 2)} garam masala, for the marinade`,
       `${seasoning(5, 2)} sweet paprika, for the marinade`,
       `${seasoning(2, 1)} ground cumin, for the marinade`,
-      `${seasoning(1.5, 0.5)} ground turmeric, for the marinade`,
+      `${turmeric} ground turmeric, for the marinade`,
       `${gramText(marinadeSalt)} (${spoonMeasure(1.5 * factor)}) iodized table salt, for the marinade`,
       `${gramText(searOil)} (${spoonMeasure(searOil / (14 / 3))}) neutral oil`,
       `${gramText(butter)} (${sticks ? `${sticks} stick${factor > 1.12 ? "s" : ""} or ` : ""}${spoonsOfButter(butter)}) unsalted butter, divided`,
@@ -174,7 +177,7 @@ export function scaleButterChicken(thighGrams: number, mode?: string) {
       `${seasoning(7, 3)} sweet paprika, for the sauce`,
       `${seasoning(2, 1)} ground cumin, for the sauce`,
       `${seasoning(4, 2)} ground coriander, for the sauce`,
-      `${seasoning(1.5, 0.5)} ground turmeric, for the sauce`,
+      `${turmeric} ground turmeric, for the sauce`,
       `${seasoning(6, 1)} iodized table salt, for the sauce`,
       `${seasoning(2.5, 1)} garam masala, for finishing`,
       `${seasoning(2, 0.5)} MSG (optional)`,
@@ -216,4 +219,10 @@ export const classicButterChickenWithBatchChoice: Entry = {
   description: "Yogurt-marinated thighs with tomato, garam masala, butter, and cream. Marinate at least 30 minutes or overnight.",
   release: "Full natural release",
   change: "Added true-match and one-batch sauce options, a loaded-pot fill check, and full natural release.",
+};
+
+export const weighedTurmericButterChicken: Entry = {
+  ...classicButterChickenWithBatchChoice,
+  ...scaleButterChicken(butterChickenReferenceGrams, "fit", true),
+  change: "Added estimated gram weights alongside teaspoons for ground turmeric in the marinade and sauce.",
 };

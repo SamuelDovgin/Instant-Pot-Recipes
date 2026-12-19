@@ -25,7 +25,7 @@ test("each built-in card includes gram weights, including optional ingredients",
         // The stock uses all parts left after carving, so the batch determines the weight.
         ? entry.ingredients.filter((ingredient) => !ingredient.endsWith("from 1 cooked chicken (weight varies)"))
         : entry.ingredients;
-      const spoonSeasonings = recipe.id === "classic-instant-pot-butter-chicken" && number === 5
+      const spoonSeasonings = recipe.id === "classic-instant-pot-butter-chicken" && (number === 5 || number === 6)
         ? /^(?:a pinch|[1⅛¼⅜½⅝¾⅞]+ tsp) (?:ground cumin|ground turmeric|iodized table salt|garam masala|MSG|cayenne)/
         : recipe.id === koreanOxtailSoupId && number === 6 ? oxtailSpices
         : recipe.id === "oyster-mushroom-risotto" && (number >= 5 && number <= 11) ? risottoSpices : undefined;
