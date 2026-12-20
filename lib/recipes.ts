@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
-import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, weighedTurmericButterChicken } from "./butter-chicken";
+import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
@@ -43,7 +43,8 @@ export const entrySchema = z.object({
   equipment: optionalText(180),
   ingredients: z.array(requiredText(300)).min(1).max(60),
   optionalIngredients: z.array(requiredText(300)).min(1).max(60).optional(),
-  steps: z.array(requiredText(1000)).min(1).max(60),
+  // Step mentions carry their ingredient lines, so a step can run longer than it reads.
+  steps: z.array(requiredText(2000)).min(1).max(60),
   notes: optionalText(2000),
   change: optionalText(500),
   source: optionalText(500).refine((url) => {
@@ -354,6 +355,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
       { entry: classicButterChickenWithBatchChoice, publishedOn: "2026-12-18" },
       { entry: weighedTurmericButterChicken, publishedOn: "2026-12-18" },
       { entry: canFriendlyButterChicken, publishedOn: "2026-12-19" },
+      { entry: stagedButterChicken, publishedOn: "2026-12-20" },
     ],
   },
   {

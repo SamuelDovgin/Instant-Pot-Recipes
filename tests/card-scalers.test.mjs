@@ -301,7 +301,7 @@ test("the latest risotto scales onion and finishing amounts from the 200 g mushr
 test("butter chicken v5 plans the same 5.28 lb weight in either sauce mode", () => {
   const grams = 5.28 * gramsPerPound;
   const scaler = cardScaler(butter, 5);
-  assert.equal(latest(recipeOf(butter)).publishedOn, "2026-12-18");
+  assert.equal(recipeOf(butter).versions.find((version) => version.number === 5).publishedOn, "2026-12-18");
   assert.match(cardMarkup(butter, 5), /Fit in one batch/);
   assert.match(cardMarkup(butter, 5), /True match/);
   const fit = scaler.scale(grams);

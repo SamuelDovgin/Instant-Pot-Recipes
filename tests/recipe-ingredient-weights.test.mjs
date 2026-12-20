@@ -5,6 +5,7 @@ import { koreanOxtailSoupId, oxtailReferenceGrams, scaleKoreanOxtailSoup } from 
 import { scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans.ts";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast.ts";
 import { starterRecipes } from "../lib/recipes.ts";
+import { ingredientLines } from "../lib/recipe-text.ts";
 
 const gramWeight = /^(?:About |Under |Up to about |<)?[\d,.]+(?:–[\d,.]+)? g\b/;
 
@@ -12,7 +13,8 @@ const oxtailSpices = /^(?:A pinch of|[\d⅛¼⅜½⅝¾⅞]+ tsp) (?:pure ground
 const risottoSpices = /^(?:A scant ½ tsp|[\d⅛¼⅜½⅝¾⅞]+ tsp) (?:fine salt|dried thyme|ground black pepper|MSG)\b/;
 
 function assertIngredientWeights(entry, spoonSeasonings) {
-  for (const ingredient of [...entry.ingredients, ...(entry.optionalIngredients ?? [])]) {
+  // Stage headings such as "## Sauce" carry no amount.
+  for (const ingredient of ingredientLines([...entry.ingredients, ...(entry.optionalIngredients ?? [])])) {
     if (spoonSeasonings?.test(ingredient)) continue;
     assert.match(ingredient, gramWeight, ingredient);
   }
@@ -25,8 +27,11 @@ test("each built-in card includes gram weights, including optional ingredients",
         // The stocks use all parts left after carving or picking, so the chicken determines the weight.
         ? entry.ingredients.filter((ingredient) => !/\(weight varies\b/.test(ingredient))
         : entry.ingredients;
+      // Butter chicken Versions 5–7 list some seasonings by spoon alone. From Version 8 every line has grams.
       const spoonSeasonings = recipe.id === "classic-instant-pot-butter-chicken" && (number === 5 || number === 6)
         ? /^(?:a pinch|[1⅛¼⅜½⅝¾⅞]+ tsp) (?:ground cumin|ground turmeric|iodized table salt|garam masala|MSG|cayenne)/
+        : recipe.id === "classic-instant-pot-butter-chicken" && number === 7
+        ? /^(?:a pinch|[\d⅛¼⅜½⅝¾⅞]+ (?:tsp|tbsp)(?: to [\d⅛¼⅜½⅝¾⅞]+ tbsp)?) (?:garam masala|sweet paprika|ground cumin|ground coriander|ground turmeric|iodized table salt|MSG|cayenne|sugar|crushed kasuri methi)/
         : recipe.id === koreanOxtailSoupId && number === 6 ? oxtailSpices
         : recipe.id === "oyster-mushroom-risotto" && (number >= 5 && number <= 11) ? risottoSpices : undefined;
       assertIngredientWeights({ ...entry, ingredients }, spoonSeasonings);

@@ -197,6 +197,16 @@ h1, h2, h3 { font-weight: 500; }
 .ingredients input:checked::before { display: block; content: ""; width: .5rem; height: .29rem; margin-top: -.12rem; border-left: 2px solid white; border-bottom: 2px solid white; transform: rotate(-45deg); }
 .ingredients input:checked + span { color: var(--muted); text-decoration: line-through; }
 .steps li { display: grid; grid-template-columns: 1.55rem 1fr; gap: .53rem; }
+.steps li { position: relative; }
+.ingredient-groups { display: grid; gap: .8rem; margin-top: .67rem; }
+.ingredient-groups .ingredients { margin-top: .35rem; }
+.ingredient-group h4 { margin: 0; color: var(--muted); font-size: .74rem; font-weight: 700; line-height: 1.2; letter-spacing: .07em; text-transform: uppercase; }
+.mention { padding: 0 .14em; border-radius: .25rem; background: var(--rust-tint); color: var(--rust-dark); font-weight: 600; text-decoration: underline dotted #c98f7c; text-decoration-thickness: 1px; text-underline-offset: .2em; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mention:hover, .mention[aria-expanded="true"] { background: #f4d6c6; }
+.mention:focus-visible { outline: 2px solid var(--rust); outline-offset: 1px; }
+.mention-popover { position: absolute; z-index: 5; display: grid; gap: .12rem; width: max-content; max-width: min(20rem, 100%); padding: .4rem .6rem; border: 1px solid #e6c9b9; border-radius: .55rem; background: var(--card); box-shadow: 0 6px 18px #5c331626; color: var(--ink); font-size: .86rem; font-weight: 500; line-height: 1.35; }
+.batch-plan { display: grid; gap: .55rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.batch-plan h4 { margin: 0; font-size: .95rem; }
 .step-number { display: grid; align-items: center; text-align: center; align-self: start; margin-top: .05rem; height: 1.55rem; border-radius: 50%; background: var(--rust-tint); color: var(--rust-dark); font-weight: 700; font-size: .8rem; }
 .cook-notes { margin-top: 1.55rem; padding: .9rem 1rem; border-radius: .65rem; background: #eef0e6; }
 .cook-notes h3 { color: #364734; }

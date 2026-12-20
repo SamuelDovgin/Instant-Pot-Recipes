@@ -12,6 +12,8 @@ test("converts decimal pounds at full precision before rounding the displayed nu
 test("keeps the original gram input and shows a practical pound equivalent", () => {
   assert.equal(weightInGrams("1134", "g"), 1134);
   assert.equal(weightInputValue(1134, "lb"), "2.5");
+  assert.equal(weightInputValue(Math.round(5.3 * 453.59237), "lb"), "5.3");
+  assert.equal(weightInputValue(1000, "lb"), "2.2046");
   assert.ok(Number(weightInputValue(0.001, "lb")) > 0);
 });
 

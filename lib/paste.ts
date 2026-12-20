@@ -41,6 +41,10 @@ export function parseDraft(draft: string) {
       if (label === "preset") result.mode = "Preset";
     } else if (isHeading && !result.title && !activeSection) {
       result.title = line;
+    } else if (activeSection === "ingredients" && !/\d/.test(line) && (isHeading || /[:：]$/.test(line))) {
+      // A sub-heading such as "For the sauce:" starts a stage group, written "## Sauce".
+      const title = line.replace(/[:：]$/, "").replace(/^for (?:the )?/i, "").trim();
+      result.ingredients = [result.ingredients, `## ${title.charAt(0).toUpperCase()}${title.slice(1)}`].filter(Boolean).join("\n");
     } else if (activeSection && activeSection !== "settings") {
       result[activeSection] = [result[activeSection], line].filter(Boolean).join("\n");
     }

@@ -1,5 +1,7 @@
 import { classicButterChickenDraft } from "./classic-butter-chicken-draft";
-import { aboutGrams, cloveCount, cupMeasure, gramNumber, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange } from "./kitchen-measures";
+import { planBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
+import { aboutGrams, butterMeasure, cloveCount, cupMeasure, gramNumber, gramsWithSpoons, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { gramsPerPound } from "./weight";
 
@@ -264,4 +266,127 @@ export const canFriendlyButterChicken: Entry = {
   ...weighedTurmericButterChicken,
   ...scaleButterChicken(butterChickenCookedGrams, "fit", false, true),
   change: "December 19, 2026: recorded a 5.3 lb cook with about 1 extra US cup stock, one full 28 oz tomato can and all the paste before pressure cooking, and the second can for reduction. Round nearby tomato amounts to whole 28 oz cans.",
+};
+
+// Version 8 (December 20, 2026) groups the ingredients by stage, gives every spice its grams, and
+// moves the amounts out of the directions into tappable mentions. Past about 3.75 lb the cook
+// chooses between batches as written and one adjusted batch, which the card opens on because the
+// December 19 cook fit 5.3 lb that way.
+
+/** As written, the load passes PC MAX above about 3.75 lb. Adjusted as on December 19, one pot holds about 5.5 lb. */
+export const butterChickenBatchLimit: BatchLimit = {
+  maxGrams: Math.floor(butterChickenReferenceGrams * workingFillMl / (chickenAndAromaticsMl + canGrams * 1.15 + minimumStockGrams)),
+  reason: "Past about 3.75 lb (1.7 kg) of thighs, the chicken, stock, and tomatoes as written fill the 6-quart pot past PC MAX.",
+  adjusted: {
+    maxGrams: Math.floor(butterChickenReferenceGrams * (workingFillMl - minimumStockGrams - extraStockGrams) / chickenAndAromaticsMl),
+    summary: "Each pot gets about 612 g (2⅝ US cups) stock, one 28 oz can of crushed tomatoes, and all the paste before pressure cooking. The rest of the tomatoes simmer in afterward with the lid off. One pot held 5.3 lb this way on December 19. Check that the loaded pot is below PC MAX before sealing.",
+  },
+};
+
+const batchWords = ["", "one", "two", "three", "four", "five", "six"];
+
+export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId = "tested") {
+  const batches = planBatches(thighGrams, butterChickenBatchLimit, plan);
+  const adjusted = batches.plan === "adjusted";
+  const { count, grams } = batches;
+  const factor = grams / butterChickenReferenceGrams;
+  const load = factor < 0.7 ? "small" : factor > 1.15 ? "large" : "standard";
+  const tomatoGrams = butterChickenCanTomatoes(grams);
+  const potTomatoGrams = adjusted ? Math.min(tomatoGrams, canGrams) : tomatoGrams;
+  const reserveGrams = tomatoGrams - potTomatoGrams;
+  const stockGrams = adjusted ? minimumStockGrams + extraStockGrams : Math.max(minimumStockGrams, Math.round(minimumStockGrams * factor));
+  const startsThin = !adjusted && factor < 0.95;
+  const spice = (baseGrams: number, baseTeaspoons: number, name: string) => `${gramsWithSpoons(baseGrams * factor, baseTeaspoons * factor)} ${name}`;
+  const pieces = (amount: number) => Math.max(1, Math.round(amount * factor));
+  const span = (low: number, high: number) => low === high ? `${low}` : `${low}–${high}`;
+  const servings = `${span(pieces(8), pieces(10))} servings`;
+  const searOil = Math.max(14, 28 * factor);
+  const searFewest = Math.max(1, Math.round(2 * factor));
+  const searMost = Math.max(searFewest, Math.round(3 * factor));
+  const searBatches = searFewest === searMost ? `${searMost} batch${searMost === 1 ? "" : "es"}` : `${searFewest}–${searMost} batches`;
+  const pressurize = { small: "8–15", standard: "10–20", large: "12–22" }[load];
+  const checkIn = { small: 25, standard: 30, large: 35 }[load];
+  const fullRelease = load === "large" ? "25–40" : "20–35";
+  const toOpen = { small: "33–55", standard: "35–60", large: "42–67" }[load];
+  const reduction = load === "large" || startsThin ? "15–30" : "10–20";
+
+  const thighs = `${gramText(grams)} (${poundNumber(grams / gramsPerPound)} lb) boneless, skinless chicken thighs`;
+  const yogurt = `${gramText(120 * factor)} (${cupMeasure(factor / 2)}) plain full-fat Greek yogurt`;
+  const lemon = `${gramText(30 * factor)} (${cupMeasure(factor / 8)}) lemon juice`;
+  const marinadeGarlic = `${aboutGrams(9 * factor)} (${cloveCount(3 * factor)}) garlic, minced`;
+  const marinadeGinger = `${aboutGrams(6 * factor)} (${spoonMeasure(3 * factor)}) fresh ginger, grated`;
+  const marinadeSpices = [spice(5, 2, "garam masala"), spice(5, 2, "sweet paprika"), spice(2, 1, "ground cumin"), spice(1.5, 0.5, "ground turmeric")];
+  const marinadeSalt = `${gramsWithSpoons(9 * factor, 1.5 * factor, true)} iodized table salt`;
+  const marinade = [yogurt, lemon, marinadeGarlic, marinadeGinger, ...marinadeSpices, marinadeSalt];
+
+  const oil = `${gramText(searOil)} (${spoonMeasure(searOil / (14 / 3))}) neutral oil, for searing`;
+  const sauceButter = `${gramText(28 * factor)} (${butterMeasure(28 * factor)}) unsalted butter`;
+  const onion = `${gramText(150 * factor)} (about ${kitchenNumber(Math.max(0.25, factor), 4)} medium) yellow or white onion, finely diced`;
+  const aromatics = [
+    `${aboutGrams(18 * factor)} (${cloveCount(6 * factor)}) garlic, minced`,
+    `${aboutGrams(6 * factor)} (${spoonMeasure(3 * factor)}) fresh ginger, grated`,
+  ];
+  const sauceSpices = [
+    spice(7.5, 3, "garam masala"),
+    spice(7, 3, "sweet paprika"),
+    spice(2, 1, "ground cumin"),
+    spice(4, 2, "ground coriander"),
+    spice(1.5, 0.5, "ground turmeric"),
+    `${spice(0.5, 0.25, "cayenne")} (optional)`,
+  ];
+  const stock = `${aboutGrams(stockGrams)} (${cupMeasure(stockGrams / 236.588)}) unsalted chicken stock`;
+  const sauceSalt = `${gramsWithSpoons(6 * factor, factor)} iodized table salt`;
+  const potTomatoes = `${canTomatoMeasure(potTomatoGrams)} crushed tomatoes${reserveGrams ? ", before pressure cooking" : ""}`;
+  const reservedTomatoes = reserveGrams ? `${canTomatoMeasure(reserveGrams)} crushed tomatoes, after pressure cooking` : undefined;
+  const paste = `${gramText(48 * factor)} (${spoonMeasure(9 * factor)}) tomato paste`;
+  const sauce = [oil, sauceButter, onion, ...aromatics, ...sauceSpices, stock, sauceSalt, potTomatoes, ...reservedTomatoes ? [reservedTomatoes] : [], paste];
+
+  const finishButter = `${gramText(85 * factor)} (${butterMeasure(85 * factor)}) unsalted butter`;
+  const cream = `${gramText(240 * factor)} (${cupMeasure(factor)}) heavy whipping cream`;
+  const finishSeasonings = [spice(2.5, 1, "garam masala"), `${spice(2, 0.5, "MSG")} (optional)`, `${spice(1.5, 2, "crushed kasuri methi")} (optional)`];
+  const sugar = `About ${gramNumber(4 * factor)}–${gramText(8 * factor)} (${spoonRange(factor, 2 * factor)}) sugar, only if needed`;
+  const finish = [finishButter, cream, ...finishSeasonings, sugar];
+
+  const cilantro = `${gramText(10 * factor)} (${cupMeasure(factor / 4)}) fresh cilantro (optional)`;
+  const rice = `${aboutGrams(555 * factor)} (${cupMeasure(3 * factor)}) dry basmati rice`;
+  const naan = `About ${gramNumber(500 * factor)}–${gramText(750 * factor)} (${span(pieces(4), pieces(6))} full-size piece${pieces(6) === 1 ? "" : "s"}) garlic naan (optional, check package weight)`;
+
+  const several = count > 1;
+  const steps = [
+    ...several ? [`Plan ${batchWords[count] ?? count} batches. Every amount on this card is for ${mention("one batch of thighs", [thighs])}, so make the marinade and the sauce once per batch. Cook each batch from searing through finishing, and wash the inner pot before the next.`] : [],
+    `Marinate. Trim excess fat and leave the thighs whole. Mix ${mention("the yogurt, lemon juice, garlic, ginger, garam masala, paprika, cumin, turmeric, and salt", marinade)}. Coat ${mention("the thighs", [thighs])}, cover, and refrigerate at least 30 minutes. Allow 2–4 hours if you have time or 8–12 hours overnight.`,
+    `Sear. Preheat Sauté · Custom at level 5 with the lid off. Shake excess marinade off the thighs and discard the leftover raw marinade. Sear the thighs in ${searBatches} with ${mention("the oil", [oil])}, 2–3 minutes per side until golden in spots, and move them to a plate. Remove any blackened residue before building the sauce.`,
+    `Sauté the aromatics. Set Sauté · Custom to level 3. Melt ${mention("the butter", [sauceButter])} and cook ${mention("the onion", [onion])} for 4–6 minutes. Add ${mention("the garlic and ginger", aromatics)} and cook 30–60 seconds. Stir in ${mention("the garam masala, paprika, cumin, coriander, turmeric, and optional cayenne", sauceSpices)} for 20–30 seconds. Press Cancel.`,
+    `Deglaze and layer. Pour in ${mention("the stock", [stock])} and scrape the bottom clean. Return the chicken and its juices and add ${mention("the salt", [sauceSalt])}, using less if the stock is salted. Layer ${mention(reservedTomatoes ? "one can of crushed tomatoes" : "the crushed tomatoes", [potTomatoes])} over the chicken without stirring and spoon ${mention("the tomato paste", [paste])} on top.${reservedTomatoes ? ` Set ${mention("the rest of the tomatoes", [reservedTomatoes])} aside for the simmer.` : ""} Check the loaded pot before sealing. If it reaches PC MAX, hold back more crushed tomatoes for the simmer, or split the chicken into two batches with at least 375 mL stock each.`,
+    `Pressure cook. Set the switch to Seal. Select Pressure Cook · Custom · High for 5 minutes, Keep Warm Off, and Vent Reminder Off. Press Start and set a ${checkIn}-minute phone check-in.`,
+    "Release and check. Leave on Seal for a full natural release. Open once the float valve drops. Check several of the thickest thighs for 165°F (74°C) and simmer until they reach temperature if needed.",
+    `Reduce the sauce. Lift the chicken out with tongs and stir the tomato paste into the sauce.${reservedTomatoes ? ` Add ${mention("the reserved tomatoes", [reservedTomatoes])} and bring to a simmer.` : ""} Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for ${reduction} minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.`,
+    `Finish. Lower Sauté to level 1. Stir in ${mention("the butter", [finishButter])}, then slowly add ${mention("the cream", [cream])}. Add ${mention("the garam masala, optional MSG, and kasuri methi", finishSeasonings)}. Cut the thighs into bite-sized pieces and return them and their juices to the sauce. Simmer gently for 3–5 minutes, taste, and press Cancel.`,
+    `Adjust and serve. Taste before adding ${mention("sugar", [sugar])}. A little salt can lift a bland sauce, cream can soften a tomato-forward sauce, and a little lemon juice can cut richness. Serve with ${mention("basmati rice", [rice])} and ${mention("optional naan and cilantro", [naan, cilantro])}. Refrigerate leftovers within 2 hours and use within 3–4 days, or freeze for up to 3 months for best quality.`,
+  ];
+
+  return {
+    yield: several ? `${servings} per batch · ${count} batches` : servings,
+    ingredients: [
+      ingredientHeading("Marinade"), thighs, ...marinade,
+      ingredientHeading("Sauce"), ...sauce,
+      ingredientHeading("Finish"), ...finish,
+      ingredientHeading("To serve"), cilantro, rice, naan,
+    ],
+    steps,
+    notes: [
+      `From Start, allow about ${pressurize} minutes or longer to pressurize, 5 minutes on High, and about ${fullRelease} minutes for full natural release. Plan on roughly ${toOpen} minutes to opening, sometimes longer. Check the display ${checkIn} minutes after Start and wait for the float valve to drop. Allow extra time for searing and reduction.`,
+      `${several ? `Every amount on this card is for one batch, so shop for ${count} batches. Each batch uses` : "Butter in all:"} ${gramText(113 * factor)} (${butterMeasure(113 * factor)})${several ? " of butter" : ""}, split between the sauce and the finish. Cook the rice separately.`,
+      adjusted
+        ? "December 19, 2026 cooking note: about 2,404 g (5.3 lb) of thighs fit in one pot with about 612 g (2⅝ US cups) stock, one full 794 g (28 oz) can of crushed tomatoes, and all the tomato paste before pressure cooking. The second can went in for the reduction. This is an observed fit, not a guaranteed capacity, so check the loaded pot and hold back more tomato or split the chicken if needed."
+        : "Tomatoes round to whole 28 oz cans within 15%. Everything else follows the raw thigh weight, weighed before trimming, and the stock never drops below the 375 mL the 6-quart Pro needs.",
+      "This 3 lb adaptation is inspired by Amy + Jacky’s tested recipe. The larger batch and revised ingredients have their own timing and consistency variables. The original draft has the detailed seasoning adjustments and grocery list.",
+    ].join("\n\n"),
+  };
+}
+
+export const stagedButterChicken: Entry = {
+  ...canFriendlyButterChicken,
+  ...scaleButterChickenByStage(butterChickenCookedGrams, "adjusted"),
+  change: "December 20, 2026: Grouped the ingredients by stage, gave every spice its gram weight with spoons, and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. Past about 3.75 lb, choose batches as written or one adjusted batch, as cooked at 5.3 lb on December 19.",
 };

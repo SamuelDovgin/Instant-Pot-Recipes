@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeEditor } from "../app/recipe-editor.tsx";
 import { hamBroccoliQuiche } from "../lib/ham-broccoli-quiche.ts";
 import { koreanOxtailSoup } from "../lib/korean-oxtail-soup.ts";
+import { parseDraft } from "../lib/paste.ts";
 
 const editorMarkup = (entry, expectedVersion) => renderToStaticMarkup(createElement(RecipeEditor, {
   editor: { id: "recipe", expectedVersion, entry },
@@ -35,4 +36,10 @@ test("a new Instant Pot recipe starts with an empty upper cook time", () => {
   assert.equal(fieldTags(markup, "release").length, 1);
   assert.equal(fieldTags(markup, "maxMinutes").length, 1);
   assert.equal(fieldValue(markup, "maxMinutes"), undefined);
+});
+
+test("pasted sub-headings in the ingredients become stage groups", () => {
+  const parsed = parseDraft("Ingredients:\nFor the marinade:\n- 120 g yogurt\n## Sauce\n- About 2 g (1 tsp) ground cumin\nInstructions:\n1. Mix.");
+  assert.equal(parsed.ingredients, "## Marinade\n120 g yogurt\n## Sauce\nAbout 2 g (1 tsp) ground cumin");
+  assert.equal(parsed.steps, "Mix.");
 });

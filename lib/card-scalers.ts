@@ -2,7 +2,8 @@
 // keep their own wiring in app/diary.tsx.
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
-import { butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken } from "./butter-chicken";
+import type { BatchLimit, BatchPlanId } from "./batch-plan";
+import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
@@ -11,7 +12,7 @@ import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
-  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish">>;
+  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish" | "release">>;
 
 /** A choice shown above the weight input that changes the recipe along with it, such as the rice. */
 export type ScalerChoice = {
@@ -31,8 +32,15 @@ export type CardScaler = {
   fallback: string;
   presets: Record<WeightUnit, number[]>;
   choice?: ScalerChoice;
-  scale: (grams: number, choice?: string) => ScaledCard;
-  help: (grams: number, choice?: string) => string;
+  /**
+   * The single-batch limit for the chosen option. Past it the diary shows the batch plan: the
+   * split as written, and an adjusted plan when one saves a batch. Built with lib/batch-plan.ts.
+   */
+  batch?: (choice?: string) => BatchLimit;
+  /** The plan the card opens on past the limit. The split as written unless the card records an adjusted cook. */
+  defaultPlan?: BatchPlanId;
+  scale: (grams: number, choice?: string, plan?: BatchPlanId) => ScaledCard;
+  help: (grams: number, choice?: string, plan?: BatchPlanId) => string;
 };
 
 const whole = (amount: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount);
@@ -250,6 +258,19 @@ const scalers: Record<string, CardScaler | undefined> = {
         ? `For this weight and sauce choice, ${perBatch(batch.count, batch.grams)} Check each loaded pot below PC MAX.`
         : "Check the loaded pot below PC MAX; hold back more tomato or split the chicken if needed. The 5.3 lb fit is a cooking observation. Stock and can measures are approximate.";
     },
+  },
+  // Version 8: the batch plan replaces the always-visible sauce choice and appears past about 3.75 lb.
+  "classic-instant-pot-butter-chicken:8": {
+    ingredient: "thigh",
+    label: "Raw boneless thigh weight",
+    defaultGrams: butterChickenCookedGrams,
+    defaultUnit: "lb",
+    fallback: "2,404 g (5.3 lb)",
+    presets: { g: [butterChickenReferenceGrams, 1815, butterChickenCookedGrams], lb: [3, 4, 5.3] },
+    batch: () => butterChickenBatchLimit,
+    defaultPlan: "adjusted",
+    scale: (grams, _choice, plan) => scaleButterChickenByStage(grams, plan),
+    help: () => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,

@@ -152,11 +152,11 @@ export function RecipeEditor({ editor, browserStorage, onClose, onSaved }: {
           </div>
         </fieldset>
         <div>
-          <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required aria-describedby="ingredient-measurement-hint" placeholder={"237 g (1 cup) water\n1 tsp ground cumin\n1 bay leaf"} /></label>
-          <p className="field-hint" id="ingredient-measurement-hint">One ingredient per line. Use grams for larger amounts, with cups where practical. Use teaspoons for small amounts of spice and counts for whole items like bay leaves.</p>
+          <label>Ingredients <textarea name="ingredients" rows={4} defaultValue={current?.ingredients.join("\n")} required aria-describedby="ingredient-measurement-hint" placeholder={"## Sauce\n237 g (1 US cup) water\nAbout 2 g (1 tsp) ground cumin\nAbout 0.15 g (1 dried bay leaf)"} /></label>
+          <p className="field-hint" id="ingredient-measurement-hint">One ingredient per line, grams first, then cups, spoons, or a count. Butter and spices also get teaspoons or tablespoons. Start a stage group with a line like ## Sauce.</p>
         </div>
         {(!instantPot || current?.optionalIngredients) && <label>Optional ingredients <textarea name="optionalIngredients" rows={2} defaultValue={current?.optionalIngredients?.join("\n")} placeholder="One ingredient per line" /></label>}
-        <label>Directions <textarea name="steps" rows={5} defaultValue={current?.steps.join("\n")} required placeholder="One step per line" /></label>
+        <label>Directions <textarea name="steps" rows={5} defaultValue={current?.steps.join("\n")} required placeholder={"One step per line. {{the butter|28 g (2 tbsp) unsalted butter}} shows its amount when tapped."} /></label>
         <label>Cooking notes <textarea name="notes" maxLength={2000} rows={3} defaultValue={current?.notes} placeholder="What worked, or what to try next?" /></label>
         {editor.expectedVersion ? <label>What changed in this version? <textarea name="change" maxLength={500} rows={2} placeholder="e.g. Reduced the cooking time by one minute" /></label> : <input type="hidden" name="change" value="" />}
         <label>Source URL <input name="source" type="url" maxLength={500} defaultValue={current?.source} placeholder="https://…" /></label>

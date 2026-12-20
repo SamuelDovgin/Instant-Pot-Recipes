@@ -124,3 +124,23 @@ export function waterQuarts(lowGrams: number, highGrams: number) {
   const high = kitchenNumber(highGrams / gramsOfWaterPerUsQuart, 2) || "½";
   return `${low === high ? high : `${low}–${high}`} US ${Math.round(highGrams / gramsOfWaterPerUsQuart * 2) > 2 ? "quarts" : "quart"}`;
 }
+
+/** A weight with its spoon measure, such as "About 2.3 g (1 tsp)". Pass exact for a weighed amount without "About". */
+export function gramsWithSpoons(grams: number, teaspoons: number, exact = false) {
+  return `${exact ? gramText(grams) : aboutGrams(grams)} (${spoonMeasure(teaspoons)})`;
+}
+
+const gramsPerButterStick = 113;
+
+/**
+ * Butter in spoons, adding sticks from half a stick (56.5 g), such as "2 tbsp", "1 stick or 8 tbsp",
+ * or "about 1¾ sticks or 14¼ tbsp" when the weight falls between tablespoon marks.
+ */
+export function butterMeasure(grams: number) {
+  const spoons = spoonMeasure(grams / (gramsPerButterStick / 24));
+  if (grams < gramsPerButterStick / 2 - 0.5) return spoons;
+  // A tablespoon is ⅛ of a stick, so eighths keep the sticks in step with the spoons.
+  const eighths = Math.round(grams / gramsPerButterStick * 8);
+  const near = Math.abs(eighths * gramsPerButterStick / 8 - grams) <= 1.5;
+  return `${near ? "" : "about "}${kitchenNumber(eighths / 8, 8)} ${eighths > 8 ? "sticks" : "stick"} or ${spoons}`;
+}

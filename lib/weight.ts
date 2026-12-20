@@ -14,6 +14,9 @@ export function weightInGrams(input: string, unit: WeightUnit) {
 
 export function weightInputValue(grams: number, unit: WeightUnit) {
   const converted = unit === "lb" ? grams / gramsPerPound : grams;
+  // A whole-gram weight taken from a round pound figure (2,404 g from 5.3 lb) shows that figure.
+  const hundredths = Number(converted.toFixed(2));
+  if (unit === "lb" && hundredths && Math.abs(hundredths * gramsPerPound - grams) < 0.5) return String(hundredths);
   const rounded = Number(converted.toFixed(unit === "lb" ? 4 : 2));
   return String(rounded || converted);
 }

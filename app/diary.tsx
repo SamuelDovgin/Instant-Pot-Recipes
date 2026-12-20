@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, GlassWater, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
 import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
+import { batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "../lib/batch-plan";
 import { cardScaler } from "../lib/card-scalers";
+import { ingredientGroups, stepParts } from "../lib/recipe-text";
 import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { hamBroccoliQuicheId, quicheChoiceVersion, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
@@ -306,7 +308,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
       <div className="modal-body guide-content">
         <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Set the cooking method and review the settings before saving. Use headings like Ingredients, Instructions, and Settings so the editor can fill matching fields.</p></section>
-        <section><h3>Measure ingredients</h3><p>Put grams first, followed by a practical cup, spoon, or count equivalent. Mark estimated weights with “about” and use the original measure when the weight varies by brand or size.</p></section>
+        <section><h3>Measure ingredients</h3><p>Put grams first, followed by a practical cup, spoon, or count equivalent, and give butter and spices teaspoons or tablespoons too. Mark estimated weights with “about”. Group the list by stage with lines like <code>## Sauce</code>, and in the directions write <code>{"{{the butter|28 g (2 tbsp) unsalted butter}}"}</code> so tapping the words shows the amount.</p></section>
         <section><h3>Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
         <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
         <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
@@ -354,6 +356,9 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : undefined;
   const choiceStorageKey = scaler ? `pot-notes:recipe-choice:${recipe.id}:v1` : undefined;
   const choice = scaler?.choice;
+  const [batchPlan, setBatchPlan, resetBatchPlan] = useRecipeSetting<BatchPlanId>(
+    scaler?.batch ? `${recipe.id}:batch-plan` : undefined, scaler?.defaultPlan ?? "tested", isBatchPlanId,
+  );
   useEffect(() => {
     if (!weightStorageKey) return;
     try {
@@ -402,6 +407,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     setUnit(defaultUnit);
     setScalerChoice(choice?.defaultId);
     resetCremaBatches();
+    resetBatchPlan();
     try {
       if (weightStorageKey) localStorage.removeItem(weightStorageKey);
       if (choiceStorageKey) localStorage.removeItem(choiceStorageKey);
@@ -481,7 +487,9 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensGrams = Number(greensWeight);
   const greensReady = greensVersion !== 5 || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
   const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
-  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice) }
+  const batchLimit = scaler?.batch?.(scalerChoice);
+  const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, batchPlan);
+  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, batchPlan) }
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches) }
     : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
@@ -542,7 +550,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
       : scaler
-        ? scaler.help(grams, scalerChoice)
+        ? scaler.help(grams, scalerChoice, batchPlan)
         : roastScaler
         ? "Ingredients, servings, and directions update as you type. Spoon and cup measures are approximate."
         : oxtailScaler
@@ -550,6 +558,20 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             ? ` More than about 2 kg (4.4 lb) doesn’t fit in one pot, so this cooks in ${oxtailBatch.count} batches of about ${weightFormat.format(Math.round(oxtailBatch.grams))} g and the amounts below are per batch.`
             : ""}`
           : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
+    {batchLimit && batches && (batches.choice || batches.count > 1) && <div className="batch-plan">
+      <h4 id="batch-plan-title">Batch plan</h4>
+      {batches.choice && batches.adjusted && <div className="greens-presets" role="group" aria-labelledby="batch-plan-title">
+        <button type="button" className="button secondary" aria-pressed={batches.plan === "tested"}
+          onClick={() => setBatchPlan("tested")}>{batchPlanLabel("tested", batches.tested)}</button>
+        <button type="button" className="button secondary" aria-pressed={batches.plan === "adjusted"}
+          onClick={() => setBatchPlan("adjusted")}>{batchPlanLabel("adjusted", batches.adjusted)}</button>
+      </div>}
+      <p className="greens-help" role="status">{batches.plan === "adjusted" && batchLimit.adjusted
+        ? batchLimit.adjusted.summary
+        : `${batchLimit.reason} ${batches.count > 1
+          ? `Each batch follows the recipe as written, and the amounts below are per batch.`
+          : ""}`.trim()}</p>
+    </div>}
   </section>;
 
   return <article className="recipe-card" id="recipe-card" aria-labelledby="recipe-title">
@@ -631,6 +653,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <section>
           <h3>Ingredients</h3>
           <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
+            : batches ? `batch-${batches.plan}-${batches.count}-${scalerChoice ?? ""}`
             : scalerChoice ? `choice-${scalerChoice}`
             : carcassChoice ? `carcasses-${carcasses}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
@@ -648,7 +671,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           </>}
         </section>
         <section><h3>Directions</h3>
-          <ol className="steps" role="list">{entry.steps.map((step, index) => <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{step}</span></li>)}</ol>
+          <Directions steps={entry.steps} />
         </section>
       </div>}
       {(entry.notes || entry.change || versionDate) && <section className="cook-notes">
@@ -664,7 +687,78 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
 }
 
 function IngredientChecklist({ ingredients }: { ingredients: string[] }) {
-  return <ul className="ingredients">
-    {ingredients.map((ingredient, index) => <li key={index}><label><input type="checkbox" /><span>{ingredient}</span></label></li>)}
+  const groups = ingredientGroups(ingredients);
+  const checklist = (lines: string[]) => <ul className="ingredients">
+    {lines.map((ingredient, index) => <li key={index}><label><input type="checkbox" /><span>{ingredient}</span></label></li>)}
   </ul>;
+  if (groups.every(({ title }) => !title)) return checklist(ingredients);
+  return <div className="ingredient-groups">
+    {groups.map(({ title, lines }, index) => <div className="ingredient-group" key={`${index}-${title}`}>
+      {title && <h4>{title}</h4>}
+      {checklist(lines)}
+    </div>)}
+  </div>;
+}
+
+/**
+ * Steps with tappable ingredient mentions. Tapping one shows that stage's amounts in a small
+ * popover under it, and one popover is open at a time.
+ */
+function Directions({ steps }: { steps: string[] }) {
+  const [open, setOpen] = useState<string>();
+  const list = useRef<HTMLOListElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const trigger = list.current?.querySelector<HTMLElement>(`[aria-controls="${open}"]`);
+      const popover = document.getElementById(open);
+      const item = trigger?.closest("li");
+      if (!trigger || !popover || !item) return;
+      const fragments = trigger.getClientRects();
+      const anchor = fragments[fragments.length - 1] ?? trigger.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      const left = Math.min(Math.max(0, anchor.left - box.left), Math.max(0, box.width - popover.offsetWidth));
+      popover.style.left = `${left}px`;
+      popover.style.top = `${anchor.bottom - box.top + 4}px`;
+    };
+    place();
+    const close = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".mention, .mention-popover")) setOpen(undefined);
+    };
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      list.current?.querySelector<HTMLElement>(`[aria-controls="${open}"]`)?.focus();
+      setOpen(undefined);
+    };
+    addEventListener("resize", place);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      removeEventListener("resize", place);
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return <ol className="steps" role="list" ref={list}>{steps.map((step, index) => {
+    const parts = stepParts(step);
+    return <li key={index}><span className="step-number" aria-hidden="true">{index + 1}</span><span>{parts.every((part) => "text" in part) ? step
+      : parts.map((part, partIndex) => {
+        if ("text" in part) return <span key={partIndex}>{part.text}</span>;
+        const id = `mention-${index}-${partIndex}`;
+        const toggle = () => setOpen((current) => current === id ? undefined : id);
+        return <span key={partIndex}>
+          <span className="mention" role="button" tabIndex={0} aria-expanded={open === id} aria-controls={id}
+            onClick={toggle} onKeyDown={(event: KeyboardEvent) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              toggle();
+            }}>{part.label}</span>
+          {open === id && <span className="mention-popover" id={id} role="note">
+            {part.lines.map((line, lineIndex) => <span key={lineIndex}>{line}</span>)}
+          </span>}
+        </span>;
+      })}</span></li>;
+  })}</ol>;
 }
