@@ -22,7 +22,7 @@ const eggs = "hard-boiled-eggs-4-5-5";
 const smoothie = "berry-kefir-smoothie";
 
 const scaled = [[risotto, 3], [butter, 4], [chicken, 2], [burgers, 4]];
-const added = [...scaled.filter(([id]) => id !== risotto && id !== butter), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
+const added = [...scaled.filter(([id]) => id !== risotto && id !== butter && id !== burgers), [quiche, 6], [plain, 4], [eggs, 2], [smoothie, 2]];
 
 const recipeOf = (id) => starterRecipes.find((recipe) => recipe.id === id);
 const entryOf = (id, number) => recipeOf(id).versions.find((version) => version.number === number).entry;

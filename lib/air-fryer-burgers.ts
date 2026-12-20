@@ -1,4 +1,5 @@
-import { gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { gramText, gramsWithSpoons, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { gramsPerPound } from "./weight";
 
@@ -156,4 +157,69 @@ export const airFryerBurgersByWeight: Entry = {
   ...airFryerBurgersWithMeasuredSeasoning,
   ...scaleAirFryerBurgers(burgerReferenceGrams),
   change: "Added a raw ground beef weight input in grams or pounds, starting at 1,066 g. It sets the patty count at about 89 g each and scales the seasoning and cheese.",
+};
+
+// Version 5 (December 20, 2026) groups the list by stage and moves the amounts out of the
+// directions into tappable mentions. At 1,066 g it cooks the same 12 patties as Version 4. The card
+// doesn't record a basket size, so a bigger batch cooks in as many single-layer loads as it takes,
+// all from one prep, and the scaler has no batch limit.
+
+export function scaleAirFryerBurgersByStage(beefGrams: number) {
+  const patties = burgerPatties(beefGrams);
+  const each = beefGrams / patties;
+  const portion = Math.round(each);
+  const share = patties / referencePatties;
+  const wholeSlices = Math.ceil((patties * 2) / 3);
+  const slices = `${cheeseSlices(patties)} slice${patties > 1 ? "s" : ""}`;
+  const offSize = Math.abs(each - burgerPattyGrams) > 0.1 * burgerPattyGrams;
+
+  const beef = `${gramText(beefGrams)} (${poundNumber(beefGrams / gramsPerPound)} lb) ground beef, 85/15 or 80/20, ${patties > 1
+    ? `divided into ${patties} patties of about ${portion} g each`
+    : "for one patty"}`;
+  const seasoning = [
+    `${gramsWithSpoons(10.5 * share, 1.75 * share, true)} iodized table salt`,
+    `${gramsWithSpoons(2.3 * share, share, true)} ground black pepper`,
+    `${gramsWithSpoons(2 * share, share / 2, true)} MSG`,
+  ];
+  const cheese = `About ${gramText(cheeseGramsPerPatty * patties)} (${slices} at 21 g each) American cheese, ⅔ slice per burger`;
+
+  // The directions that don't name an amount are Version 3's, word for word.
+  const [, , preheat, , airFry, checkTemperature] = airFryerBurgersWithMeasuredSeasoning.steps;
+  const loadPlan = patties === 1
+    ? ""
+    : "Cook in loads that fit your basket, and keep the patties that are waiting covered in the refrigerator. ";
+
+  return {
+    description: airFryerBurgersWithCheese.description.replace("per batch", "per load"),
+    yield: `${patties} burger${patties > 1 ? "s" : ""} (about ${portion} g beef each)`,
+    ingredients: [
+      ingredientHeading("Patties"), beef,
+      ingredientHeading("Seasoning"), ...seasoning,
+      ingredientHeading("Topping"), cheese,
+    ],
+    steps: [
+      `Mix ${mention("the salt, pepper, and MSG", seasoning)} in a small bowl. This makes about ${kitchenNumber(3.25 * share, 4)} tsp of seasoning for ${patties} ${patties > 1 ? "patties" : "patty"}.`,
+      patties > 1
+        ? `Divide ${mention("the beef", [beef])} into ${patties} equal portions. Gently flatten them into thin patties of even thickness without packing the meat tightly.`
+        : `Gently flatten ${mention("the beef", [beef])} into one thin patty of even thickness without packing the meat tightly.`,
+      preheat,
+      `${loadPlan}Use a little over ¼ tsp of the seasoning mix per patty (about 0.27 tsp total). Just before cooking each load, sprinkle half on each side. Arrange the patties in a single layer without overlapping.`,
+      patties > 1 ? `${airFry} Cook any remaining loads the same way, ${airFryerBurgers.minutes} minutes each.` : airFry,
+      checkTemperature,
+      `Transfer the cooked patties to a plate. Top each with ${mention("its share of the American cheese", [cheese])} and let it melt during the 2-minute rest.`,
+    ],
+    notes: [
+      `Scaling: enter your raw ground beef. It makes whole patties of about 89 g, and each gets the same seasoning, ⅔ slice of cheese, and 3 minutes per side. A bigger pack just means more single-layer loads of the same ${airFryerBurgers.minutes} minutes.`,
+      ...(offSize ? [`At this weight each patty is about ${portion} g instead of 89 g, so check the center of the thickest one.`] : []),
+      `Cut ${wholeSlices > 1 ? `each of the ${wholeSlices} cheese slices` : "the cheese slice"} into 3 equal strips. Use 2 strips per burger. Slice weights vary by brand.`,
+      `Timing: preheat for 3–5 minutes, then ${airFryerBurgers.minutes} minutes per load, and a 2-minute rest.`,
+      airFryerBurgers.notes,
+    ].join("\n\n"),
+  };
+}
+
+export const stagedAirFryerBurgers: Entry = {
+  ...airFryerBurgersByWeight,
+  ...scaleAirFryerBurgersByStage(burgerReferenceGrams),
+  change: "December 20, 2026: Grouped the ingredients by stage (patties, seasoning, topping), moved the amounts out of the directions (tap a highlighted ingredient to see them), and said how to cook a bigger batch in single-layer loads of 6 minutes each. The beef, seasoning, cheese, and 3 minutes per side are unchanged.",
 };

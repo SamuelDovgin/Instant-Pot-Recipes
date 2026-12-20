@@ -1,4 +1,5 @@
 import { aboutGramRange, aboutGrams, cloveRange, cupMeasure, eggCount, gramRange, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { sausageBeefMeatballsDraft } from "./sausage-beef-meatballs-draft";
 import { gramsPerPound } from "./weight";
@@ -186,4 +187,72 @@ export const sausageBeefMeatballsQuarterCup: Entry = {
   description: "Hot Italian sausage and ground beef meatballs, about 2 inches across, with Parmesan and a milk-soaked breadcrumb binder, air-fried in the Ninja Crispi 16–20 at a time and simmered in marinara. Allow 15–20 minutes to prep and 16–18 minutes per Crispi load. The mixture can be made the night before.",
   ...scaleQuarterCupMeatballs(meatballReferenceGrams),
   change: "Changed to the size you roll: 55–70 g (about ¼ cup) per meatball, about 2 inches across, with 16–20 in each Crispi load. The 3.25 lb batch makes 32–40 in 2 loads, and the weight input shows how many loads a batch needs. If the largest meatballs aren’t at 160°F (71°C) after 18 minutes, Air Fry 2 minutes more. The amounts are the same as in Version 1.",
+};
+
+// Version 3 (December 20, 2026) groups Version 2's list by stage and moves the amounts out of the
+// directions into tappable mentions. The amounts, the 55–70 g meatballs, and the Crispi loads are
+// Version 2's. One mix covers the whole amount and the loads share it, so there is no batch limit.
+export function scaleSausageBeefMeatballsByStage(meatGrams: number) {
+  const factor = meatGrams / meatballReferenceGrams;
+  const sausageGrams = meatGrams * sausageShare;
+  const beefGrams = meatGrams - sausageGrams;
+  const { yield: size, notes } = scaleQuarterCupMeatballs(meatGrams);
+  const meatballs = quarterCupMeatballCount(meatGrams);
+  const oneLoad = crispiLoadCount(meatGrams) === 1;
+  const loads = crispiLoads(meatGrams);
+  const onion = kitchenNumber(0.75 * factor, 4);
+
+  const meat = [
+    `${gramText(sausageGrams)} (${poundNumber(sausageGrams / gramsPerPound)} lb) hot Italian sausage, casings removed`,
+    `${gramText(beefGrams)} (${poundNumber(beefGrams / gramsPerPound)} lb) ground beef`,
+  ];
+  const soak = [
+    `${aboutGrams(162 * factor)} (${cupMeasure(1.5 * factor)}) dry breadcrumbs, or ${about(90 * factor)} (${cupMeasure(1.5 * factor)}) panko`,
+    `${gramText(183 * factor)} (${cupMeasure(0.75 * factor)}) milk`,
+  ];
+  const mixIns = [
+    `${aboutGrams(150 * factor)} (${eggCount(3 * factor)})`,
+    `${aboutGrams(100 * factor)} (${cupMeasure(factor)}) grated Parmesan`,
+    `${aboutGramRange(15 * factor, 18 * factor)} (${cloveRange(5 * factor, 6 * factor)}) garlic, minced`,
+    `${aboutGrams(110 * factor)} (${onion ? `${onion} medium` : "under ¼ medium"}) onion, finely minced`,
+    `${aboutGrams(11 * factor)} (${cupMeasure(3 * factor / 16)}) fresh parsley, chopped`,
+    `${aboutGrams(1.8 * factor)} (${spoonMeasure(1.5 * factor)}) Italian seasoning`,
+    `${aboutGrams(1.725 * factor)} (${spoonMeasure(0.75 * factor)}) ground black pepper`,
+    `${gramRange(3 * factor, 4.5 * factor)} (${spoonRange(0.5 * factor, 0.75 * factor)}) iodized table salt`,
+  ];
+  const marinara = "About 125 g (½ US cup) marinara sauce per serving, or as needed";
+  const pasta = "About 56 g (2 oz) dry pasta per serving, or as needed";
+
+  return {
+    yield: size,
+    ingredients: [
+      ingredientHeading("Meat"), ...meat,
+      ingredientHeading("Soak"), ...soak,
+      ingredientHeading("Mix-ins"), ...mixIns,
+      ingredientHeading("To serve"), marinara, pasta,
+    ],
+    steps: [
+      `Soak the breadcrumbs. Combine ${mention("the breadcrumbs and milk", soak)} in a large mixing bowl. Let them soak for 3–5 minutes.`,
+      `Season. Add ${mention("the eggs, Parmesan, garlic, onion, parsley, Italian seasoning, pepper, and salt", mixIns)}. Mix thoroughly before adding the meat.`,
+      `Add the meat. Add ${mention("the ground beef and sausage", meat)}, removing any sausage casings. Mix gently until evenly combined, without overworking the meat.`,
+      `Shape. Roll about ${meatballs} of about 2 inches, using about ¼ cup of the mixture for each.`,
+      makeAhead,
+      `Air fry. Arrange the meatballs in a single layer on the crisper plate in the glass container, 16–20 to a load. ${oneLoad
+        ? "This batch fits in one load."
+        : `This batch takes ${loads}, so keep the meatballs that are waiting in the refrigerator.`} ${startAirFry}`,
+      `${flipAndCheck} If they aren’t there yet, Air Fry 2 minutes more and check again.`,
+      oneLoad
+        ? `After cooking. ${hotGlass}.`
+        : `Between loads. ${hotGlass} and ${coldFood} the next load of chilled meatballs goes in.`,
+      `Warm the sauce. Meanwhile, warm ${mention("the marinara", [marinara])} separately on the stovetop.`,
+      `Simmer and serve. Transfer the cooked meatballs into the sauce and simmer gently for 5–10 minutes. Serve over ${mention("pasta", [pasta])} with extra Parmesan.`,
+    ],
+    notes,
+  };
+}
+
+export const stagedSausageBeefMeatballs: Entry = {
+  ...sausageBeefMeatballsQuarterCup,
+  ...scaleSausageBeefMeatballsByStage(meatballReferenceGrams),
+  change: "December 20, 2026: Grouped the ingredients by stage (meat, soak, mix-ins, to serve) and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The amounts, the 55–70 g meatballs, and the 2 Crispi loads for the 3.25 lb batch are the same as in Version 2.",
 };

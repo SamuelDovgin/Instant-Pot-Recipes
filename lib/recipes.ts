@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning } from "./air-fryer-burgers";
+import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning, stagedAirFryerBurgers } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
@@ -12,7 +12,7 @@ import { potRoastDraft } from "./pot-roast-draft";
 import { recipePhotos, type RecipePhoto } from "./recipe-photos";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
 import { rotisserieChickenStock, rotisserieChickenStockId } from "./rotisserie-chicken-stock";
-import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup } from "./sausage-beef-meatballs";
+import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
 import { thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
@@ -409,6 +409,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: airFryerBurgersWithCheese, publishedOn: "2026-12-10" },
       { entry: airFryerBurgersWithMeasuredSeasoning, publishedOn: "2026-12-10" },
       { entry: airFryerBurgersByWeight, publishedOn: "2026-12-17" },
+      { entry: stagedAirFryerBurgers, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -453,7 +454,10 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-17",
     illustration: "pot",
     entry: sausageBeefMeatballs,
-    revisions: [{ entry: sausageBeefMeatballsQuarterCup, publishedOn: "2026-12-17" }],
+    revisions: [
+      { entry: sausageBeefMeatballsQuarterCup, publishedOn: "2026-12-17" },
+      { entry: stagedSausageBeefMeatballs, publishedOn: "2026-12-20" },
+    ],
   },
   {
     id: rotisserieChickenStockId,

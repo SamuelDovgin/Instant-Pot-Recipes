@@ -1,12 +1,12 @@
 // The weight inputs added on December 17, 2026. The older scalers (salmon, pot roast, oxtail)
 // keep their own wiring in app/diary.tsx.
 
-import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers } from "./air-fryer-burgers";
+import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import type { Entry } from "./recipes";
-import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs } from "./sausage-beef-meatballs";
+import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
@@ -274,9 +274,24 @@ const scalers: Record<string, CardScaler | undefined> = {
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
+  // Version 5: the same input with the list grouped by stage. Loads share one prep, so there is no batch limit.
+  "air-fryer-burgers:5": {
+    ...burgers,
+    scale: scaleAirFryerBurgersByStage,
+    help: (grams) => {
+      const patties = burgerPatties(grams);
+      return `${patties} ${patties > 1 ? "patties" : "patty"} of about ${whole(grams / patties)} g, cooked in single-layer loads of ${airFryerBurgers.minutes} minutes each. More patties just add loads. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`;
+    },
+  },
   [`${thaiRedCurryBologneseId}:1`]: bolognese,
   [`${sausageBeefMeatballsId}:1`]: meatballs,
   [`${sausageBeefMeatballsId}:2`]: quarterCupMeatballs,
+  // Version 3: the same input and amounts with the list grouped by stage. Loads share one mix, so there is no batch limit.
+  [`${sausageBeefMeatballsId}:3`]: {
+    ...quarterCupMeatballs,
+    scale: scaleSausageBeefMeatballsByStage,
+    help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
 };
 
 export const cardScaler = (recipeId: string, version: number): CardScaler | undefined =>
