@@ -4,9 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
 import {
-  cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon,
+  cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonRoastRounds, salmonScalerVersion, salmonSheetPanGrams,
+  salmonWeightHelp, scaleCajunBlackenedSalmon,
 } from "../lib/cajun-blackened-salmon.ts";
+import { headingTitle, ingredientGroups, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { assertStagedCard } from "./helpers/staged-card.mjs";
 
 const salmon = () => starterRecipes.find(({ id }) => id === cajunBlackenedSalmonId);
 const versionOf = (number) => salmon().versions.find((version) => version.number === number);
@@ -16,12 +19,13 @@ const cardMarkup = (number) => renderToStaticMarkup(createElement(RecipeCard, {
 }));
 const weights = [227, 454, 567, 907, salmonReferenceGrams, 1361, 2268, 4536];
 
-test("the salmon card opens on Version 3 and keeps the earlier versions", () => {
+test("the salmon card opens on Version 4 and keeps the earlier versions", () => {
   const recipe = salmon();
   assert.deepEqual(recipe.versions.map(({ number, publishedOn }) => [number, publishedOn]),
-    [[1, "2026-12-02"], [2, "2026-12-02"], [3, "2026-12-16"]]);
-  assert.equal(latest(recipe).number, salmonCremaVersion);
-  assert.deepEqual([1, 2, 3, 4].map(salmonScalerVersion), [1, 2, 3, undefined]);
+    [[1, "2026-12-02"], [2, "2026-12-02"], [3, "2026-12-16"], [4, "2026-12-20"]]);
+  assert.equal(latest(recipe).number, 4);
+  assert.equal(salmonCremaVersion, 3, "the crema badge starts at Version 3");
+  assert.deepEqual([1, 2, 3, 4, 5].map(salmonScalerVersion), [1, 2, 3, 4, undefined]);
   for (const { number, entry } of recipe.versions) {
     assert.ok(entrySchema.safeParse(entry).success, `Version ${number}`);
   }
@@ -105,4 +109,123 @@ test("the Version 3 card shows the crema badge on 2× and the earlier versions d
     assert.ok(earlier.includes("60 g (about ¼ cup) sour cream or Greek yogurt"), `Version ${number}`);
     assert.ok(earlier.includes('id="recipe-weight"'), `Version ${number} scaler`);
   }
+});
+
+// Version 4 (December 20, 2026) groups the list by stage and opens every amount from the directions.
+const stagedWeights = [150, 227, 454, 567, 907, salmonReferenceGrams, 1361, 2268, 4536];
+// The leading gram amount of a line. "Under 0.1 g" counts as zero.
+const gramsOf = (line) => {
+  const match = line.match(/^(?:About |Under )?([\d,.]+) g\b/);
+  return line.startsWith("Under ") ? 0 : Number(match[1].replace(/,/g, ""));
+};
+const sameGrams = (next, old, label) => assert.ok(
+  Math.abs(gramsOf(next) - gramsOf(old)) <= (Math.max(gramsOf(next), gramsOf(old)) < 20 ? 0.11 : 0.51), `${label}: ${next} vs ${old}`);
+
+test("Version 4 cooks Version 3's salmon and changes only how the card is laid out", () => {
+  const v3 = versionOf(3);
+  const v4 = versionOf(4);
+  for (const key of Object.keys(v3.entry)) {
+    if (["ingredients", "optionalIngredients", "steps", "notes", "change"].includes(key)) continue;
+    assert.deepEqual(v4.entry[key], v3.entry[key], key);
+  }
+  assert.deepEqual([v4.entry.temperature, v4.entry.minutes, v4.entry.finish], ["430°F", 25, "Optional High Broil up to 1½ min, then rest 2–3 min"]);
+  assert.match(v4.entry.change, /^December 20, 2026: /);
+  assert.ok(v4.entry.change.length <= 500);
+
+  const scaled = scaleCajunBlackenedSalmon(salmonReferenceGrams, 4, defaultCremaBatches);
+  for (const key of Object.keys(scaled)) assert.deepEqual(v4.entry[key], scaled[key], key);
+
+  const plain = v4.entry.steps.map(plainStep);
+  assert.deepEqual(plain.map((step) => step.split(".")[0]),
+    ["Dry-brine", "Season", "Preheat", "Roast", "Broil", "Transfer and rest", "Optional Cajun lime crema (double batch)"]);
+  // The oven, broil, and rest directions are Version 3's, word for word.
+  for (const index of [2, 4, 5]) assert.equal(plain[index], v3.entry.steps[index]);
+  assert.match(plain[3], /Your batch needed 25 minutes or more at 430°F\. Start checking the thickest part at 25 minutes, then every 2–3 minutes, so you can catch it around 135–140°F if you plan to broil\.$/);
+  assert.match(v4.entry.notes, /^Sheet-pan test\nThe salmon needed 25 minutes or more at 430°F\. Start checking the thickest part at 25 minutes\./);
+  assert.match(v4.entry.notes, /reduce the cayenne to about 0\.5–1 g \(¼–½ tsp\)\. Keep the MSG in the rub/);
+  assert.doesNotMatch([...v4.entry.steps.map(plainStep), v4.entry.notes].join("\n"), /425°F|17 minutes/);
+});
+
+test("Version 4 groups the list by stage, and every ingredient is a tap away in the directions", () => {
+  const { entry } = versionOf(4);
+  assert.deepEqual(ingredientGroups(entry.ingredients).map(({ title }) => title), ["Dry-brine", "Season", "Roast", "To serve"]);
+  assert.ok(!entry.optionalIngredients.some((line) => headingTitle(line)), "the crema stays one list under its own heading");
+  assert.deepEqual(ingredientGroups(entry.ingredients).map(({ lines }) => lines.length), [2, 10, 1, 1]);
+  const [dryBrine, season, roast, serve] = ingredientGroups(entry.ingredients).map(({ lines }) => lines);
+  // Each step opens the lines for what the cook adds in it, and the rest of the steps have none.
+  assert.deepEqual(entry.steps.map((step) => mentionedLines(step)), [dryBrine, season, [], roast, [], serve, entry.optionalIngredients]);
+  for (const grams of stagedWeights) {
+    for (const batches of [1, 2]) {
+      assertStagedCard({ ...entry, ...scaleCajunBlackenedSalmon(grams, 4, batches) }, `Version 4 at ${grams} g with a ${batches}× crema`);
+    }
+  }
+});
+
+test("Version 4 keeps Version 3's amounts at every weight and splits the oil into fish and sheet", () => {
+  for (const grams of stagedWeights) {
+    for (const batches of [1, 2]) {
+      const label = `${grams} g, ${batches}× crema`;
+      const old = scaleCajunBlackenedSalmon(grams, 3, batches);
+      const next = scaleCajunBlackenedSalmon(grams, 4, batches);
+      assert.equal(next.yield, old.yield, label);
+      const lines = ingredientLines(next.ingredients);
+      // Salmon, salt, and the nine rub lines.
+      old.ingredients.slice(0, 11).forEach((line, index) => sameGrams(lines[index], line, `${label} line ${index}`));
+      const fishOil = gramsOf(lines[11]);
+      const sheetOil = gramsOf(lines[12]);
+      assert.ok(Math.abs(fishOil + sheetOil - gramsOf(old.ingredients[11])) <= (fishOil + sheetOil < 20 ? 0.16 : 1.01), `${label} oil`);
+      assert.ok(Math.abs(sheetOil - 0.2 * (fishOil + sheetOil)) <= (sheetOil < 20 ? 0.16 : 1.01), `${label} the sheet takes a fifth of the oil`);
+      assert.equal(`${lines[13]}, for serving`, old.ingredients[12], label);
+      old.optionalIngredients.slice(0, 6).forEach((line, index) => sameGrams(next.optionalIngredients[index], line, `${label} crema ${index}`));
+      assert.equal(next.optionalIngredients[6].replace(/^About [\d.]+ g/, ""), old.optionalIngredients[6].replace(/^About [\d.]+ g/, ""), `${label} MSG`);
+      sameGrams(next.optionalIngredients[6], old.optionalIngredients[6], `${label} MSG`);
+      assert.equal(next.steps.at(-1).startsWith(`Optional Cajun lime crema${batches === 2 ? " (double batch)" : ""}. Mix `), true, label);
+    }
+  }
+  // The default's oil is Version 3's 27.2 g for the fish and 6.8 g for the sheet.
+  assert.deepEqual(ingredientLines(versionOf(4).entry.ingredients).slice(11, 13), ["27 g (2 tbsp) avocado oil", "6.8 g (1½ tsp) avocado oil, for the sheet"]);
+});
+
+test("Version 4 gives the single-sheet limit in grams and roasts bigger amounts in rounds", () => {
+  assert.equal(salmonSheetPanGrams, salmonReferenceGrams, "the sheet-pan test roasted the 2.5 lb reference batch in one round");
+  assert.deepEqual([150, 227, 1134].map((grams) => salmonRoastRounds(grams).count), [1, 1, 1]);
+  assert.deepEqual([1135, 1361, 2268, 2269, 4536].map((grams) => salmonRoastRounds(grams).count), [2, 2, 2, 3, 4]);
+  assert.equal(salmonRoastRounds(2268).grams, 1134);
+
+  const rest = (grams) => plainStep(scaleCajunBlackenedSalmon(grams, 4, 2).steps[3]);
+  for (const grams of [150, 227, 1134]) {
+    assert.match(rest(grams), /upper-middle rack\. Your batch needed/, `${grams} g`);
+    assert.doesNotMatch(rest(grams), /rounds/, `${grams} g stays one round`);
+    assert.equal(salmonWeightHelp(grams), "Ingredient amounts below update automatically. One sheet holds about 1,134 g (2½ lb) of fillets in a single layer. Spoon and cup measures are approximate.");
+  }
+  assert.match(rest(1361), /upper-middle rack\. Work in two equal rounds, one at a time, and keep the other fillets covered in the refrigerator\./);
+  assert.match(rest(2268), /Work in two equal rounds/);
+  assert.match(rest(4536), /Work in four equal rounds/);
+  assert.match(rest(4536), /Every round takes the same roast time/);
+  // The directions leave the weights to the list, the help under the weight input, and the notes.
+  for (const grams of [150, 1134, 1361, 4536]) assert.doesNotMatch(rest(grams), /\d\s*(?:g|lb|oz)\b|[½¼¾]\s*lb\b/, `${grams} g`);
+  assert.equal(salmonWeightHelp(1361), "Ingredient amounts below update automatically. One sheet holds about 1,134 g (2½ lb) of fillets in a single layer, so this amount roasts in two equal rounds of about 681 g (1½ lb) from one prep. Spoon and cup measures are approximate.");
+  assert.match(salmonWeightHelp(4536), /in four equal rounds of about 1,134 g \(2½ lb\) from one prep/);
+  assert.match(scaleCajunBlackenedSalmon(4536, 4, 2).notes, /One sheet holds the 1,134 g \(2½ lb\) the sheet-pan test roasted[^]*This amount takes four rounds of about 1,134 g \(2½ lb\), so allow the roast time for each one\./);
+  assert.doesNotMatch(scaleCajunBlackenedSalmon(1134, 4, 2).notes, /This amount takes/);
+  // Limits in the steps are pounds, never grams, and the rounds are not a batch plan.
+  for (const grams of stagedWeights) {
+    assert.doesNotMatch(scaleCajunBlackenedSalmon(grams, 4, 1).steps.map(plainStep).join("\n"), /\d g\b/, `${grams} g`);
+  }
+  assert.equal("batch" in scaleCajunBlackenedSalmon(4536, 4, 2), false);
+});
+
+test("the Version 4 card keeps the crema badge on 2× and shows the stages and tappable ingredients", () => {
+  const markup = cardMarkup(4);
+  const badge = markup.match(/<div class="batch-badge" role="group" aria-labelledby="crema-title">(.*?)<\/div>/)?.[1];
+  assert.ok(badge, "crema badge");
+  assert.match(markup, /<h4 class="optional-ingredients" id="crema-title">Optional Cajun lime crema<\/h4>/);
+  assert.match(badge, /<button type="button" aria-pressed="false">1×<span class="sr-only"> batch<\/span><\/button>/);
+  assert.match(badge, /<button type="button" aria-pressed="true">2×<span class="sr-only"> batch<\/span><\/button>/);
+  for (const title of ["Dry-brine", "Season", "Roast", "To serve"]) assert.ok(markup.includes(`<div class="ingredient-group"><h4>${title}</h4>`), title);
+  assert.match(markup, /<span class="mention" role="button" tabindex="0" aria-expanded="false" aria-controls="mention-\d+-\d+">the dry spices and MSG<\/span>/);
+  assert.ok(markup.includes("120 g (½ US cup) sour cream or Greek yogurt"));
+  assert.ok(markup.includes("Or longer, until 145°F"));
+  assert.ok(markup.includes('id="recipe-weight"'), "salmon weight scaler");
+  assert.doesNotMatch(markup, /Batch plan/);
 });

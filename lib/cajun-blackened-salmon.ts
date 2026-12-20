@@ -1,22 +1,25 @@
+import { splitBatches } from "./batch-plan";
 import { cajunBlackenedSalmonDraft } from "./cajun-blackened-salmon-draft";
+import { aboutGramRange, aboutGrams, cupMeasure, gramsWithSpoons, gramText, kitchenNumber, poundNumber, spoonMeasure as kitchenSpoons, spoonRange } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { formatGrams, gramsPerPound } from "./weight";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";
 export const salmonReferenceGrams = 1134;
-export type SalmonRecipeVersion = 1 | 2 | 3;
+export type SalmonRecipeVersion = 1 | 2 | 3 | 4;
 /** Batches of the optional Cajun lime crema, on top of the salmon-weight scaling. */
 export type CremaBatches = 1 | 2;
-/** The built-in version with the 1×/2× crema badge. It opens on a double batch. */
+/** The first built-in version with the 1×/2× crema badge. It opens on a double batch, and Version 4 keeps the badge. */
 export const salmonCremaVersion = 3;
 export const defaultCremaBatches: CremaBatches = 2;
 export const salmonScalerVersion = (versionNumber: number): SalmonRecipeVersion | undefined =>
-  versionNumber === 1 || versionNumber === 2 || versionNumber === 3 ? versionNumber : undefined;
+  versionNumber === 1 || versionNumber === 2 || versionNumber === 3 || versionNumber === 4 ? versionNumber : undefined;
 
 const sheetPanRoastMinutes = 17;
 const longerRoastMinutes = 25;
 const highBroilMinutes = "1½ minutes";
-const ovenTemperature = (version: SalmonRecipeVersion) => version === 3 ? "430°F" : "425°F";
+const ovenTemperature = (version: SalmonRecipeVersion) => version >= 3 ? "430°F" : "425°F";
 const v1Timing = "Estimated oven time by fillet thickness\n½–¾ inch · 7–10 min\n1 inch · 10–14 min\n1½ inches · 14–18 min";
 const v2Timing = `Sheet-pan test\nAbout ${sheetPanRoastMinutes} minutes at 425°F, followed by ${highBroilMinutes} on High Broil. Check thinner fillets earlier. The thermometer and crust color will tell you when to switch to broil or pull the pan.`;
 const v3Timing = `Sheet-pan test\nThe salmon needed ${longerRoastMinutes} minutes or more at 430°F. Start checking the thickest part at ${longerRoastMinutes} minutes. Take it out at 145°F (63°C), or switch to High Broil at 135–140°F for up to ${highBroilMinutes}. Check thinner fillets earlier.`;
@@ -80,6 +83,7 @@ function approximateMeasure(measure: string) {
 type Measured = { name: string; grams: number; teaspoons: number; useCups?: boolean };
 
 export function scaleCajunBlackenedSalmon(salmonGrams: number, version: SalmonRecipeVersion = 1, cremaBatches: CremaBatches = 1) {
+  if (version === 4) return scaleSalmonByStage(salmonGrams, cremaBatches);
   const factor = salmonGrams / salmonReferenceGrams;
   // The crema follows the salmon weight, and a double batch doubles every crema line.
   const cremaFactor = factor * cremaBatches;
@@ -160,4 +164,95 @@ export const cajunBlackenedSalmonLongerRoast: Entry = {
   minutes: longerRoastMinutes,
   ...scaleCajunBlackenedSalmon(salmonReferenceGrams, 3, defaultCremaBatches),
   change: `Roast at 430°F for ${longerRoastMinutes} minutes or more, up from about ${sheetPanRoastMinutes} minutes at 425°F. Doubled the optional Cajun lime crema and added a 1×/2× crema badge that starts on 2×.`,
+};
+
+// Version 4 (December 20, 2026) groups the list by stage and points to the amounts from the
+// directions. The recipe, the amounts, and the 1×/2× crema badge are Version 3's. The sheet pan is
+// a shared prep, not a batch: one sheet holds the 2.5 lb the sheet-pan test roasted, and a bigger
+// amount roasts in rounds on the same sheet while the list stays whole.
+
+/** The load one sheet takes. The sheet-pan test roasted the 1,134 g (2.5 lb) reference batch in one round. */
+export const salmonSheetPanGrams = salmonReferenceGrams;
+/** How many rounds of fillets a weight takes on one sheet, and the weight of each round. */
+export const salmonRoastRounds = (salmonGrams: number) => splitBatches(salmonGrams, salmonSheetPanGrams);
+
+const roundWords = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+/** Pounds to the nearest ¼ lb, which is how the directions describe a round. */
+const approximatePounds = (grams: number) => kitchenNumber(grams / gramsPerPound, 4);
+const sheetOilShare = 0.2;
+
+/** The help under Version 4's weight input: one sheet's load, and the rounds past it, grams first. */
+export function salmonWeightHelp(salmonGrams: number) {
+  const rounds = salmonRoastRounds(salmonGrams);
+  const sheet = `One sheet holds about ${gramText(salmonSheetPanGrams)} (${approximatePounds(salmonSheetPanGrams)} lb) of fillets in a single layer`;
+  const plan = rounds.count > 1
+    ? `${sheet}, so this amount roasts in ${roundWords[rounds.count] ?? rounds.count} equal rounds of about ${gramText(rounds.grams)} (${approximatePounds(rounds.grams)} lb) from one prep.`
+    : `${sheet}.`;
+  return `Ingredient amounts below update automatically. ${plan} Spoon and cup measures are approximate.`;
+}
+
+export function scaleSalmonByStage(salmonGrams: number, cremaBatches: CremaBatches = defaultCremaBatches) {
+  const factor = salmonGrams / salmonReferenceGrams;
+  const cremaFactor = factor * cremaBatches;
+  const rounds = salmonRoastRounds(salmonGrams);
+  const citrus = Math.max(1, Math.round(factor));
+  const cremaPinches = Math.max(1, Math.round(cremaFactor));
+
+  const salmon = `${gramText(salmonGrams)} (${poundNumber(salmonGrams / gramsPerPound)} lb) skinless salmon`;
+  const salt = `${gramsWithSpoons(fineSalt.grams * factor, fineSalt.teaspoons * factor, true)} fine salt`;
+  const rub = seasonings.map(({ name, grams, teaspoons }) => `${gramsWithSpoons(grams * factor, teaspoons * factor)} ${name}`);
+  const fishOil = `${gramText(avocadoOil.grams * factor * (1 - sheetOilShare))} (${kitchenSpoons(avocadoOil.teaspoons * factor * (1 - sheetOilShare))}) avocado oil`;
+  const sheetOil = `${gramText(avocadoOil.grams * factor * sheetOilShare)} (${kitchenSpoons(avocadoOil.teaspoons * factor * sheetOilShare)}) avocado oil, for the sheet`;
+  const lemon = `${aboutGramRange(58 * citrus, 67 * citrus)} edible portion (${citrus} medium ${citrus === 1 ? "lemon or lime" : "lemons or limes"})`;
+
+  // Sour cream, yogurt, and lime juice read in cups from ¼ cup, mayonnaise stays in spoons until ½ cup.
+  const cremaLines = [
+    ...crema.map(({ name, grams, teaspoons }) => {
+      const amount = grams * cremaFactor;
+      const spoons = teaspoons * cremaFactor;
+      if (name === "sour cream or Greek yogurt" || name === "lime juice") return `${gramText(amount)} (${cupMeasure(spoons / 48)}) ${name}`;
+      if (name === "mayonnaise") return `${gramText(amount)} (${spoons >= 24 ? cupMeasure(spoons / 48) : kitchenSpoons(spoons)}) ${name}`;
+      return `${gramsWithSpoons(amount, spoons, name === "fine salt")} ${name}`;
+    }),
+    `${aboutGrams(0.25 * cremaPinches)} (${cremaPinches === 1 ? "a small pinch" : `${cremaPinches} small pinches`}) MSG, to taste`,
+  ];
+
+  const several = rounds.count > 1;
+  const roundsText = several
+    ? ` Work in ${roundWords[rounds.count] ?? rounds.count} equal rounds, one at a time, and keep the other fillets covered in the refrigerator. Divide the sheet’s oil among the rounds, wiping loose spices off the sheet and recoating it before each one. Every round takes the same roast time, so serve each round as it comes out, or keep the cooked fillets uncovered on the rack, because covering softens the crust.`
+    : "";
+  const [, broil, transfer] = v3Finish;
+  const finishWithJuice = "finish with lemon or lime juice.";
+  if (!transfer.endsWith(finishWithJuice)) throw new Error("The salmon's last roasting step no longer ends with the lemon or lime juice.");
+
+  return {
+    yield: `${gramText(salmonGrams)} (${poundNumber(salmonGrams / gramsPerPound)} lb) salmon`,
+    ingredients: [
+      ingredientHeading("Dry-brine"), salmon, salt,
+      ingredientHeading("Season"), ...rub, fishOil,
+      ingredientHeading("Roast"), sheetOil,
+      ingredientHeading("To serve"), lemon,
+    ],
+    optionalIngredients: cremaLines,
+    steps: [
+      `Dry-brine. Cut ${mention("the salmon", [salmon])} into serving-size fillets and pat thoroughly dry. Distribute ${mention("the fine salt", [salt])} evenly over both sides. Refrigerate uncovered for 20–30 minutes. Pat off any surface moisture without rinsing.`,
+      `Season. Mix ${mention("the dry spices and MSG", rub)} without adding more salt. Rub the fillets with ${mention("the avocado oil", [fishOil])} and keep the sheet’s oil aside. Coat both sides and the edges evenly with the rub and gently press it into the fish.`,
+      `Preheat. Set the oven to ${ovenTemperature(4)} convection or air-fry mode. Preheat a heavy, rimmed metal baking sheet on the upper-middle rack. Use bare metal for better browning.`,
+      `Roast. Carefully remove the hot sheet and lightly coat it with ${mention("the avocado oil for the sheet", [sheetOil])}. Space the fillets directly on the metal in a single layer with room between them, and roast without flipping on the upper-middle rack.${roundsText} Your batch needed ${longerRoastMinutes} minutes or more at ${ovenTemperature(4)}. Start checking the thickest part at ${longerRoastMinutes} minutes, then every 2–3 minutes, so you can catch it around 135–140°F if you plan to broil.`,
+      broil,
+      `${transfer.slice(0, -finishWithJuice.length)}finish with ${mention("lemon or lime juice", [lemon])}.`,
+      `Optional Cajun lime crema${cremaBatches === 2 ? " (double batch)" : ""}. Mix ${mention("the optional ingredients", cremaLines)} and serve the crema on the side.`,
+    ],
+    notes: [
+      v3Timing,
+      `For milder salmon, reduce the cayenne to ${aboutGramRange(0.5 * factor, factor).toLowerCase()} (${spoonRange(0.25 * factor, 0.5 * factor)}). Keep the MSG in the rub for a savory crust.`,
+      `Scaling: every amount follows the weight of the raw, skinless salmon, and the roast time follows the thickness of the fillets, not the total weight. The dry-brine salt is ${gramText(fineSalt.grams)} per ${gramText(salmonReferenceGrams)} of salmon, about ${(fineSalt.grams / salmonReferenceGrams * 100).toFixed(2)}%. One sheet holds the ${gramText(salmonSheetPanGrams)} (${approximatePounds(salmonSheetPanGrams)} lb) the sheet-pan test roasted, in a single layer with room between the fillets. Past that, roast in rounds on the same sheet, as the Roast step says, because crowding steams the fish instead of crusting it.${several ? ` This amount takes ${roundWords[rounds.count] ?? rounds.count} rounds of about ${gramText(rounds.grams)} (${approximatePounds(rounds.grams)} lb), so allow the roast time for each one.` : ""}`,
+    ].join("\n\n"),
+  };
+}
+
+export const stagedCajunBlackenedSalmon: Entry = {
+  ...cajunBlackenedSalmonLongerRoast,
+  ...scaleSalmonByStage(salmonReferenceGrams, defaultCremaBatches),
+  change: "December 20, 2026: Grouped the ingredients by stage (Dry-brine, Season, Roast, To serve), gave every spice and seasoning its gram weight with spoons, and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The avocado oil is now two lines, one for the fish and one for the sheet. Past 1,134 g (2½ lb) of fillets, roast in equal rounds. The recipe and the 1×/2× crema badge are unchanged.",
 };

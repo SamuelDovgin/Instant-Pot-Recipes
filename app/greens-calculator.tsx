@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Copy } from "lucide-react";
+import { gramText } from "../lib/kitchen-measures";
 import { formatGrams } from "../lib/weight";
-import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, soybeanCleaning, soybeanCooking, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
+import { formatScaledGreensRecipe, greensOptions, greensRoundsSummary, scaleGreensSeasoning, soybeanCleaning, soybeanCooking, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
 import { ResetButton } from "./reset-button";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
@@ -76,6 +77,7 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
       <dl className="greens-summary" aria-live="polite">
         <div><dt>Raw greens</dt><dd>{formatGrams(grams)}</dd></div>
         <div><dt>Suggested boiling time</dt><dd>{greensOptions[greens].boil}</dd></div>
+        {version >= 6 && <div><dt>Blanching</dt><dd>{greensRoundsSummary(grams)}</dd></div>}
       </dl>
       <p className="greens-help">{greens === "soybean" ? soybeanCooking
         : "Time the blanch once the water returns to a rolling boil. Start with 3 minutes and cook until thoroughly tender."}</p>
@@ -83,7 +85,7 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
         <caption className="sr-only">Seasonings for {formatGrams(grams)} of {greensOptions[greens].name.toLowerCase()}</caption>
         <thead><tr><th scope="col">Ingredient</th><th scope="col">Grams</th><th scope="col">Rounded measure</th></tr></thead>
         <tbody>{seasoning.map(({ name, grams: amount, measure }) => <tr key={name}>
-          <th scope="row">{name}</th><td>{formatGrams(amount)}</td><td>{measure}</td>
+          <th scope="row">{name}</th><td>{version >= 6 ? gramText(amount) : formatGrams(amount)}</td><td>{measure}</td>
         </tr>)}</tbody>
       </table>
       <p className="greens-help">{version >= 2
@@ -105,7 +107,7 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
           <div><dt>Tablespoons</dt><dd>Nearest ¼ tbsp</dd></div>
           <div><dt>Garlic cloves</dt><dd>Nearest ½ clove</dd></div>
           <div><dt>Very small amounts</dt><dd>Small pinch</dd></div>
-          <div><dt>Grams</dt><dd>Nearest 0.01 g</dd></div>
+          <div><dt>Grams</dt><dd>{version >= 6 ? "Nearest 0.1 g below 20 g, whole grams from 20 g" : "Nearest 0.01 g"}</dd></div>
         </dl>
       </details>
     </> : <p className="greens-help" role="status">Enter a positive weight in grams.</p>}

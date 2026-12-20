@@ -1,3 +1,6 @@
+import { splitBatches } from "./batch-plan";
+import { aboutGrams, cloveCount, gramText, spoonMeasure, waterCups } from "./kitchen-measures";
+import { ingredientGroups, ingredientHeading, mention, plainStep } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { formatGrams } from "./weight";
 
@@ -17,7 +20,7 @@ export const greensOptions = {
 } as const;
 
 export type Greens = keyof typeof greensOptions;
-export type GreensRecipeVersion = 1 | 2 | 3 | 4 | 5;
+export type GreensRecipeVersion = 1 | 2 | 3 | 4 | 5 | 6;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -29,6 +32,9 @@ function roundedMeasure(amount: number, unit: "tsp" | "tbsp" | "clove", denomina
   const label = unit === "clove" && rounded > denominator ? "cloves" : unit;
   return `${whole || ""}${fraction} ${label}`;
 }
+
+/** Minced garlic in cloves to the nearest half, and a small pinch below a quarter clove. */
+const garlicMeasure = (cloves: number) => Math.round(cloves * 2) ? cloveCount(cloves) : "a small pinch";
 
 export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
   const { oil, garlic, salt } = greensOptions[greens];
@@ -57,6 +63,8 @@ export function scaleGreensSeasoning(greens: Greens, rawGrams: number, version: 
   return seasonings.map(({ name, baseGrams, gramsPerUnit, unit }) => {
     const grams = baseGrams * factor;
     const amount = grams / gramsPerUnit;
+    // Version 6 words every measure with the shared kitchen formatters, so the list and the table agree.
+    if (version >= 6) return { name, grams, measure: unit === "clove" ? garlicMeasure(amount) : spoonMeasure(amount) };
     if (unit === "clove") {
       return { name, grams, measure: roundedMeasure(amount, unit, 2) };
     }
@@ -290,7 +298,8 @@ function scaledIngredients(greens: Greens, rawGrams: number) {
   ];
 }
 
-export function scaleGreensCard(greens: Greens, rawGrams: number): Entry {
+export function scaleGreensCard(greens: Greens, rawGrams: number, version: 5 | 6 = 5): Entry {
+  if (version === 6) return scaleGreensCardByStage(greens, rawGrams);
   const { name, minutes, maxMinutes } = greensOptions[greens];
   return {
     ...sesameGarlicGreensStandard,
@@ -308,7 +317,122 @@ export function scaleGreensCard(greens: Greens, rawGrams: number): Entry {
 
 export const sesameGarlicGreensWithSoybeanSprouts = scaleGreensCard("soybean", referenceWeight);
 
+// Version 6 (December 20, 2026) groups the list by stage and points to the amounts from the
+// directions. The recipe, the seasonings, and the timing are Version 5's. Blanching rounds share one
+// prep, so the list stays whole and the directions count the rounds.
+
+/** One round holds the 250 g reference batch in the card's 1,420 g of water. */
+export const greensRoundGrams = referenceWeight;
+export const blanchingWaterGrams = 1420;
+/** How many blanching rounds a weight of greens takes, and the weight of each round. */
+export const greensRounds = (rawGrams: number) => splitBatches(rawGrams, greensRoundGrams);
+
+const gramsPerOunce = 28.3495;
+/** A weight of greens the way a package states it: ounces, and pounds from 16 oz. */
+function packageWeight(grams: number) {
+  const ounces = grams / gramsPerOunce;
+  return ounces < 16 ? `${Number(ounces.toFixed(1))} oz` : `${Number((ounces / 16).toFixed(1))} lb`;
+}
+const roundWords = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+
+/** The blanching rounds for the Version 6 calculator, grams first. */
+export function greensRoundsSummary(rawGrams: number) {
+  const rounds = greensRounds(rawGrams);
+  return rounds.count > 1
+    ? `${rounds.count} rounds of about ${gramText(rounds.grams)} (${packageWeight(rounds.grams)})`
+    : `One round, up to ${gramText(greensRoundGrams)} (${packageWeight(greensRoundGrams)})`;
+}
+
+export function scaleGreensCardByStage(greens: Greens, rawGrams: number): Entry {
+  const { name, boil } = greensOptions[greens];
+  const soybean = greens === "soybean";
+  const seasonings = scaleGreensSeasoning(greens, rawGrams, 6);
+  const item = (seasoningName: string) => {
+    const found = seasonings.find((seasoning) => seasoning.name === seasoningName);
+    if (!found) throw new Error(`Missing greens seasoning: ${seasoningName}`);
+    return found;
+  };
+  // The fish sauce, gochugaru, and vinegar weights come from spoons, so they start with "About".
+  const line = (seasoningName: string, about = false) => {
+    const { grams, measure } = item(seasoningName);
+    return `${about ? aboutGrams(grams) : gramText(grams)} (${measure}) ${ingredientLabel(seasoningName)}`;
+  };
+
+  const greensLine = `${gramText(rawGrams)}${rawGrams >= gramsPerOunce ? ` (about ${packageWeight(rawGrams)})` : ""} raw ${name.toLowerCase()}, weighed after rinsing and draining`;
+  const waterLine = `${gramText(blanchingWaterGrams)} (${waterCups(blanchingWaterGrams)}) water to start, or enough to cover the greens comfortably`;
+  const stalks = Math.max(1, Math.ceil(rawGrams / referenceWeight));
+  const { grams: scallionGrams, measure: scallionMeasure } = item("Chopped scallions");
+  const scallionLine = `${gramText(scallionGrams)} (${scallionMeasure}) chopped scallions, weighed after trimming (buy about ${stalks} small ${stalks === 1 ? "stalk" : "stalks"})`;
+  const dressing = [
+    line("Toasted sesame oil"), line("Soy sauce"), line("Viet Huong fish sauce", true), line("Minced garlic"),
+    scallionLine, line("Gochugaru", true), line("Fine salt"), line("MSG"),
+  ];
+  const sugar = line(greens === "microgreens" ? "Sugar" : "Sugar (optional)");
+  const seeds = line("Toasted sesame seeds");
+  const vinegar = line("Unseasoned rice vinegar (optional)", true);
+
+  const rounds = greensRounds(rawGrams);
+  const several = rounds.count > 1;
+  const count = roundWords[rounds.count] ?? String(rounds.count);
+  const food = soybean ? "sprouts" : "greens";
+  const limit = packageWeight(greensRoundGrams);
+  const divide = `Divide ${mention(`the ${food}`, [greensLine])} into ${count} equal rounds and keep the rounds that are waiting in the refrigerator. Add the first round`;
+  const nextRound = "Lift each finished round into the colander. Add the next round and start its own timer when the water returns to a rolling boil.";
+  const blanch = soybean
+    ? several
+      ? `${divide}. ${soybeanCooking} ${nextRound}`
+      : `Add ${mention("the sprouts", [greensLine])}, and work in smaller rounds if they don’t stay submerged. ${soybeanCooking} Time each round separately.`
+    : several
+      ? `${divide} and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. ${nextRound}`
+      : `Add ${mention("the greens", [greensLine])} and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. If the pot is crowded, blanch in smaller rounds and restart the timer after the water returns to a rolling boil for each round.`;
+
+  const card = scaleGreensCard(greens, rawGrams);
+  return {
+    ...card,
+    ingredients: [
+      ingredientHeading("Blanch"), greensLine, waterLine,
+      ingredientHeading("Dressing"), ...dressing, sugar,
+      ingredientHeading("Finish"), seeds, vinegar,
+    ],
+    steps: [
+      ...soybean ? [
+        soybeanCleaning[0],
+        soybeanCleaning[1],
+        `Lift the sprouts out, empty the bowl and repeat with fresh water. Rinse under cool running water without soap. Drain well and weigh ${mention("the raw sprouts", [greensLine])}. Wash the bowl and colander before using them again.`,
+      ] : [`Trim, rinse, and weigh ${mention(`the ${name.toLowerCase()}`, [greensLine])} raw. Set a colander in the sink.`],
+      `Pour ${mention("the water", [waterLine])} into the inner pot. With the lid off, select Sauté on High and bring the water to a rolling boil.`,
+      blanch,
+      several
+        ? "Press Cancel after the last round. Rinse each round under cool running water for 15–30 seconds as soon as it comes out of the pot to stop the cooking, and keep the finished rounds together in the colander."
+        : "Press Cancel when done. Transfer the greens to the colander and rinse under cool running water for 15–30 seconds to stop the cooking.",
+      soybean
+        ? "Drain for 2–3 minutes. Shake the colander gently without squeezing the sprouts."
+        : "Drain for 2–3 minutes and shake the colander gently. For leafy microgreens, lightly press out any remaining water. For traditional sprouts, a gentle shake is enough.",
+      `Mix ${mention("the sesame oil, soy sauce, fish sauce, garlic, scallions, gochugaru, salt, and MSG", dressing)}. ${greens === "microgreens" ? `Stir in ${mention("the sugar", [sugar])}.` : `Stir in ${mention("the sugar", [sugar])} if using.`} Toss with the drained greens and finish with ${mention("toasted sesame seeds", [seeds])}. Taste and adjust the salt and MSG. If you want a little tang after tasting, toss again with ${mention("the unseasoned rice vinegar", [vinegar])}.`,
+      "Serve immediately or refrigerate for 30 minutes to let the flavors develop.",
+    ],
+    notes: [
+      `${heatNotes} Taste the dressed greens before adding the optional rice vinegar.`,
+      `Scaling: the seasonings follow the raw weight of the greens, weighed after rinsing and draining. The water stays at ${gramText(blanchingWaterGrams)} (${waterCups(blanchingWaterGrams)}) at any weight. One round is up to ${gramText(greensRoundGrams)} (${limit}) of greens, the amount this card was developed with in that water. Past that, blanch in equal rounds of that size or less in the same water, restarting the timer when it returns to a rolling boil.${several ? ` This amount takes ${count} rounds of about ${gramText(rounds.grams)} (${packageWeight(rounds.grams)}) each, so allow the return to a boil and the ${boil} boil for every round.` : ""}`,
+    ].join("\n\n"),
+    change: "December 20, 2026: Grouped the ingredients by stage (Blanch, Dressing, Finish), gave every line its gram weight with a practical measure, and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. Past about 250 g of greens, the directions count the blanching rounds, and the calculator gives each round’s weight. The seasonings, the type choice, and the timing are unchanged.",
+  };
+}
+
+export const stagedSesameGarlicGreens = scaleGreensCardByStage("soybean", referenceWeight);
+
 export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
+  if (version === 6) {
+    const card = scaleGreensCardByStage(greens, rawGrams);
+    return [
+      card.title,
+      "",
+      ...ingredientGroups(card.ingredients).flatMap(({ title, lines }) => [...title ? [title] : [], ...lines, ""]),
+      "Liquid weights and kitchen measures are approximate. Weigh salt and MSG for accuracy and adjust to taste after mixing.",
+      "",
+      ...card.steps.map((step, index) => `${index + 1}. ${plainStep(step)}`),
+    ].join("\n");
+  }
   return [
     sesameGarlicGreensRecipe.title,
     "",

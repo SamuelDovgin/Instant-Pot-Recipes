@@ -2,7 +2,7 @@ import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning, stagedAirFryerBurgers } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
-import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
 import { stagedHardBoiledEggs } from "./hard-boiled-eggs";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
@@ -10,12 +10,12 @@ import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexi
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
-import { potRoastDraft } from "./pot-roast-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
+import { potRoastDraft } from "./pot-roast-draft";
 import { type RecipePhoto, recipePhotos } from "./recipe-photos";
 import { rotisserieChickenStock, rotisserieChickenStockId, stagedRotisserieChickenStock } from "./rotisserie-chicken-stock";
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
-import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
+import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar, stagedSesameGarlicGreens } from "./sesame-garlic-greens";
 import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
 
@@ -378,6 +378,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: sesameGarlicGreensWithSugarAndVinegar, publishedOn: "2026-12-01" },
       { entry: sesameGarlicGreensStandard, publishedOn: "2026-12-01" },
       { entry: sesameGarlicGreensWithSoybeanSprouts, publishedOn: "2026-12-11" },
+      { entry: stagedSesameGarlicGreens, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -388,6 +389,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     revisions: [
       { entry: cajunBlackenedSalmonSheetPan, publishedOn: "2026-12-02" },
       { entry: cajunBlackenedSalmonLongerRoast, publishedOn: "2026-12-16" },
+      { entry: stagedCajunBlackenedSalmon, publishedOn: "2026-12-20" },
     ],
   },
   {

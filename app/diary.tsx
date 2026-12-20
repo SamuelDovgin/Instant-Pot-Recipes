@@ -16,7 +16,7 @@ import { batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "..
 import { cardScaler } from "../lib/card-scalers";
 import { ingredientGroups, stepParts } from "../lib/recipe-text";
 import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
-import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, salmonWeightHelp, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { hamBroccoliQuicheId, isQuicheChoiceVersion, quicheChoiceHelp, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
@@ -352,7 +352,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     (potRoastVersion === potRoastSteamerVersion || potRoastVersion === potRoastBrothVersion) ? potRoastVersion : undefined;
   const roastScaler = roastVersion !== undefined;
   const salmonVersion = recipe.id === cajunBlackenedSalmonId && !version.savedAt ? salmonScalerVersion(version.number) : undefined;
-  const cremaBadge = salmonVersion === salmonCremaVersion;
+  const cremaBadge = salmonVersion !== undefined && salmonVersion >= salmonCremaVersion;
   const [cremaBatches, setCremaBatches, resetCremaBatches] = useRecipeSetting(
     cremaBadge ? `${recipe.id}:crema-batches` : undefined, defaultCremaBatches,
     (value): value is CremaBatches => value === 1 || value === 2,
@@ -502,21 +502,22 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const beanBatch = weightVersion && !useBowl ? scaleBeansByWeight(beanWeight, weightVersion) : bowlBatch;
   const recipeReady = !beanVersion || (beanVersion === 2 && !useBowl) || beanBatch !== undefined;
   const greensVersion = recipe.id === sesameGarlicGreensId && !version.savedAt &&
-    (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5)
+    (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5 || version.number === 6)
     ? version.number : undefined;
+  const soybeanGreens = greensVersion === 5 || greensVersion === 6;
   const greensKey = greensVersion ? `${recipe.id}:${greensVersion}` : undefined;
   const [greens, setGreens, resetGreens] = useRecipeSetting<Greens>(
-    greensKey && `${greensKey}:type`, greensVersion === 5 ? "soybean" : defaultGreens,
+    greensKey && `${greensKey}:type`, soybeanGreens ? "soybean" : defaultGreens,
     (value): value is Greens => typeof value === "string" && Object.hasOwn(greensOptions, value) &&
-      (greensVersion === 5 || value !== "soybean"),
+      (soybeanGreens || value !== "soybean"),
   );
   const [greensWeight, setGreensWeight, resetGreensWeight] = useRecipeSetting(
     greensKey && `${greensKey}:weight`, String(referenceWeight),
     (value): value is string => typeof value === "string" && weightInGrams(value, "g") !== undefined,
   );
   const greensGrams = Number(greensWeight);
-  const greensReady = greensVersion !== 5 || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
-  const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
+  const greensReady = !soybeanGreens || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
+  const greensEntry = greensVersion === 5 || greensVersion === 6 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight, greensVersion) : undefined;
   const batchLimit = scaler?.batch?.(scalerChoice);
   const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, batchPlan);
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, batchPlan) }
@@ -546,7 +547,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   ] : [
     { Icon: Gauge, label: "Mode", value: entry.program },
     ...(entry.temperature ? [{ Icon: Thermometer, label: "Temperature", value: entry.temperature }] : []),
-    { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion === 3 ? "Or longer, until 145°F" : salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
+    { Icon: Timer, label: "Cook time", value: cookTime, detail: salmonVersion !== undefined && salmonVersion >= 3 ? "Or longer, until 145°F" : salmonVersion === 2 ? "Sheet-pan roast before broiling" : salmonVersion === 1 ? "For roughly 1-inch fillets" : undefined },
     ...(entry.finish ? [{ Icon: Clock3, label: "Finish", value: entry.finish }] : []),
   ];
 
@@ -588,7 +589,9 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           ? `Ingredients, servings, directions, and timing update as you type. Spoon and cup measures are approximate.${oxtailBatch && oxtailBatch.count > 1
             ? ` More than about 2 kg (4.4 lb) doesn’t fit in one pot, so this cooks in ${oxtailBatch.count} batches of about ${weightFormat.format(Math.round(oxtailBatch.grams))} g and the amounts below are per batch.`
             : ""}`
-          : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
+          : salmonVersion !== undefined && salmonVersion >= 4
+            ? salmonWeightHelp(grams)
+            : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
     {batchLimit && batches && (batches.choice || batches.count > 1) && <div className="batch-plan">
       <h4 id="batch-plan-title">Batch plan</h4>
       {batches.choice && batches.adjusted && <div className="greens-presets" role="group" aria-labelledby="batch-plan-title">

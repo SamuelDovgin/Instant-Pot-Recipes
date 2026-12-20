@@ -8,7 +8,7 @@ import { butterChickenPlan, scaleButterChicken } from "../lib/butter-chicken.ts"
 import { cardScaler } from "../lib/card-scalers.ts";
 import { scaleQuiche } from "../lib/ham-broccoli-quiche.ts";
 import { scaleOysterMushroomRisotto } from "../lib/oyster-mushroom-risotto.ts";
-import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { entrySchema, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 import { scaleWholeChicken } from "../lib/whole-chicken.ts";
 
