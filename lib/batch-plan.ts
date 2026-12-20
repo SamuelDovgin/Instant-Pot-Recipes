@@ -2,6 +2,9 @@
 // Past the single-batch limit, the cook chooses between splitting into batches as written and
 // cooking fewer batches with the recipe adjusted to fit.
 
+import { gramText, poundNumber } from "./kitchen-measures";
+import { gramsPerPound } from "./weight";
+
 export type BatchPlanId = "tested" | "adjusted";
 export const batchPlanIds: BatchPlanId[] = ["tested", "adjusted"];
 export const isBatchPlanId = (value: unknown): value is BatchPlanId => value === "tested" || value === "adjusted";
@@ -51,4 +54,14 @@ const countWords = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 export function batchPlanLabel(plan: BatchPlanId, { count }: Pick<Batches, "count">) {
   if (plan === "adjusted") return `${countWords[count] ?? count} ${count === 1 ? "batch" : "batches"}, adjusted`;
   return `${count} ${count === 1 ? "batch" : "batches"} as written`;
+}
+
+/**
+ * The help under a card's Batch plan: the adjusted summary for an adjusted batch, otherwise the
+ * reason for the limit and, past one batch, how the weight splits.
+ */
+export function batchPlanHelp(limit: BatchLimit, batches: PlannedBatches) {
+  if (batches.plan === "adjusted" && limit.adjusted) return limit.adjusted.summary;
+  if (batches.count < 2) return limit.reason;
+  return `${limit.reason} This weight makes ${batches.count} batches of about ${gramText(batches.grams)} (${poundNumber(batches.grams / gramsPerPound)} lb). Each batch follows the recipe as written, and the amounts below are per batch.`;
 }

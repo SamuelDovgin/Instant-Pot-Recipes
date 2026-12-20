@@ -12,7 +12,7 @@ import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipe
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId, defaultSmoothieGlasses, isSmoothieGlasses, scaleBerryKefirSmoothie, smoothieGlassOptions, smoothieGlassesHelp, smoothieGlassesVersion, type SmoothieGlasses } from "../lib/berry-kefir-smoothie";
-import { batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "../lib/batch-plan";
+import { batchPlanHelp, batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "../lib/batch-plan";
 import { cardScaler } from "../lib/card-scalers";
 import { ingredientGroups, stepParts } from "../lib/recipe-text";
 import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
@@ -600,11 +600,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <button type="button" className="button secondary" aria-pressed={batches.plan === "adjusted"}
           onClick={() => setBatchPlan("adjusted")}>{batchPlanLabel("adjusted", batches.adjusted)}</button>
       </div>}
-      <p className="greens-help" role="status">{batches.plan === "adjusted" && batchLimit.adjusted
-        ? batchLimit.adjusted.summary
-        : `${batchLimit.reason} ${batches.count > 1
-          ? `Each batch follows the recipe as written, and the amounts below are per batch.`
-          : ""}`.trim()}</p>
+      <p className="greens-help" role="status">{batchPlanHelp(batchLimit, batches)}</p>
     </div>}
   </section>;
 
