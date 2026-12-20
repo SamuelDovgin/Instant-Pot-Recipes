@@ -4,6 +4,7 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
+import { koreanOxtailSoupId, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage } from "./korean-oxtail-soup";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
@@ -294,6 +295,19 @@ const scalers: Record<string, CardScaler | undefined> = {
     batch: () => potRoastBatchLimit,
     scale: (grams, _choice, plan) => scalePotRoastByStage(grams, plan),
     help: (grams, _choice, plan) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan)}`,
+  },
+  // Version 7 of the oxtail card has the same weight input as Versions 4–6 (wired in app/diary.tsx),
+  // now with a batch plan. The broth is already concentrated as written, so past about 2 kg it splits.
+  [`${koreanOxtailSoupId}:7`]: {
+    ingredient: "oxtail",
+    label: "Frozen oxtail weight",
+    defaultGrams: oxtailReferenceGrams,
+    defaultUnit: "g",
+    fallback: "original 1,955 g (4.31 lb)",
+    presets: { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] },
+    batch: () => oxtailBatchLimit,
+    scale: (grams) => scaleKoreanOxtailSoupByStage(grams),
+    help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   // Version 3: the same weight input with the stage groups and tappable amounts. One bird is one batch,

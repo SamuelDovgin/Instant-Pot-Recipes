@@ -5,7 +5,7 @@ import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByW
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
 import { stagedHardBoiledEggs } from "./hard-boiled-eggs";
-import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
+import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
@@ -456,6 +456,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: koreanOxtailSoupScaled, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupWithRedRadishes, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupServeFirst, publishedOn: "2026-12-13" },
+      { entry: koreanOxtailSoupStaged, publishedOn: "2026-12-20" },
     ],
   },
   {
