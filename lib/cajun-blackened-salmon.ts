@@ -7,14 +7,14 @@ import { formatGrams, gramsPerPound } from "./weight";
 
 export const cajunBlackenedSalmonId = "cajun-blackened-salmon";
 export const salmonReferenceGrams = 1134;
-export type SalmonRecipeVersion = 1 | 2 | 3 | 4;
+export type SalmonRecipeVersion = 1 | 2 | 3 | 4 | 5;
 /** Batches of the optional Cajun lime crema, on top of the salmon-weight scaling. */
 export type CremaBatches = 1 | 2;
 /** The first built-in version with the 1×/2× crema badge. It opens on a double batch, and Version 4 keeps the badge. */
 export const salmonCremaVersion = 3;
 export const defaultCremaBatches: CremaBatches = 2;
 export const salmonScalerVersion = (versionNumber: number): SalmonRecipeVersion | undefined =>
-  versionNumber === 1 || versionNumber === 2 || versionNumber === 3 || versionNumber === 4 ? versionNumber : undefined;
+  versionNumber === 1 || versionNumber === 2 || versionNumber === 3 || versionNumber === 4 || versionNumber === 5 ? versionNumber : undefined;
 
 const sheetPanRoastMinutes = 17;
 const longerRoastMinutes = 25;
@@ -83,7 +83,7 @@ function approximateMeasure(measure: string) {
 type Measured = { name: string; grams: number; teaspoons: number; useCups?: boolean };
 
 export function scaleCajunBlackenedSalmon(salmonGrams: number, version: SalmonRecipeVersion = 1, cremaBatches: CremaBatches = 1) {
-  if (version === 4) return scaleSalmonByStage(salmonGrams, cremaBatches);
+  if (version >= 4) return scaleSalmonByStage(salmonGrams, cremaBatches, version === 5);
   const factor = salmonGrams / salmonReferenceGrams;
   // The crema follows the salmon weight, and a double batch doubles every crema line.
   const cremaFactor = factor * cremaBatches;
@@ -180,6 +180,8 @@ const roundWords = ["", "one", "two", "three", "four", "five", "six", "seven", "
 /** Pounds to the nearest ¼ lb, which is how the directions describe a round. */
 const approximatePounds = (grams: number) => kitchenNumber(grams / gramsPerPound, 4);
 const sheetOilShare = 0.2;
+// Version 5's least oil for the sheet: about ½ tsp, enough to coat the metal under a fillet or two.
+const leastSheetOilTeaspoons = 0.5;
 
 /** The help under Version 4's weight input: one sheet's load, and the rounds past it, grams first. */
 export function salmonWeightHelp(salmonGrams: number) {
@@ -191,7 +193,7 @@ export function salmonWeightHelp(salmonGrams: number) {
   return `Ingredient amounts below update automatically. ${plan} Spoon and cup measures are approximate.`;
 }
 
-export function scaleSalmonByStage(salmonGrams: number, cremaBatches: CremaBatches = defaultCremaBatches) {
+export function scaleSalmonByStage(salmonGrams: number, cremaBatches: CremaBatches = defaultCremaBatches, sheetOilFloor = false) {
   const factor = salmonGrams / salmonReferenceGrams;
   const cremaFactor = factor * cremaBatches;
   const rounds = salmonRoastRounds(salmonGrams);
@@ -202,7 +204,11 @@ export function scaleSalmonByStage(salmonGrams: number, cremaBatches: CremaBatch
   const salt = `${gramsWithSpoons(fineSalt.grams * factor, fineSalt.teaspoons * factor, true)} fine salt`;
   const rub = seasonings.map(({ name, grams, teaspoons }) => `${gramsWithSpoons(grams * factor, teaspoons * factor)} ${name}`);
   const fishOil = `${gramText(avocadoOil.grams * factor * (1 - sheetOilShare))} (${kitchenSpoons(avocadoOil.teaspoons * factor * (1 - sheetOilShare))}) avocado oil`;
-  const sheetOil = `${gramText(avocadoOil.grams * factor * sheetOilShare)} (${kitchenSpoons(avocadoOil.teaspoons * factor * sheetOilShare)}) avocado oil, for the sheet`;
+  // Version 4 scales the sheet's oil with the salmon all the way down. Version 5 stops at about ½ tsp.
+  const leastSheetOilGrams = sheetOilFloor ? leastSheetOilTeaspoons * (avocadoOil.grams / avocadoOil.teaspoons) : 0;
+  const sheetGrams = Math.max(leastSheetOilGrams, avocadoOil.grams * factor * sheetOilShare);
+  const sheetTeaspoons = Math.max(sheetOilFloor ? leastSheetOilTeaspoons : 0, avocadoOil.teaspoons * factor * sheetOilShare);
+  const sheetOil = `${gramText(sheetGrams)} (${kitchenSpoons(sheetTeaspoons)}) avocado oil, for the sheet`;
   const lemon = `${aboutGramRange(58 * citrus, 67 * citrus)} edible portion (${citrus} medium ${citrus === 1 ? "lemon or lime" : "lemons or limes"})`;
 
   // Sour cream, yogurt, and lime juice read in cups from ¼ cup, mayonnaise stays in spoons until ½ cup.
@@ -246,7 +252,7 @@ export function scaleSalmonByStage(salmonGrams: number, cremaBatches: CremaBatch
     notes: [
       v3Timing,
       `For milder salmon, reduce the cayenne to ${aboutGramRange(0.5 * factor, factor).toLowerCase()} (${spoonRange(0.25 * factor, 0.5 * factor)}). Keep the MSG in the rub for a savory crust.`,
-      `Scaling: every amount follows the weight of the raw, skinless salmon, and the roast time follows the thickness of the fillets, not the total weight. The dry-brine salt is ${gramText(fineSalt.grams)} per ${gramText(salmonReferenceGrams)} of salmon, about ${(fineSalt.grams / salmonReferenceGrams * 100).toFixed(2)}%. One sheet holds the ${gramText(salmonSheetPanGrams)} (${approximatePounds(salmonSheetPanGrams)} lb) the sheet-pan test roasted, in a single layer with room between the fillets. Past that, roast in rounds on the same sheet, as the Roast step says, because crowding steams the fish instead of crusting it.${several ? ` This amount takes ${roundWords[rounds.count] ?? rounds.count} rounds of about ${gramText(rounds.grams)} (${approximatePounds(rounds.grams)} lb), so allow the roast time for each one.` : ""}`,
+      `Scaling: every amount follows the weight of the raw, skinless salmon, and the roast time follows the thickness of the fillets, not the total weight. The dry-brine salt is ${gramText(fineSalt.grams)} per ${gramText(salmonReferenceGrams)} of salmon, about ${(fineSalt.grams / salmonReferenceGrams * 100).toFixed(2)}%. One sheet holds the ${gramText(salmonSheetPanGrams)} (${approximatePounds(salmonSheetPanGrams)} lb) the sheet-pan test roasted, in a single layer with room between the fillets. Past that, roast in rounds on the same sheet, as the Roast step says, because crowding steams the fish instead of crusting it.${sheetOilFloor ? ` The sheet’s oil never drops below ${gramText(leastSheetOilTeaspoons * (avocadoOil.grams / avocadoOil.teaspoons))} (½ tsp), enough to coat the metal under the fillets.` : ""}${several ? ` This amount takes ${roundWords[rounds.count] ?? rounds.count} rounds of about ${gramText(rounds.grams)} (${approximatePounds(rounds.grams)} lb), so allow the roast time for each one.` : ""}`,
     ].join("\n\n"),
   };
 }
@@ -255,4 +261,10 @@ export const stagedCajunBlackenedSalmon: Entry = {
   ...cajunBlackenedSalmonLongerRoast,
   ...scaleSalmonByStage(salmonReferenceGrams, defaultCremaBatches),
   change: "December 20, 2026: Grouped the ingredients by stage (Dry-brine, Season, Roast, To serve), gave every spice and seasoning its gram weight with spoons, and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The avocado oil is now two lines, one for the fish and one for the sheet. Past 1,134 g (2½ lb) of fillets, roast in equal rounds. The recipe and the 1×/2× crema badge are unchanged.",
+};
+
+export const salmonWithLeastSheetOil: Entry = {
+  ...stagedCajunBlackenedSalmon,
+  ...scaleSalmonByStage(salmonReferenceGrams, defaultCremaBatches, true),
+  change: "December 20, 2026: The avocado oil for the sheet no longer drops below about 2.3 g (½ tsp) for small amounts of salmon, enough to coat the metal under the fillets. The 1,134 g (2½ lb) batch keeps its 6.8 g (1½ tsp), and everything else is unchanged.",
 };

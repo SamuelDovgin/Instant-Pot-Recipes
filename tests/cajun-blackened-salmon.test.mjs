@@ -19,13 +19,13 @@ const cardMarkup = (number) => renderToStaticMarkup(createElement(RecipeCard, {
 }));
 const weights = [227, 454, 567, 907, salmonReferenceGrams, 1361, 2268, 4536];
 
-test("the salmon card opens on Version 4 and keeps the earlier versions", () => {
+test("the salmon card opens on Version 5 and keeps the earlier versions", () => {
   const recipe = salmon();
   assert.deepEqual(recipe.versions.map(({ number, publishedOn }) => [number, publishedOn]),
-    [[1, "2026-12-02"], [2, "2026-12-02"], [3, "2026-12-16"], [4, "2026-12-20"]]);
-  assert.equal(latest(recipe).number, 4);
+    [[1, "2026-12-02"], [2, "2026-12-02"], [3, "2026-12-16"], [4, "2026-12-20"], [5, "2026-12-20"]]);
+  assert.equal(latest(recipe).number, 5);
   assert.equal(salmonCremaVersion, 3, "the crema badge starts at Version 3");
-  assert.deepEqual([1, 2, 3, 4, 5].map(salmonScalerVersion), [1, 2, 3, 4, undefined]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(salmonScalerVersion), [1, 2, 3, 4, 5, undefined]);
   for (const { number, entry } of recipe.versions) {
     assert.ok(entrySchema.safeParse(entry).success, `Version ${number}`);
   }
@@ -228,4 +228,41 @@ test("the Version 4 card keeps the crema badge on 2× and shows the stages and t
   assert.ok(markup.includes("Or longer, until 145°F"));
   assert.ok(markup.includes('id="recipe-weight"'), "salmon weight scaler");
   assert.doesNotMatch(markup, /Batch plan/);
+});
+
+test("Version 5 keeps at least ½ tsp of oil for the sheet and changes nothing else", () => {
+  const v4 = versionOf(4).entry;
+  const v5 = versionOf(5).entry;
+  for (const key of Object.keys(v4)) {
+    if (["notes", "change"].includes(key)) continue;
+    assert.deepEqual(v5[key], v4[key], key);
+  }
+  assert.match(v5.change, /^December 20, 2026: The avocado oil for the sheet no longer drops below about 2\.3 g \(½ tsp\)/);
+  assert.ok(v5.change.length <= 500);
+  assert.ok(entrySchema.safeParse(v5).success);
+  const scaled = scaleCajunBlackenedSalmon(salmonReferenceGrams, 5, defaultCremaBatches);
+  for (const key of Object.keys(scaled)) assert.deepEqual(v5[key], scaled[key], key);
+  assert.equal(v5.notes, v4.notes.replace("crusting it.", "crusting it. The sheet’s oil never drops below 2.3 g (½ tsp), enough to coat the metal under the fillets."));
+
+  const sheetLine = (grams, version) => scaleCajunBlackenedSalmon(grams, version, 2).ingredients.find((line) => line.endsWith("avocado oil, for the sheet"));
+  // Small amounts stop at the floor, and from about 378 g up Version 5 matches Version 4.
+  for (const grams of [50, 113, 227, 340]) assert.equal(sheetLine(grams, 5), "2.3 g (½ tsp) avocado oil, for the sheet", `${grams} g`);
+  assert.equal(sheetLine(113, 4), "0.7 g (⅛ tsp) avocado oil, for the sheet");
+  for (const grams of [378, 454, 907, 1134, 1361, 4536]) assert.equal(sheetLine(grams, 5), sheetLine(grams, 4), `${grams} g`);
+  for (const grams of stagedWeights) {
+    for (const batches of [1, 2]) {
+      const next = scaleCajunBlackenedSalmon(grams, 5, batches);
+      const old = scaleCajunBlackenedSalmon(grams, 4, batches);
+      assertStagedCard({ ...v5, ...next }, `Version 5 at ${grams} g with a ${batches}× crema`);
+      // Only the sheet's line can differ.
+      next.ingredients.forEach((line, index) => {
+        if (!line.endsWith("for the sheet")) assert.equal(line, old.ingredients[index], `${grams} g line ${index}`);
+      });
+      assert.ok(gramsOf(next.ingredients.find((line) => line.endsWith("for the sheet"))) >= 2.3, `${grams} g`);
+    }
+  }
+  const markup = cardMarkup(5);
+  assert.ok(markup.includes('id="recipe-weight"'), "salmon weight scaler");
+  assert.match(markup, /<h4 class="optional-ingredients" id="crema-title">Optional Cajun lime crema<\/h4>/);
+  assert.ok(markup.includes("6.8 g (1½ tsp) avocado oil, for the sheet"));
 });

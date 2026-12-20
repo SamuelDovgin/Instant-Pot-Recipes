@@ -33,7 +33,7 @@ const leadingGrams = (line) => line.match(/^(?:About |Up to about )?[\d,.]+ g/)?
 const sizes = [100, 150, 250, 300, 400, 500, 600, 700, 701, 850, 851, 1000, 1700, 2550, 5000];
 
 test("Version 12 is the staged card dated December 20, with Version 11's food and settings", () => {
-  const twelve = latest(recipe());
+  const twelve = version(12);
   assert.equal(twelve.number, 12);
   assert.equal(twelve.publishedOn, "2026-12-20");
   assert.match(twelve.entry.change, /^December 20, 2026: /);
@@ -288,7 +288,7 @@ test("earlier risotto versions keep their scalers and have no batch plan", () =>
     assert.equal(earlier.defaultPlan, undefined, `Version ${number}`);
   }
   assert.equal(cardScaler(id, 2), undefined);
-  assert.equal(cardScaler(id, 13), undefined);
+  assert.equal(cardScaler(id, 14), undefined);
   // Version 11 still gives its own text, with the amounts in the steps.
   const eleven = cardScaler(id, 11).scale(500, "arborio");
   assert.ok(eleven.steps.some((step) => step.includes("Divide the 20 g olive oil")));
@@ -316,4 +316,64 @@ test("the diary shows the stage groups and tappable amounts for Version 12 only"
   assert.doesNotMatch(eleven, /class="mention"|ingredient-group|Batch plan/);
   assert.match(eleven, /Optional ingredients/);
   assert.ok(eleven.includes("Divide the 20 g olive oil"));
+});
+
+test("Version 13 counts every line that can be stock when it says how many cartons to buy", () => {
+  const thirteen = latest(recipe());
+  assert.equal(thirteen.number, 13);
+  assert.equal(thirteen.publishedOn, "2026-12-20");
+  assert.match(thirteen.entry.change, /^December 20, 2026: The stock carton count now includes every line that can be stock\./);
+  assert.ok(thirteen.entry.change.length <= 500);
+  assert.ok(entrySchema.safeParse(thirteen.entry).success);
+  const twelve = version(12).entry;
+  for (const key of Object.keys(twelve)) {
+    if (["notes", "change"].includes(key)) continue;
+    assert.deepEqual(thirteen.entry[key], twelve[key], key);
+  }
+
+  // At the default, 750 g of stock fits one carton, and stock in place of the wine, the pressure
+  // water, and the finishing water brings it to 750 + 120 + 236 + 158 = 1,264 g, or two cartons.
+  const paragraphs = thirteen.entry.notes.split("\n\n");
+  assert.ok(paragraphs.includes("Stock to buy: one 32 oz (946 mL) carton covers the 750 g of stock. Using stock for the wine, pressure water, and finishing water too takes about 1,264 g, or 2 cartons."));
+  assert.ok(paragraphs.includes("Mushroom stock (optional): simmer clean, substrate-free stem trimmings in extra stock for 15–20 min, strain, and weigh out 750 g."));
+  assert.doesNotMatch(thirteen.entry.notes, /finishing stock/);
+  assert.equal(paragraphs.filter((text) => !text.startsWith("Stock to buy:")).join("\n\n"),
+    twelve.notes.replace(" One 32 oz (946 mL) carton covers the 750 g plus the finishing stock.", ""));
+
+  const scaler13 = cardScaler(id, 13);
+  for (const [key, value] of Object.entries(scaler13.scale(scaler13.defaultGrams, "arborio"))) assert.deepEqual(thirteen.entry[key], value, key);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets", "choice"]) assert.deepEqual(scaler13[key], scaler()[key], key);
+  for (const rice of rices) {
+    for (const grams of sizes) {
+      const next = { ...thirteen.entry, ...scaler13.scale(grams, rice) };
+      const old = card(grams, rice);
+      const label = `${rice} at ${grams} g`;
+      for (const key of ["ingredients", "steps", "yield", "description", "minutes", "finish"]) assert.deepEqual(next[key], old[key], `${label}: ${key}`);
+      assert.deepEqual(scaler13.batch(rice), scaler().batch(rice), label);
+      assert.ok(entrySchema.safeParse(next).success, `${label}: ${next.notes.length} characters of notes`);
+      assertStagedCard(next, label);
+
+      // The note adds up the lines the card lists, for every batch.
+      const lines = next.ingredients;
+      const lead = (pattern) => {
+        const found = lines.filter((line) => pattern.test(line));
+        assert.equal(found.length, 1, `${label}: ${pattern}`);
+        return Number(found[0].match(/^(?:About |Up to about )?([\d,.]+) g/)[1].replace(/,/g, ""));
+      };
+      const count = planBatches(grams, scaler13.batch(rice)).count;
+      const stock = lead(/low-sodium chicken stock$/);
+      const others = lead(/dry white wine/) + lead(/for pressure cooking$/) + lead(/to loosen if needed$/) + (rice === "jasmine" ? lead(/to mix with the cornstarch \(optional\)$/) : 0);
+      const note = next.notes.split("\n\n").find((text) => text.startsWith("Stock to buy:"));
+      const [stockOnly, allStock] = note.match(/[\d,]+ g/g).map((text) => Number(text.replace(/[, g]/g, "")));
+      // The list rounds each line, so the totals may differ from the sum of the rounded lines by a few grams.
+      assert.ok(Math.abs(stockOnly - stock * count) <= count, `${label}: ${note}`);
+      assert.ok(Math.abs(allStock - (stock + others) * count) <= 2 * count, `${label}: ${note}`);
+      const cartons = (amount) => Math.ceil(amount / 946 - 1e-9);
+      const [first, second] = [stockOnly, allStock].map(cartons);
+      if (first === second) assert.match(note, /, even if stock also replaces the wine, pressure water, and finishing water \(about [\d,]+ g\)\.$/, label);
+      else assert.match(note, new RegExp(`Using stock for the wine, pressure water, and finishing water too takes about [\\d,]+ g, or ${second} cartons\\.$`), label);
+      assert.match(note, new RegExp(`^Stock to buy: ${first === 1 ? "one 32 oz \\(946 mL\\) carton covers" : `${first} cartons of 32 oz \\(946 mL\\) cover`} the `), label);
+      if (count > 1) assert.match(note, count === 2 ? / for both batches/ : new RegExp(` for all ${count} batches`), label);
+    }
+  }
 });

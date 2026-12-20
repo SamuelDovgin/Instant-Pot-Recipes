@@ -2,22 +2,22 @@ import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning, stagedAirFryerBurgers } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
-import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
+import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, salmonWithLeastSheetOil, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
-import { stagedHardBoiledEggs } from "./hard-boiled-eggs";
-import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
+import { hardBoiledEggsWithTimeline, stagedHardBoiledEggs } from "./hard-boiled-eggs";
+import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
-import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoStockToBuy, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
 import { potRoastDraft } from "./pot-roast-draft";
 import { type RecipePhoto, recipePhotos } from "./recipe-photos";
 import { rotisserieChickenStock, rotisserieChickenStockId, stagedRotisserieChickenStock } from "./rotisserie-chicken-stock";
-import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
+import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, sausageBeefMeatballsWithPasta, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar, stagedSesameGarlicGreens } from "./sesame-garlic-greens";
 import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
-import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
+import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight, wholeChickenWithCrispingFat } from "./whole-chicken";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
 export const pressures = ["High", "Low", "Not applicable"] as const;
@@ -312,6 +312,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     revisions: [
       { entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" },
       { entry: stagedHardBoiledEggs(hardBoiledEggsAnyNumber), publishedOn: "2026-12-20" },
+      { entry: hardBoiledEggsWithTimeline(stagedHardBoiledEggs(hardBoiledEggsAnyNumber)), publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -352,6 +353,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     revisions: [
       { entry: wholeChickenStockByWeight, publishedOn: "2026-12-17" },
       { entry: stagedWholeChicken, publishedOn: "2026-12-20" },
+      { entry: wholeChickenWithCrispingFat, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -390,6 +392,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: cajunBlackenedSalmonSheetPan, publishedOn: "2026-12-02" },
       { entry: cajunBlackenedSalmonLongerRoast, publishedOn: "2026-12-16" },
       { entry: stagedCajunBlackenedSalmon, publishedOn: "2026-12-20" },
+      { entry: salmonWithLeastSheetOil, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -445,6 +448,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: oysterMushroomRisottoButterMeasures, publishedOn: "2026-12-18" },
       { entry: oysterMushroomRisottoHigherLiquid, publishedOn: "2026-12-18" },
       { entry: stagedOysterMushroomRisotto, publishedOn: "2026-12-20" },
+      { entry: oysterMushroomRisottoStockToBuy, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -459,6 +463,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: koreanOxtailSoupWithRedRadishes, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupServeFirst, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupStaged, publishedOn: "2026-12-20" },
+      { entry: koreanOxtailSoupWithDayTotal, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -476,6 +481,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     revisions: [
       { entry: sausageBeefMeatballsQuarterCup, publishedOn: "2026-12-17" },
       { entry: stagedSausageBeefMeatballs, publishedOn: "2026-12-20" },
+      { entry: sausageBeefMeatballsWithPasta, publishedOn: "2026-12-20" },
     ],
   },
   {

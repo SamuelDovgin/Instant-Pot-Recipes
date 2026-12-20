@@ -54,3 +54,33 @@ export const stagedHardBoiledEggs = (previous: Entry): Entry => ({
   ].join("\n\n"),
   change: `December 20, 2026: Grouped the ingredients as Pot and Ice bath and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The note now gives the one-batch limit of ${eggBatchLimit} eggs and how to split past it. Same eggs, water, and 4-5-5.`,
 });
+
+// Version 4 (December 20, 2026) adds a phone check-in from pressing Start and the timeline behind
+// it. Pressurizing 375 g of cold water with 6–12 cold eggs takes about 5–10 minutes, so the
+// 4 minutes on High end 9–14 minutes after Start, and the 9-minute check-in brings the cook back
+// before the earliest end. The release stays a timed 5 minutes: a full natural release would keep
+// cooking the eggs.
+
+/** Minutes from pressing Start to the phone check-in: the fastest pressurizing plus the 4 minutes on High. */
+export const eggCheckInMinutes = 9;
+
+const startAndCheckIn = `Lock the lid and set the steam-release switch to Seal. Choose Pressure Cook, set High for 4 minutes, and turn Keep Warm and Reminder off. Press Start and set a ${eggCheckInMinutes}-minute phone check-in. The pot takes about 5–10 minutes to reach pressure before it counts down the 4 minutes.`;
+const timedRelease = "When cooking ends, start a separate 5-minute timer with the switch still set to Seal. Don’t wait for a full natural release, which would keep cooking the eggs.";
+const timeline = `Timeline from pressing Start (estimates): about 5–10 minutes to reach pressure, 4 minutes on High, the 5-minute release on its own timer, about a minute to vent until the float valve drops, and 5 minutes in ice, or about 20–25 minutes in all. The ${eggCheckInMinutes}-minute phone check-in brings you back before the 4 minutes can end. It isn’t the release timer.`;
+
+/** Version 4, built on Version 3: the same eggs, water, and 4-5-5, with the check-in and the timeline. */
+export const hardBoiledEggsWithTimeline = (previous: Entry): Entry => {
+  const releaseSentence = "When cooking ends, use a separate timer and wait 5 minutes with the switch still set to Seal.";
+  if (!previous.steps[2].endsWith(releaseSentence)) throw new Error("Version 3's ice bath step no longer ends with the timed release.");
+  return {
+    ...previous,
+    steps: [
+      previous.steps[0],
+      startAndCheckIn,
+      `${previous.steps[2].slice(0, -releaseSentence.length)}${timedRelease}`,
+      ...previous.steps.slice(3),
+    ],
+    notes: [timeline, previous.notes].join("\n\n"),
+    change: `December 20, 2026: Added a ${eggCheckInMinutes}-minute phone check-in from pressing Start and a timeline: about 5–10 minutes to reach pressure, 4 minutes on High, the timed 5-minute release, and 5 minutes in ice, about 20–25 minutes in all. The eggs, water, and 4-5-5 are unchanged.`,
+  };
+};

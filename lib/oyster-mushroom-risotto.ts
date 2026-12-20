@@ -1043,7 +1043,10 @@ export function risottoBatchLimit(rice: RisottoRice = "arborio"): BatchLimit {
 
 const batchWords = ["", "one", "two", "three", "four", "five", "six"];
 
-export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceType: RisottoRice = "arborio") {
+/** Version 12 counts the stock cartons as Version 3 did. Version 13 counts every line that can be stock. */
+export type StagedRisottoVersion = 12 | 13;
+
+export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceType: RisottoRice = "arborio", version: StagedRisottoVersion = 12) {
   const jasmine = riceType === "jasmine";
   const limit = risottoBatchLimit(riceType);
   const { count, grams } = planBatches(mushroomGrams, limit);
@@ -1174,6 +1177,16 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
     ? `One 32 oz (946 mL) carton covers the ${gramText(stock)} plus the finishing stock.`
     : `${cartons} cartons of 32 oz (946 mL) cover the stock and finishing stock for ${several ? count === 2 ? "both batches" : `all ${count} batches` : "this batch"}.`;
   const each = several ? " for each batch" : "";
+  // Version 13's shopping note: the stock line always, and, when stock replaces them, the wine,
+  // the water for pressure cooking, the finishing water, and jasmine's stock for the cornstarch.
+  const stockOnly = Math.round(stock * count);
+  const allStock = Math.round((stock + wine + 118 * finishFactor + 79 * finishFactor + (jasmine ? 14.8 * factor : 0)) * count);
+  const cartonsFor = (amount: number) => Math.ceil(amount / 946 - 1e-9);
+  const cover = (cartonCount: number) => cartonCount === 1 ? "one 32 oz (946 mL) carton covers" : `${cartonCount} cartons of 32 oz (946 mL) cover`;
+  const forBatches = several ? count === 2 ? " for both batches" : ` for all ${count} batches` : "";
+  const stockToBuy = cartonsFor(allStock) === cartonsFor(stockOnly)
+    ? `Stock to buy: ${cover(cartonsFor(stockOnly))} the ${gramText(stockOnly)} of stock${forBatches}, even if stock also replaces the wine, pressure water, and finishing water (about ${gramText(allStock)}).`
+    : `Stock to buy: ${cover(cartonsFor(stockOnly))} the ${gramText(stockOnly)} of stock${forBatches}. Using stock for the wine, pressure water, and finishing water too takes about ${gramText(allStock)}, or ${cartonsFor(allStock)} cartons.`;
   const allow = jasmine
     ? load === "large" ? `Allow about 70–90 minutes${each}, mostly for browning in batches.` : `Allow about 55–70 minutes${each}, or about 50 if you brown the mushrooms in a skillet while the base cooks.`
     : load === "large" ? `Allow about 65–80 minutes${each}, mostly for browning in batches.` : `Allow about 50–60 minutes${each}, or about 45 if you brown the mushrooms in a skillet while the base cooks.`;
@@ -1196,7 +1209,8 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
         ? `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated 15–25 min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base.${eachBatch}`
         : `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock, such as the mushroom stock below, comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated 10–20 min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base, then about 5 min to finish.${eachBatch}`,
       `Scaling: below ${gramText(risottoMinBatchGrams)} mushrooms, use the 2-serving rice and liquid amounts. Above ${gramText(limit.maxGrams)} mushrooms, split into equal batches, each made as written, so the rice stays below the 6-quart Pro’s Half Fill line with the extra water. The extra water goes in before pressure cooking. Keep the finishing liquid on hand for adjusting the texture after cooking.${several ? ` Every amount on this card is for one batch, so shop for ${count} batches, ${gramText(grams * count)} of trimmed mushrooms in all.` : ""}`,
-      `Mushroom stock (optional): simmer clean, substrate-free stem trimmings in extra stock for 15–20 min, strain, and weigh out ${gramText(stock)}${each}. ${cartonNote}`,
+      ...version === 13 ? [stockToBuy] : [],
+      `Mushroom stock (optional): simmer clean, substrate-free stem trimmings in extra stock for 15–20 min, strain, and weigh out ${gramText(stock)}${each}.${version === 13 ? "" : ` ${cartonNote}`}`,
       "Wine substitute: use 1 tsp unseasoned rice vinegar per ½ US cup stock (1:24 by volume). This adapts America’s Test Kitchen’s broth-and-wine-vinegar ratio. Use the stock to loosen the browned bits, then add the vinegar to taste at the finish. Skip cream and truffle oil, which can mute or overpower the oyster mushrooms.",
       jasmine
         ? "The rest follows Amy + Jacky’s tested Arborio method (linked below), with soy sauce, miso, and a trimmings stock from Serious Eats and DadCooksDinner’s reserved mushrooms."
@@ -1210,4 +1224,10 @@ export const stagedOysterMushroomRisotto: Entry = {
   ...oysterMushroomRisottoHigherLiquid,
   ...scaleOysterMushroomRisottoByStage(risottoReferenceMushroomGrams),
   change: "December 20, 2026: Grouped the ingredients by stage (Mushrooms, Base, Seasoned liquid, Finish), gave the mushroom salt, thyme, pepper, finishing salt, and MSG gram weights, and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. Above 850 g of mushrooms (700 g with jasmine), where the rice reaches the pot’s Half Fill line, the card now shows a batch plan. The food, settings, and timing are the same.",
+};
+
+export const oysterMushroomRisottoStockToBuy: Entry = {
+  ...stagedOysterMushroomRisotto,
+  ...scaleOysterMushroomRisottoByStage(risottoReferenceMushroomGrams, "arborio", 13),
+  change: "December 20, 2026: The stock carton count now includes every line that can be stock. The 750 g of stock still fits one 32 oz carton, but using stock for the wine, the water for pressure cooking, and the finishing water too takes about 1,264 g, or 2 cartons. The food and the method are unchanged.",
 };

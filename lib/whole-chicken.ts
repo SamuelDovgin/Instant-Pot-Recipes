@@ -208,3 +208,34 @@ export const stagedWholeChicken: Entry = {
   ...scaleWholeChickenByStage(wholeChickenReferenceGrams),
   change: "December 20, 2026: Grouped the ingredients by stage (Dry brine, Rub and sear, Pot, Stock), split the oil into the rub and the searing oil, and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The food, the 6 minutes per pound, and the timeline are unchanged. The notes and weight input now say the card plans for a bird up to about 6 lb.",
 };
+
+// Version 4 (December 20, 2026) lists the fat for the optional crisping step, which Version 3
+// asked for without an amount: about 7 g (1½ tsp) of avocado oil or melted butter for the
+// 5.75 lb bird, half the rubbing oil, following the bird's weight like the rub. Everything
+// else is Version 3's.
+export function scaleWholeChickenWithCrispingFat(birdGrams: number) {
+  const staged = scaleWholeChickenByStage(birdGrams);
+  const factor = birdGrams / wholeChickenReferenceGrams;
+  const crispingFat = `${gramsWithSpoons(7 * factor, 1.5 * factor)} avocado oil or melted butter, for brushing (optional)`;
+  const brush = "brush lightly with oil or melted butter";
+  const crispingStep = staged.steps.findIndex((step) => step.startsWith("Chicken · Optional crisping.") && step.includes(brush));
+  const stock = staged.ingredients.indexOf(ingredientHeading("Stock"));
+  if (crispingStep < 0 || stock < 0) throw new Error("Version 3's whole chicken no longer has its crisping step or Stock heading.");
+  return {
+    ...staged,
+    ingredients: [
+      ...staged.ingredients.slice(0, stock),
+      ingredientHeading("Crisp"), crispingFat,
+      ...staged.ingredients.slice(stock),
+    ],
+    steps: staged.steps.map((step, index) => index === crispingStep
+      ? step.replace(brush, `brush lightly with ${mention("the avocado oil or melted butter", [crispingFat])}`)
+      : step),
+  };
+}
+
+export const wholeChickenWithCrispingFat: Entry = {
+  ...stagedWholeChicken,
+  ...scaleWholeChickenWithCrispingFat(wholeChickenReferenceGrams),
+  change: "December 20, 2026: Listed the fat for the optional crisping step under a new Crisp heading: about 7 g (1½ tsp) avocado oil or melted butter for this bird, following its weight. Tap it in the crisping step to see the amount. The food, the 6 minutes per pound, and the timeline are unchanged.",
+};

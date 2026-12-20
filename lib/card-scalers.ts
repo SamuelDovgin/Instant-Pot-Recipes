@@ -4,14 +4,14 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
-import { koreanOxtailSoupId, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage } from "./korean-oxtail-soup";
+import { koreanOxtailSoupId, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
-import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
+import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
-import { scaleWholeChicken, scaleWholeChickenByStage, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
+import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
   Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish" | "release">>;
@@ -193,6 +193,12 @@ const meatballs: CardScaler = {
 };
 
 // Version 2 has the same input and amounts, with 55–70 g (about ¼ cup) meatballs and the loads counted.
+/** "8–10 servings" of about 4 meatballs each, for Version 4's help. */
+const servingsText = (grams: number) => {
+  const [fewest, most] = meatballServings(grams);
+  return `${fewest === most ? most : `${fewest}–${most}`} ${most === 1 ? "serving" : "servings"}`;
+};
+
 const quarterCupMeatballs: CardScaler = {
   ...meatballs,
   scale: scaleQuarterCupMeatballs,
@@ -241,6 +247,14 @@ const scalers: Record<string, CardScaler | undefined> = {
     ...risottoWithYellowOnion,
     batch: (rice) => risottoBatchLimit(rice === "jasmine" ? "jasmine" : "arborio"),
     scale: (grams, rice) => scaleOysterMushroomRisottoByStage(grams, rice === "jasmine" ? "jasmine" : "arborio"),
+    help: (grams) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${grams < risottoMinBatchGrams
+      ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
+      : ""}`,
+  },
+  [`${oysterMushroomRisottoId}:13`]: {
+    ...risottoWithYellowOnion,
+    batch: (rice) => risottoBatchLimit(rice === "jasmine" ? "jasmine" : "arborio"),
+    scale: (grams, rice) => scaleOysterMushroomRisottoByStage(grams, rice === "jasmine" ? "jasmine" : "arborio", 13),
     help: (grams) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${grams < risottoMinBatchGrams
       ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
       : ""}`,
@@ -309,12 +323,33 @@ const scalers: Record<string, CardScaler | undefined> = {
     scale: (grams) => scaleKoreanOxtailSoupByStage(grams),
     help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
   },
+  [`${koreanOxtailSoupId}:8`]: {
+    ingredient: "oxtail",
+    label: "Frozen oxtail weight",
+    defaultGrams: oxtailReferenceGrams,
+    defaultUnit: "g",
+    fallback: "original 1,955 g (4.31 lb)",
+    presets: { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] },
+    batch: () => oxtailBatchLimit,
+    scale: (grams) => scaleKoreanOxtailSoupWithDayTotal(grams),
+    help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   // Version 3: the same weight input with the stage groups and tappable amounts. One bird is one batch,
   // so the help states the largest bird instead of a batch plan.
   "garlic-herb-whole-chicken-and-stock:3": {
     ...wholeChicken,
     scale: scaleWholeChickenByStage,
+    help: (grams) => {
+      const pounds = grams / gramsPerPound;
+      return `Set ${wholeChickenMinutes(grams)} minutes on High. Salt, spices, and directions update as you type, and the stock ingredients stay the same. Tap a highlighted ingredient in the directions to see its amounts. The card plans for a bird up to about ${wholeChickenLargePounds} lb (${whole(wholeChickenLargeGrams)} g) in the 6-quart pot.${pounds > wholeChickenLargePounds + 0.005
+        ? " A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird."
+        : pounds < 3.995 ? " This is below the card’s 4 lb chart, so check the temperature early." : ""} ${measures}`;
+    },
+  },
+  "garlic-herb-whole-chicken-and-stock:4": {
+    ...wholeChicken,
+    scale: scaleWholeChickenWithCrispingFat,
     help: (grams) => {
       const pounds = grams / gramsPerPound;
       return `Set ${wholeChickenMinutes(grams)} minutes on High. Salt, spices, and directions update as you type, and the stock ingredients stay the same. Tap a highlighted ingredient in the directions to see its amounts. The card plans for a bird up to about ${wholeChickenLargePounds} lb (${whole(wholeChickenLargeGrams)} g) in the 6-quart pot.${pounds > wholeChickenLargePounds + 0.005
@@ -355,6 +390,11 @@ const scalers: Record<string, CardScaler | undefined> = {
     ...quarterCupMeatballs,
     scale: scaleSausageBeefMeatballsByStage,
     help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
+  [`${sausageBeefMeatballsId}:4`]: {
+    ...quarterCupMeatballs,
+    scale: scaleSausageBeefMeatballsWithPasta,
+    help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each, or ${servingsText(grams)} of 4. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
   },
 };
 

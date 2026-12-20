@@ -9,8 +9,8 @@ import { ingredientGroups, ingredientLines, mentionedLines, plainStep } from "..
 import { entrySchema, latest, searchRecipes, starterRecipes } from "../lib/recipes.ts";
 import { sausageBeefMeatballsDraft } from "../lib/sausage-beef-meatballs-draft.ts";
 import {
-  crispiLoadCount, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId,
-  scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage,
+  crispiLoadCount, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId,
+  scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta,
 } from "../lib/sausage-beef-meatballs.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 import { assertStagedCard } from "./helpers/staged-card.mjs";
@@ -38,7 +38,7 @@ const pounds = (amount) => amount * gramsPerPound;
 
 test("Version 1 is the April 28 recipe, grams first, for the Ninja Crispi", () => {
   const { versions } = recipe();
-  assert.deepEqual(versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-12-17"], [2, "2026-12-17"], [3, "2026-12-20"]]);
+  assert.deepEqual(versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-12-17"], [2, "2026-12-17"], [3, "2026-12-20"], [4, "2026-12-20"]]);
   const entry = first();
   assert.ok(entrySchema.safeParse(entry).success);
   assert.equal(entry.title, "Italian Sausage & Beef Meatballs — Ninja Crispi");
@@ -141,8 +141,8 @@ test("each version's weight input starts at 3.25 lb and reproduces its card", ()
 });
 
 test("personal versions keep their saved text without the weight input", () => {
-  assert.equal(cardScaler(sausageBeefMeatballsId, 4), undefined);
-  const personal = { number: 4, entry: card(), savedAt: "2026-12-20T20:00:00.000Z" };
+  assert.equal(cardScaler(sausageBeefMeatballsId, 5), undefined);
+  const personal = { number: 5, entry: card(), savedAt: "2026-12-20T20:00:00.000Z" };
   assert.ok(!markup(personal).includes('id="recipe-weight"'));
 });
 
@@ -245,7 +245,7 @@ const stagedStep = (entry, label) => {
 };
 
 test("Version 3 groups the list by stage and points to amounts from the steps", () => {
-  const shown = latest(recipe());
+  const shown = version(3);
   assert.equal(shown.number, 3);
   assert.equal(shown.publishedOn, "2026-12-20");
   const entry = shown.entry;
@@ -312,7 +312,7 @@ test("Version 3's weight input starts at 3.25 lb, reproduces the card, and count
     "About 32–40 meatballs at 55–70 g (about ¼ cup) each. A Crispi load holds 16–20, so plan on 2 loads of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. Spoon and cup measures are approximate.");
   assert.match(input.help(pounds(1)), /^About 10–12 meatballs at 55–70 g \(about ¼ cup\) each\. A Crispi load holds 16–20, so plan on 1 load of 16–18 minutes from the one mix\./);
 
-  const html = markup();
+  const html = markup(version(3));
   assert.ok(html.includes('id="recipe-weight"'));
   assert.ok(html.includes('value="3.25"'));
   assert.doesNotMatch(html, /Batch plan/);
@@ -323,7 +323,7 @@ test("Version 3's weight input starts at 3.25 lb, reproduces the card, and count
   assert.ok(!html.includes(">Temperature<"));
   // Version 2 keeps its plain list, and its own input.
   assert.doesNotMatch(markup(version(2)), /ingredient-group|class="mention"/);
-  assert.equal(cardScaler(sausageBeefMeatballsId, 4), undefined);
+  assert.equal(cardScaler(sausageBeefMeatballsId, 5), undefined);
 });
 
 test("Version 3 counts the Crispi loads in the directions, 16–20 meatballs to a load", () => {
@@ -372,6 +372,92 @@ test("every weight from 1 g to 8 kg gives a Version 3 card that can be saved", (
     assertStagedCard(scaled, `meatballs v3 at ${grams} g`);
     for (const line of [...scaled.ingredients, ...scaled.steps, scaled.notes, scaled.yield, input.help(grams)]) {
       assert.doesNotMatch(line, /NaN|undefined|Infinity|about Under|About Under|\(\s*\)|\b0 g\b|\(0 |\b0 loads?\b/, `${grams} g: ${line}`);
+    }
+  }
+});
+
+test("Version 4 adds the servings, the pasta step, and the serving amounts, and keeps Version 3's meatballs", () => {
+  const shown = latest(recipe());
+  assert.equal(shown.number, 4);
+  assert.equal(shown.publishedOn, "2026-12-20");
+  const entry = shown.entry;
+  const three = version(3).entry;
+  assert.match(entry.change, /^December 20, 2026: Added what serving it takes/);
+  assert.ok(entry.change.length <= 500);
+  assert.ok(entrySchema.safeParse(entry).success);
+  for (const key of Object.keys(three)) {
+    if (["yield", "ingredients", "steps", "notes", "change"].includes(key)) continue;
+    assert.deepEqual(entry[key], three[key], key);
+  }
+  assert.equal(entry.yield, `${three.yield} · 8–10 servings`);
+  assert.equal(entry.notes, `${three.notes}\n\nServings: about 4 meatballs over 2 oz (56 g) of dry pasta with ½ US cup of marinara each, an estimate, so this batch serves about 8–10. The pasta water is about 4 US quarts per pound of pasta, at least 2 quarts, with about 1 tbsp of iodized table salt per 4 quarts.`);
+
+  // The meat, soak, and mix-ins are Version 3's, and To serve has what the new steps call for.
+  const groups = ingredientGroups(entry.ingredients);
+  assert.deepEqual(groups.map(({ title }) => title), ["Meat", "Soak", "Mix-ins", "To serve"]);
+  assert.deepEqual(entry.ingredients.slice(0, entry.ingredients.indexOf("## To serve")), three.ingredients.slice(0, three.ingredients.indexOf("## To serve")));
+  assert.deepEqual(groups[3].lines, [
+    "About 1,000–1,250 g (4–5 US cups) marinara sauce, ½ US cup per serving",
+    "About 448–560 g (1–1¼ lb) dry pasta, 2 oz per serving",
+    "About 3,700–4,700 g (4–5 US quarts) water, for boiling the pasta",
+    "About 18–22 g (1–1¼ tbsp) iodized table salt, for the pasta water",
+    "About 48–60 g (½ US cup) grated Parmesan, for serving",
+  ]);
+  const [marinara, pasta, water, salt, parmesan] = groups[3].lines;
+
+  // Version 3's steps up to the sauce, then the sauce, the pasta, and serving.
+  assert.deepEqual(entry.steps.slice(0, 8), three.steps.slice(0, 8));
+  assert.deepEqual(plainSteps(entry).slice(8), [
+    "Warm the sauce. Meanwhile, warm the marinara separately on the stovetop.",
+    "Cook the pasta. During the last Crispi load, bring the water to a boil in a large pot and stir in the salt. Cook the pasta until al dente, following the package time, then drain it.",
+    "Simmer and serve. Transfer the cooked meatballs into the sauce and simmer gently for 5–10 minutes. Serve about 4 meatballs a serving over the pasta, with the grated Parmesan on top.",
+  ]);
+  assert.deepEqual(entry.steps.slice(8).map(mentionedLines), [[marinara], [water, salt, pasta], [parmesan]]);
+  assertStagedCard(entry, "meatballs v4");
+
+  const input = scaler(4);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets"]) assert.deepEqual(input[key], scaler(3)[key], key);
+  for (const [key, value] of Object.entries(input.scale(input.defaultGrams))) assert.deepEqual(entry[key], value, key);
+  assert.equal(input.batch, undefined);
+  assert.equal(input.help(meatballReferenceGrams),
+    "About 32–40 meatballs at 55–70 g (about ¼ cup) each, or 8–10 servings of 4. A Crispi load holds 16–20, so plan on 2 loads of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. Spoon and cup measures are approximate.");
+  const html = markup();
+  assert.ok(html.includes('id="recipe-weight"'));
+  assert.match(html, /<span class="mention" role="button" tabindex="0" aria-expanded="false" aria-controls="mention-\d+-\d+">the pasta<\/span>/);
+});
+
+test("Version 4's servings and serving amounts follow the meat, with one pot of water up to about 5 quarts", () => {
+  const toServe = (amount) => {
+    const lines = ingredientGroups(scaleSausageBeefMeatballsWithPasta(pounds(amount)).ingredients).find(({ title }) => title === "To serve").lines;
+    return Object.fromEntries(["marinara", "pasta", "water", "salt", "parmesan"].map((name, index) => [name, lines[index]]));
+  };
+  assert.deepEqual([0.5, 1, 2, 3.25, 5].map((amount) => meatballServings(pounds(amount))), [[1, 2], [3, 3], [5, 6], [8, 10], [12, 16]]);
+  const one = toServe(1);
+  assert.equal(one.pasta, "About 168 g (6 oz) dry pasta, 2 oz per serving");
+  assert.equal(one.water, "About 2,000 g (2 US quarts) water, for boiling the pasta");
+  assert.equal(one.salt, "About 9.5 g (1½ tsp) iodized table salt, for the pasta water");
+  assert.equal(one.parmesan, "About 18 g (3 tbsp) grated Parmesan, for serving");
+  assert.equal(toServe(5).pasta, "About 672–896 g (1½–2 lb) dry pasta, 2 oz per serving");
+  for (const amount of [0.5, 1, 2, 3.25, 5, 8]) {
+    const card = scaleSausageBeefMeatballsWithPasta(pounds(amount));
+    const [low, high] = meatballServings(pounds(amount));
+    assert.match(card.yield, new RegExp(` · ${low === high ? high : `${low}–${high}`} servings?$`), `${amount} lb`);
+    const lines = toServe(amount);
+    // About 4 US quarts of water per pound of pasta, at least 2, and 1 tbsp (18 g) of table salt per 4 quarts.
+    const pastaHigh = Number(lines.pasta.match(/[\d,]+(?= g)/)[0].replace(",", ""));
+    const waterHigh = Number(lines.water.match(/[\d,]+(?= g)/)[0].replace(",", ""));
+    assert.ok(Math.abs(waterHigh - Math.max(2000, pastaHigh * 8.345)) <= 50, `${amount} lb water`);
+    const saltHigh = Number(lines.salt.match(/[\d.]+(?= g)/)[0]);
+    assert.ok(Math.abs(saltHigh - waterHigh * 18 / 3785.4) <= 0.5, `${amount} lb salt`);
+    const twoPots = /split the water, salt, and pasta evenly between two pots/.test(plainStep(card.steps.at(-2)));
+    assert.equal(twoPots, waterHigh > 5000, `${amount} lb`);
+  }
+  for (let grams = 1; grams <= 8000; grams += 13) {
+    const scaled = { ...version(4).entry, ...scaler(4).scale(grams) };
+    assertStagedCard(scaled, `meatballs v4 at ${grams} g`);
+    assert.ok(entrySchema.safeParse(scaled).success, `${grams} g`);
+    for (const line of [...scaled.ingredients, ...scaled.steps, scaled.notes, scaled.yield, scaler(4).help(grams)]) {
+      assert.doesNotMatch(line, /NaN|undefined|Infinity|about Under|About Under|\(\s*\)|\b0 g\b|\(0 |\b0 loads?\b|\b0 servings?\b/, `${grams} g: ${line}`);
     }
   }
 });

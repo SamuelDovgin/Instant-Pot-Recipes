@@ -6,7 +6,7 @@ import { RecipeCard } from "../app/diary.tsx";
 import { batchPlanLabel, planBatches } from "../lib/batch-plan.ts";
 import { cardScaler } from "../lib/card-scalers.ts";
 import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "../lib/korean-oxtail-soup-draft.ts";
-import { koreanOxtailSoupId, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage } from "../lib/korean-oxtail-soup.ts";
+import { koreanOxtailSoupId, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithDayTotal } from "../lib/korean-oxtail-soup.ts";
 import { ingredientGroups, ingredientHeading, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
@@ -70,16 +70,17 @@ test("the oxtail card opens on the scaled whole-package recipe and keeps the ear
     [5, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [6, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [7, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
+    [8, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
   ]);
-  assert.equal(latest(recipe).number, 7);
-  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft };
+  assert.equal(latest(recipe).number, 8);
+  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft, 8: koreanOxtailSoupServeFirstDraft };
   for (const { number, entry } of recipe.versions) {
     assert.equal(entry.draft, redRadishDrafts[number] ?? koreanOxtailSoupDraft, `Version ${number}`);
     assert.ok(entry.change.length > 0);
   }
-  // The older weight input is wired in the diary for Versions 4–6 only. Version 7 has its own CardScaler.
-  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined]);
-  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true]);
+  // The older weight input is wired in the diary for Versions 4–6 only. Versions 7 and 8 have their own CardScalers.
+  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined, undefined]);
+  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true, true]);
 });
 
 test("each oxtail version's settings, directions, and timing notes agree", () => {
@@ -570,7 +571,7 @@ test("a small Version 7 batch keeps the pot's 375 mL minimum with grams on every
 test("the diary shows Version 7's stage headings and tappable amounts with the old weight input", () => {
   const recipe = oxtailSoup();
   const markup = (version) => renderToStaticMarkup(createElement(RecipeCard, { recipe, version, canSave: true, onVersion: () => {}, onEdit: () => {} }));
-  const seven = markup(latest(recipe));
+  const seven = markup(recipe.versions.find(({ number }) => number === 7));
   assert.match(seven, /<div class="ingredient-group"><h4>Parboil<\/h4>/);
   assert.match(seven, /<div class="ingredient-group"><h4>Spicy paste<\/h4>/);
   assert.match(seven, /<span class="mention" role="button" tabindex="0" aria-expanded="false" aria-controls="mention-\d+-\d+">the gochugaru, soy sauce, sesame oil, and minced garlic<\/span>/);
@@ -586,4 +587,77 @@ test("the diary shows Version 7's stage headings and tappable amounts with the o
   assert.equal(six.split('id="recipe-weight"').length - 1, 1);
   assert.match(six, /<label for="recipe-weight">Frozen oxtail weight<\/label>/);
   assert.doesNotMatch(six, /ingredient-group|class="mention"|Batch plan/);
+});
+
+// Version 8's total time adds up the stages its own timing notes list, plus about 5–10 minutes to
+// reload the pot with the bones, so this reads them back out of the notes.
+const range = (text, pattern) => {
+  const found = text.match(pattern);
+  assert.ok(found, String(pattern));
+  return found.slice(1).map(Number);
+};
+const hours = ([low, high]) => {
+  const half = (minutes) => Math.round((minutes / 60) * 2) / 2;
+  const text = (value) => `${Math.floor(value) || ""}${value % 1 ? "½" : ""}`;
+  return half(low) === half(high) ? text(half(high)) : `${text(half(low))}–${text(half(high))}`;
+};
+
+test("Version 8 gives one batch a total time that adds up the stages in its notes", () => {
+  const card = versionEntry(8);
+  const seven = versionEntry(7);
+  assert.match(card.change, /^December 20, 2026: The description now gives the total time/);
+  assert.ok(card.change.length <= 500);
+  assert.ok(entrySchema.safeParse(card).success);
+  for (const key of Object.keys(seven)) {
+    if (["description", "change"].includes(key)) continue;
+    assert.deepEqual(card[key], seven[key], key);
+  }
+  assert.equal(card.description, `${seven.description} Allow about 6–9 hours, mostly hands-off, with the first bowl after about 4–6.`);
+
+  for (const grams of [200, 700, 1000, 1361, oxtailReferenceGrams, 2000]) {
+    const scaled = scaleKoreanOxtailSoupWithDayTotal(grams);
+    const { notes } = scaled;
+    const [thaw, parboil, load] = [/(\d+)–(\d+) min to thaw/, /(\d+)–(\d+) min to parboil and clean up/, /(\d+)–(\d+) min to load/].map((pattern) => range(notes, pattern));
+    const [reachLow, reachHigh, onHighLow, onHighHigh, releaseLow, releaseHigh] = range(notes, /First pressure cook, from Start \(estimates\): about (\d+)–(\d+) min to reach pressure, longest with icy pieces, then (\d+)–(\d+) min on High and about (\d+)–(\d+) min of natural release/);
+    const afterFirst = range(notes, /After the first release, allow roughly (\d+)–(\d+) min/);
+    const [secondReachLow, secondReachHigh, secondOnHigh, secondReleaseLow, secondReleaseHigh] = range(notes, /Second pressure cook, from Start \(estimates\): about (\d+)–(\d+) min to reach pressure, (\d+) min on High, and about (\d+)–(\d+) min of natural release/);
+    const [strain, boilMore] = [/After the second release, allow about (\d+)–(\d+) min/, /plus (\d+)–(\d+) min if the combined broth needs more boiling/].map((pattern) => range(notes, pattern));
+    const add = (...ranges) => ranges.reduce(([low, high], [a, b]) => [low + a, high + b], [0, 0]);
+    const firstBowl = add(thaw, parboil, load, [reachLow, reachHigh], [onHighLow, onHighHigh], [releaseLow, releaseHigh], afterFirst);
+    // Reload the pot with the bones, run the second cook, then strain and combine, with the extra boil only if needed.
+    const all = add(firstBowl, [5, 10], [secondReachLow, secondReachHigh], [secondOnHigh, secondOnHigh], [secondReleaseLow, secondReleaseHigh], strain, [0, boilMore[1]]);
+    assert.ok(scaled.description.endsWith(` Allow about ${hours(all)} hours, mostly hands-off, with the first bowl after about ${hours(firstBowl)}.`), `${grams} g: ${scaled.description}`);
+    assert.equal(scaled.notes, scaleKoreanOxtailSoupByStage(grams).notes, `${grams} g`);
+    assert.ok(scaled.description.length <= 500, `${grams} g`);
+  }
+});
+
+test("Version 8 gives several batches a total that counts each batch's milky boil", () => {
+  const two = scaleKoreanOxtailSoupWithDayTotal(2 * oxtailReferenceGrams);
+  assert.match(two.description, / Allow about 10½–15½ hours for both batches, mostly hands-off, or spread them over more than one day\.$/);
+  const three = scaleKoreanOxtailSoupWithDayTotal(4500);
+  assert.match(three.description, / Allow about 15–21½ hours for all three batches, mostly hands-off, or spread them over more than one day\.$/);
+  for (const card of [two, three]) {
+    const batches = card.notes.split("\n\n").at(-1);
+    assert.match(batches, /^Every amount on this card is for one batch, so shop for (?:two|three) batches\. Each batch keeps the pot busy for about 4½–6¼ hours, since it repeats both pressure cooks and the milky boil \(an estimate\)\. To cook some batches on another day, thaw the oxtail in the refrigerator, as the first step says\.$/);
+    assert.doesNotMatch(card.notes, /from thawing to serving/);
+  }
+  // Version 7's estimate stays on Version 7.
+  assert.match(scaleKoreanOxtailSoupByStage(4500).notes, /All three batches take about 13–18½ hours from thawing to serving/);
+
+  for (const grams of stagedWeights) {
+    const card = { ...versionEntry(8), ...scaleKoreanOxtailSoupWithDayTotal(grams) };
+    const label = `Version 8 at ${grams} g`;
+    const earlier = scaleKoreanOxtailSoupByStage(grams);
+    for (const key of ["yield", "release", "finish", "equipment", "ingredients", "optionalIngredients", "steps"]) assert.deepEqual(card[key], earlier[key], `${label}: ${key}`);
+    assertStagedCard(card, label);
+    assertTimingAgrees(card, label);
+    assertSecondCookAgrees(card, label);
+    assert.ok(entrySchema.safeParse(card).success, label);
+    assert.ok(card.description.startsWith(earlier.description), label);
+  }
+  const scaler = cardScaler(koreanOxtailSoupId, 8);
+  for (const [key, value] of Object.entries(scaler.scale(scaler.defaultGrams))) assert.deepEqual(versionEntry(8)[key], value, key);
+  assert.equal(scaler.batch(), oxtailBatchLimit);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets"]) assert.deepEqual(scaler[key], cardScaler(koreanOxtailSoupId, 7)[key], key);
 });

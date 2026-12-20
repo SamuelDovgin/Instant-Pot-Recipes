@@ -1,4 +1,4 @@
-import { aboutGramRange, aboutGrams, cloveRange, cupMeasure, eggCount, gramRange, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange } from "./kitchen-measures";
+import { aboutGramRange, aboutGrams, cloveRange, cupMeasure, cupRange, eggCount, gramRange, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange, waterQuarts } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { sausageBeefMeatballsDraft } from "./sausage-beef-meatballs-draft";
@@ -37,9 +37,15 @@ export function meatballCount(meatGrams: number) {
 // each one at about 55–70 g.
 const quarterCupCounts = [32, 40];
 
+/** The fewest and most quarter-cup meatballs a weight of meat makes, 32 and 40 for the 3.25 lb batch. */
+export function quarterCupMeatballRange(meatGrams: number) {
+  const [low, high] = quarterCupCounts.map((count) => Math.max(1, Math.round((count * meatGrams) / meatballReferenceGrams)));
+  return [low, high] as const;
+}
+
 /** "32–40 meatballs" for the 3.25 lb batch, and in proportion for any other weight. */
 export function quarterCupMeatballCount(meatGrams: number) {
-  const [low, high] = quarterCupCounts.map((count) => Math.max(1, Math.round((count * meatGrams) / meatballReferenceGrams)));
+  const [low, high] = quarterCupMeatballRange(meatGrams);
   return `${low === high ? high : `${low}–${high}`} ${high === 1 ? "meatball" : "meatballs"}`;
 }
 
@@ -255,4 +261,88 @@ export const stagedSausageBeefMeatballs: Entry = {
   ...sausageBeefMeatballsQuarterCup,
   ...scaleSausageBeefMeatballsByStage(meatballReferenceGrams),
   change: "December 20, 2026: Grouped the ingredients by stage (meat, soak, mix-ins, to serve) and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The amounts, the 55–70 g meatballs, and the 2 Crispi loads for the 3.25 lb batch are the same as in Version 2.",
+};
+
+// Version 4 (December 20, 2026) adds what serving the meatballs takes. A serving is about 4
+// meatballs over 2 oz (56 g) of dry pasta with ½ US cup of marinara, an estimate, so the 3.25 lb
+// batch serves about 8–10. The marinara, pasta, and serving Parmesan follow the servings. The
+// pasta boils in about 4 US quarts of water per pound, with 1 tbsp of iodized table salt per
+// 4 quarts, and a step cooks it during the last Crispi load. The meatballs are Version 3's.
+export const meatballsPerServing = 4;
+const pastaGramsPerServing = 56;
+const marinaraGramsPerServing = 125;
+// About 1 tbsp of grated Parmesan a serving, at the card's 100 g per US cup.
+const servingParmesanGrams = 6;
+const gramsPerUsQuart = 946.353;
+const pastaWaterPerPastaGram = (4 * gramsPerUsQuart) / gramsPerPound;
+// Even a serving or two of pasta needs room to move in the pot.
+const leastPastaWaterGrams = 2000;
+const pastaSaltPerWaterGram = 18 / (4 * gramsPerUsQuart);
+const tableSaltGramsPerTeaspoon = 6;
+
+const span = (low: string | number, high: string | number) => (String(low) === String(high) ? String(high) : `${low}–${high}`);
+
+/** About 4 meatballs a serving: 8–10 servings for the 3.25 lb batch. */
+export function meatballServings(meatGrams: number) {
+  const [low, high] = quarterCupMeatballRange(meatGrams);
+  return [Math.max(1, Math.round(low / meatballsPerServing)), Math.max(1, Math.round(high / meatballsPerServing))] as const;
+}
+
+export function scaleSausageBeefMeatballsWithPasta(meatGrams: number) {
+  const staged = scaleSausageBeefMeatballsByStage(meatGrams);
+  const oneLoad = crispiLoadCount(meatGrams) === 1;
+  const [fewest, most] = meatballServings(meatGrams);
+  const servings = `${span(fewest, most)} ${most === 1 ? "serving" : "servings"}`;
+
+  const pastaLow = pastaGramsPerServing * fewest;
+  const pastaHigh = pastaGramsPerServing * most;
+  const water = [pastaLow, pastaHigh].map((pasta) => Math.max(leastPastaWaterGrams, Math.round((pasta * pastaWaterPerPastaGram) / 100) * 100));
+  const salt = water.map((grams) => grams * pastaSaltPerWaterGram);
+  // More than about 5 US quarts won’t boil with room to spare in an 8-quart pot.
+  const twoPots = water[1] > 5000;
+  const parmesanCups = [fewest, most].map((count) => (servingParmesanGrams * count) / 100);
+
+  const marinaraLine = `${aboutGramRange(marinaraGramsPerServing * fewest, marinaraGramsPerServing * most)} (${cupRange(0.5 * fewest, 0.5 * most)}) marinara sauce, ½ US cup per serving`;
+  // Dry pasta is sold by the pound, so a pound or more reads in pounds.
+  const pastaMeasure = 2 * fewest >= 16
+    ? `${span(kitchenNumber((2 * fewest) / 16, 4), kitchenNumber((2 * most) / 16, 4))} lb`
+    : `${span(2 * fewest, 2 * most)} oz`;
+  const pastaLine = `${aboutGramRange(pastaLow, pastaHigh)} (${pastaMeasure}) dry pasta, 2 oz per serving`;
+  const waterLine = `${aboutGramRange(water[0], water[1])} (${waterQuarts(water[0], water[1])}) water, for boiling the pasta`;
+  // Whole grams from 10 g, half grams below, with the spoons from the unrounded weight.
+  const saltGrams = salt.map((grams) => (grams >= 10 ? Math.round(grams) : Math.round(grams * 2) / 2));
+  const saltLine = `${aboutGramRange(saltGrams[0], saltGrams[1])} (${spoonRange(salt[0] / tableSaltGramsPerTeaspoon, salt[1] / tableSaltGramsPerTeaspoon)}) iodized table salt, for the pasta water`;
+  const parmesanLine = `${aboutGramRange(servingParmesanGrams * fewest, servingParmesanGrams * most)} (${parmesanCups[1] >= 0.245
+    ? cupRange(parmesanCups[0], parmesanCups[1])
+    : spoonRange(parmesanCups[0] * 48, parmesanCups[1] * 48)}) grated Parmesan, for serving`;
+
+  const warmSauceStep = staged.steps.at(-2);
+  const simmerStep = staged.steps.at(-1);
+  if (!warmSauceStep?.startsWith("Warm the sauce.") || !simmerStep?.startsWith("Simmer and serve.")) {
+    throw new Error("Version 3's meatballs no longer end with warming the sauce and serving.");
+  }
+
+  return {
+    yield: `${staged.yield} · ${servings}`,
+    ingredients: [
+      ...staged.ingredients.slice(0, staged.ingredients.indexOf("## To serve")),
+      ingredientHeading("To serve"), marinaraLine, pastaLine, waterLine, saltLine, parmesanLine,
+    ],
+    steps: [
+      ...staged.steps.slice(0, -2),
+      `Warm the sauce. Meanwhile, warm ${mention("the marinara", [marinaraLine])} separately on the stovetop.`,
+      `Cook the pasta. During ${oneLoad ? "the Crispi load" : "the last Crispi load"}, bring ${mention("the water", [waterLine])} to a boil in a large pot and stir in ${mention("the salt", [saltLine])}. Cook ${mention("the pasta", [pastaLine])} until al dente, following the package time, then drain it.${twoPots ? " If the water won’t fit in one pot with room to boil, split the water, salt, and pasta evenly between two pots." : ""}`,
+      `Simmer and serve. Transfer the cooked meatballs into the sauce and simmer gently for 5–10 minutes. Serve about ${meatballsPerServing} meatballs a serving over the pasta, with ${mention("the grated Parmesan", [parmesanLine])} on top.`,
+    ],
+    notes: [
+      staged.notes,
+      `Servings: about ${meatballsPerServing} meatballs over 2 oz (56 g) of dry pasta with ½ US cup of marinara each, an estimate, so this batch serves about ${servings.replace(/ servings?$/, "")}. The pasta water is about 4 US quarts per pound of pasta, at least 2 quarts, with about 1 tbsp of iodized table salt per 4 quarts.`,
+    ].join("\n\n"),
+  };
+}
+
+export const sausageBeefMeatballsWithPasta: Entry = {
+  ...stagedSausageBeefMeatballs,
+  ...scaleSausageBeefMeatballsWithPasta(meatballReferenceGrams),
+  change: "December 20, 2026: Added what serving it takes: about 8–10 servings of 4 meatballs, with the marinara, dry pasta, and serving Parmesan for that many, the water and salt for the pasta, and a step that cooks the pasta during the last Crispi load. The meatballs and their amounts are Version 3’s.",
 };

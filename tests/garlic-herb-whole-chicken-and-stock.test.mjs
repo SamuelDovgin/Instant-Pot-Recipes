@@ -8,7 +8,8 @@ import { headingTitle, ingredientGroups, ingredientLines, mentionedLines, plainS
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 import {
-  scaleWholeChicken, scaleWholeChickenByStage, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams,
+  scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes,
+  wholeChickenReferenceGrams,
 } from "../lib/whole-chicken.ts";
 import { assertStagedCard, gramWeight } from "./helpers/staged-card.mjs";
 import { weightVaries, withCarcassWeight } from "./helpers/weight-varies.mjs";
@@ -31,8 +32,8 @@ const checkIn = (minutes) => Math.round((minutes + 35) / 5) * 5;
 const without = (entry, keys) => Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key)));
 
 test("Version 3 is the December 20 card, with Version 2's settings and the same weight input", () => {
-  assert.deepEqual(recipe().versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-11-29"], [2, "2026-12-17"], [3, "2026-12-20"]]);
-  const newest = latest(recipe());
+  assert.deepEqual(recipe().versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-11-29"], [2, "2026-12-17"], [3, "2026-12-20"], [4, "2026-12-20"]]);
+  const newest = version(3);
   assert.equal(newest.number, 3);
   assert.match(newest.entry.change, /^December 20, 2026: /);
   assert.ok(newest.entry.change.length <= 500);
@@ -197,4 +198,48 @@ test("the diary shows the weight input, stage headings, and tappable amounts on 
   assert.ok(earlier.includes('id="recipe-weight"'));
   assert.doesNotMatch(earlier, /ingredient-group|class="mention"/);
   assert.ok(!markup(version(1)).includes('id="recipe-weight"'));
+});
+
+test("Version 4 lists the crisping fat and is Version 3 everywhere else", () => {
+  const newest = latest(recipe());
+  assert.equal(newest.number, 4);
+  assert.equal(newest.publishedOn, "2026-12-20");
+  const { entry } = newest;
+  assert.match(entry.change, /^December 20, 2026: Listed the fat for the optional crisping step/);
+  assert.ok(entry.change.length <= 500);
+  assert.ok(entrySchema.safeParse(entry).success);
+  const changed = ["ingredients", "steps", "change"];
+  assert.deepEqual(without(entry, changed), without(version(3).entry, changed));
+
+  assert.deepEqual(headings(entry), ["Dry brine", "Rub and sear", "Pot", "Crisp", "Stock"]);
+  const crisp = ingredientGroups(entry.ingredients).find(({ title }) => title === "Crisp").lines;
+  assert.deepEqual(crisp, ["About 7 g (1½ tsp) avocado oil or melted butter, for brushing (optional)"]);
+  assert.deepEqual(entry.ingredients.filter((line) => !crisp.includes(line) && line !== "## Crisp"), version(3).entry.ingredients);
+  entry.steps.forEach((step, index) => {
+    if (index !== 5) assert.equal(step, version(3).entry.steps[index], `step ${index + 1}`);
+  });
+  assert.equal(plainStep(entry.steps[5]), version(3).entry.steps[5].replace("brush lightly with oil or melted butter", "brush lightly with the avocado oil or melted butter"));
+  assert.deepEqual(mentionedLines(entry.steps[5]), crisp);
+  assertStagedCard(withCarcassWeight(entry), "whole chicken v4");
+
+  // The fat follows the bird like the rub, and the weight input reproduces the card.
+  const scaler = cardScaler(id, 4);
+  for (const [key, value] of Object.entries(scaler.scale(scaler.defaultGrams))) assert.deepEqual(entry[key], value, key);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets"]) assert.deepEqual(scaler[key], cardScaler(id, 3)[key], key);
+  for (const pounds of [3.5, 5.75, 7]) assert.equal(scaler.help(grams(pounds)), cardScaler(id, 3).help(grams(pounds)), `${pounds} lb help`);
+  for (const [pounds, line] of [[3.5, "About 4.3 g (⅞ tsp)"], [4, "About 4.9 g (1 tsp)"], [6, "About 7.3 g (1½ tsp)"]]) {
+    const scaled = scaleWholeChickenWithCrispingFat(grams(pounds));
+    assert.ok(ingredientLines(scaled.ingredients).includes(`${line} avocado oil or melted butter, for brushing (optional)`), `${pounds} lb`);
+    assertStagedCard(withCarcassWeight({ ...entry, ...scaled }), `whole chicken v4 at ${pounds} lb`);
+    const before = scaleWholeChickenByStage(grams(pounds));
+    assert.deepEqual(without(scaled, ["ingredients", "steps"]), without(before, ["ingredients", "steps"]), `${pounds} lb`);
+  }
+  assert.match(markup(newest), /<div class="ingredient-group"><h4>Crisp<\/h4>/);
+  for (let weight = 100; weight <= 8000; weight += 37) {
+    const card = { ...entry, ...scaler.scale(weight) };
+    assert.ok(entrySchema.safeParse(card).success, `${weight} g`);
+    for (const item of linesOf(card)) {
+      if (!weightVaries.test(item)) assert.match(item, gramWeight, `${weight} g: ${item}`);
+    }
+  }
 });

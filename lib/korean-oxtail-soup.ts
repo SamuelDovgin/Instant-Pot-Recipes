@@ -915,3 +915,60 @@ export const koreanOxtailSoupStaged: Entry = {
   ...scaleKoreanOxtailSoupByStage(oxtailReferenceGrams),
   change: "December 20, 2026: Grouped the ingredients by stage. Every line now has a gram weight, including the ginger, pepper, and MSG, and the green onions are listed for the pot and for the garnish. Only the spicy paste is still an optional group. The directions no longer repeat amounts: tap a highlighted ingredient to see them. Past about 2 kg of oxtail, a batch plan splits it into equal batches as written. The food, times, and release stay the same.",
 };
+
+// Version 8 (December 20, 2026) puts the total time in the description, for one batch as well as
+// several. Version 7 gave a total only for several batches, and that estimate left out boiling
+// each first broth milky, so Version 8 adds up the stages its own timing notes list instead.
+type MinuteRange = readonly [number, number];
+const addMinutes = (...ranges: MinuteRange[]) =>
+  ranges.reduce<[number, number]>((total, [low, high]) => [total[0] + low, total[1] + high], [0, 0]);
+const hoursText = ([low, high]: MinuteRange, denominator: 2 | 4 = 2) => {
+  const [from, to] = [low, high].map((minutes) => kitchenNumber(minutes / 60, denominator));
+  return `${from === to ? to : `${from}–${to}`} hours`;
+};
+
+/** The day's estimates in minutes: to the first bowl, for every batch, and for each batch in the pot. */
+export function oxtailDay(load: PotLoad, batches: number) {
+  const second = load.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
+  // Thaw, then parboil and clean up.
+  const before = addMinutes([30, 60], load.parboil);
+  // Load the pot, then from Start: reach pressure, 60 minutes on High, and the natural release.
+  const firstCook = addMinutes([5, 10], load.reach, [60, 70], load.release);
+  // Strain, separate the meat, boil the broth milky, simmer the radishes, and serve a bowl.
+  const afterFirst: MinuteRange = [50, 80];
+  // Reload with the bones, then from Start as above.
+  const secondCook = addMinutes([5, 10], second.reach, [60, 60], second.release);
+  const perBatch = addMinutes(firstCook, afterFirst, secondCook);
+  // With a stockpot, each later batch parboils during the previous second cook. About 10 minutes
+  // to wash the pot between batches, and 10–40 minutes to strain, combine, reheat, and boil more.
+  const all = addMinutes(before, ...Array.from({ length: batches }, () => perBatch), [10 * (batches - 1), 10 * (batches - 1)], [10, 40]);
+  return { firstBowl: addMinutes(before, firstCook, afterFirst), all, perBatch };
+}
+
+export function scaleKoreanOxtailSoupWithDayTotal(totalGrams: number): ScaledOxtailCard {
+  const staged = scaleKoreanOxtailSoupByStage(totalGrams);
+  // The same clamp as Version 7, so the batches here match the ones it planned.
+  const oxtailGrams = Math.min(totalGrams, splitBatches(totalGrams, oxtailBatchLimit.maxGrams).count * oxtailBatchLimit.maxGrams);
+  const { count, several, load } = oxtailPlan(oxtailGrams);
+  const day = oxtailDay(load, count);
+  const description = several
+    ? `${staged.description} Allow about ${hoursText(day.all)} for ${count === 2 ? "both" : `all ${word(count)}`} batches, mostly hands-off, or spread them over more than one day.`
+    : `${staged.description} Allow about ${hoursText(day.all)}, mostly hands-off, with the first bowl after about ${hoursText(day.firstBowl).replace(" hours", "")}.`;
+
+  const paragraphs = staged.notes.split("\n\n");
+  const batchesNote = paragraphs.findIndex((paragraph) => paragraph.startsWith("Every amount on this card is for one batch"));
+  if (several !== (batchesNote >= 0)) throw new Error("Version 7's oxtail notes no longer end with the batches note.");
+  const notes = several
+    ? paragraphs.map((paragraph, index) => index === batchesNote
+      ? `Every amount on this card is for one batch, so shop for ${word(count)} batches. Each batch keeps the pot busy for about ${hoursText(day.perBatch, 4)}, since it repeats both pressure cooks and the milky boil (an estimate). To cook some batches on another day, thaw the oxtail in the refrigerator, as the first step says.`
+      : paragraph).join("\n\n")
+    : staged.notes;
+
+  return { ...staged, description, notes };
+}
+
+export const koreanOxtailSoupWithDayTotal: Entry = {
+  ...koreanOxtailSoupStaged,
+  ...scaleKoreanOxtailSoupWithDayTotal(oxtailReferenceGrams),
+  change: "December 20, 2026: The description now gives the total time: about 6–9 hours from thawing to the finished soup for one batch, mostly hands-off, with the first bowl after about 4–6. Several batches get a total too, which now counts boiling each first broth milky, so it’s longer than Version 7’s estimate. The food, amounts, and method are unchanged.",
+};
