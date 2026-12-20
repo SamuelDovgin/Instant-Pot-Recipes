@@ -1,4 +1,6 @@
-import { aboutGrams, cloveCount, cupMeasure, fineSpoonMeasure, gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { planBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
+import { aboutGrams, butterMeasure, cloveCount, cupMeasure, fineSpoonMeasure, gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { thaiRedCurryBologneseDraft } from "./thai-red-curry-bolognese-draft";
 import { gramsPerPound } from "./weight";
@@ -36,18 +38,22 @@ const crushedTomatoCan: Can = { grams: 794, size: "28 oz", article: "a" };
 const tomatoSauceCan: Can = { grams: 226.8, size: "8 oz", article: "an" };
 const countWords = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** Whole cans when the scaled amount is within about 10% of them. Otherwise the weight and the share of a can. */
-function canned(grams: number, can: Can, name: string) {
+/**
+ * Whole cans when the scaled amount is within about 10% of them. Otherwise the weight and the share
+ * of a can. Version 2 passes a spoon measure for the paste, which adds "or about 10¾ tbsp".
+ */
+function canned(grams: number, can: Can, name: string, spoons?: (grams: number) => string) {
   const cans = grams / can.grams;
   const whole = Math.round(cans);
   if (whole >= 1 && Math.abs(cans - whole) <= 0.1 * whole) {
-    return { whole: true, line: `${gramText(can.grams * whole)} (${countWords[whole - 1] ?? whole} ${can.size} can${whole > 1 ? "s" : ""}) ${name}` };
+    const total = can.grams * whole;
+    return { whole: true, line: `${gramText(total)} (${countWords[whole - 1] ?? whole} ${can.size} can${whole > 1 ? "s" : ""}${spoons ? ` or about ${spoons(total)}` : ""}) ${name}` };
   }
   const eighths = kitchenNumber(cans, 8);
   const share = cans < 1
     ? `${eighths ? `about ${eighths}` : "less than ⅛"} of ${can.article} ${can.size} can`
     : `about ${eighths} cans, ${can.size} each`;
-  return { whole: false, line: `${aboutGrams(grams)} (${share}) ${name}` };
+  return { whole: false, line: `${aboutGrams(grams)} (${share}${spoons ? `${cans < 1 ? "" : ","} or about ${spoons(grams)}` : ""}) ${name}` };
 }
 
 export type BologneseBatch = "small" | "standard" | "large";
@@ -143,4 +149,124 @@ export const thaiRedCurryBolognese: Entry = {
   change: "Added your November 3, 2026 revision with butter and 2% milk from the pasted recipe. Amounts are grams first, and a raw ground beef weight input in grams or pounds starts at 1,066 g (2.35 lb) and scales every line.",
   source: "",
   draft: thaiRedCurryBologneseDraft,
+};
+
+// Version 2 (December 20, 2026) groups the ingredients by stage, splits the divided salt and pepper
+// into one line per stage, lists the reserved pasta water as its own line, and moves every amount
+// out of the directions into tappable mentions. It also states how much one pot holds. Past that,
+// each equal batch is made in its own pot with its own amounts, as the notes already said to do.
+// The recipe, its times, and its amounts at 1,066 g are unchanged.
+
+// One pot is an 8-quart pot, the size the oxtail card asks for, filled to about three-quarters so the
+// sauce can be stirred. The load is the tested batch's whole list at about 1 mL per gram, as the
+// scaling skill estimates it, with the macaroni counted by its dry weight. The pasta swells when it
+// cooks and the sauce loses about a fifth to the uncovered simmer, so the two roughly offset. It is an
+// estimate, so the directions keep a check of the loaded pot.
+const potMl = 8 * 946.353;
+const workingFill = 0.75;
+const referenceLoadMl = bologneseReferenceGrams + macaroniGrams + onionGrams + carrotGrams + garlicGrams +
+  curryPasteGrams + pepperFlakeGrams + tomatoPasteGrams + crushedTomatoGrams + tomatoSauceGrams +
+  waterGrams + milkGrams + butterGrams;
+
+/** About 3 lb (1.4 kg) of beef, with the pasta stirred in, fills an 8-quart pot to three-quarters. */
+export const bologneseBatchLimit: BatchLimit = {
+  maxGrams: Math.floor(bologneseReferenceGrams * potMl * workingFill / referenceLoadMl),
+  reason: "Past about 3 lb (1.4 kg) of beef, the sauce with the pasta stirred in fills an 8-quart pot past three-quarters, too full to stir. This is an estimate, so go by your own pot.",
+};
+
+/** The size class of one batch when the total beef is split as written. */
+export const bologneseBatchSize = (totalGrams: number) => bologneseBatch(planBatches(totalGrams, bologneseBatchLimit).grams);
+
+const batchWords = ["", "one", "two", "three", "four", "five", "six"];
+const lowerFirst = (text: string) => text.replace(/^[AU]/, (letter) => letter.toLowerCase());
+
+export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: BatchPlanId = "tested") {
+  const { count, grams } = planBatches(beefGrams, bologneseBatchLimit, plan);
+  const several = count > 1;
+  const factor = grams / bologneseReferenceGrams;
+  const size = bologneseBatch(grams);
+  const word = batchWords[count] ?? String(count);
+  const countOrHalf = (amount: number) => kitchenNumber(Math.max(0.5, amount), 2);
+  const plural = (amount: number) => Math.round(Math.max(0.5, amount) * 2) > 2 ? "s" : "";
+  // The paste is 16 g per tablespoon.
+  const pasteSpoons = (pasteGrams: number) => spoonMeasure(pasteGrams / (16 / 3));
+  const upTo = (amount: number) => amount < 0.1 ? gramText(amount) : `Up to about ${gramText(amount)}`;
+  const saltLine = (share: number, limit = false) => {
+    const amount = saltGrams * factor * share;
+    return `${limit ? upTo(amount) : gramText(amount)} (${fineSpoonMeasure(saltTeaspoons * factor * share)}) iodized table salt`;
+  };
+  const pepperLine = (share: number, limit = false) => {
+    const amount = pepperGrams * factor * share;
+    return `${limit ? upTo(amount) : aboutGrams(amount)} (${fineSpoonMeasure(pepperTeaspoons * factor * share)}) ground black pepper`;
+  };
+
+  const onions = (onionGrams * factor) / largeOnionGrams;
+  const carrots = (carrotGrams * factor) / mediumCarrotGrams;
+  const beef = `${gramText(grams)} (${poundNumber(grams / gramsPerPound)} lb) ground beef, 85/15`;
+  const onion = `${aboutGrams(onionGrams * factor)} (${countOrHalf(onions)} large) onion${plural(onions)}, diced`;
+  const carrot = `${gramText(carrotGrams * factor)} (about ${countOrHalf(carrots)} medium) carrot${plural(carrots)}, finely diced`;
+  const garlic = `${aboutGrams(garlicGrams * factor)} (${cloveCount(garlicCloves * factor)}) garlic, minced`;
+  const curry = `${aboutGrams(curryPasteGrams * factor)} (${spoonMeasure(6 * factor)}) Thai red curry paste`;
+  const flakes = `${aboutGrams(pepperFlakeGrams * factor)} (${spoonMeasure(0.75 * factor)}) crushed red pepper flakes`;
+  const cans = [
+    canned(tomatoPasteGrams * factor, tomatoPasteCan, "tomato paste", pasteSpoons),
+    canned(crushedTomatoGrams * factor, crushedTomatoCan, "crushed tomatoes"),
+    canned(tomatoSauceGrams * factor, tomatoSauceCan, "tomato sauce"),
+  ];
+  const [paste, crushed, tomatoSauce] = cans.map(({ line }) => line);
+  const water = `${gramText(waterGrams * factor)} (${cupMeasure(factor)}) water`;
+  const sauceSalt = saltLine(sauceShare);
+  const sauceBlackPepper = pepperLine(sauceShare);
+  const sauce = [beef, onion, carrot, garlic, curry, flakes, paste, crushed, tomatoSauce, water, sauceSalt, sauceBlackPepper];
+
+  const macaroni = `${gramText(macaroniGrams * factor)} (${poundNumber(macaroniGrams * factor / gramsPerPound)} lb) dry elbow macaroni`;
+  const pastaWater = `${aboutGrams(waterGrams * factor)} (${cupMeasure(factor)}) pasta cooking water, reserved before draining`;
+
+  const milk = `${gramText(milkGrams * factor)} (${cupMeasure(0.75 * factor)}) 2% milk`;
+  const butter = `${gramText(butterGrams * factor)} (${butterMeasure(butterGrams * factor)}) butter`;
+  const finishSalt = saltLine(1 - sauceShare, true);
+  const finishPepper = pepperLine(1 - sauceShare, true);
+
+  const fewest = Math.max(1, Math.round(8 * factor));
+  const most = Math.max(fewest, Math.round(10 * factor));
+  const servings = `${fewest === most ? most : `${fewest}–${most}`} serving${most > 1 ? "s" : ""}`;
+  const browning = { small: ", or less for a batch this size", standard: "", large: ", or longer for a batch this size" }[size];
+  const simmering = {
+    small: " A batch this size can thicken sooner, so start checking early.",
+    standard: "",
+    large: " A batch this size can take longer, so go by the thickness.",
+  }[size];
+
+  return {
+    yield: several ? `${servings} per batch · ${count} batches` : servings,
+    ingredients: [
+      ingredientHeading("Sauce"), ...sauce,
+      ingredientHeading("Pasta"), macaroni, pastaWater,
+      ingredientHeading("Finish"), milk, butter, finishSalt, finishPepper,
+    ],
+    steps: [
+      ...several ? [`Plan ${word} batches. Every amount on this card is for ${mention("one batch of ground beef", [beef])}, so brown, simmer, and finish the sauce in ${word} pots, each with its own amounts. Cook the pots side by side, or one after another with the waiting beef refrigerated and covered, and toss each pot with its own macaroni.`] : [],
+      `Brown the beef. Heat a large heavy pot over medium-high heat. Add ${mention("all the ground beef", [beef])} without any oil and break it into small pieces as it cooks. Let the moisture cook off until the beef browns in places, about 10–15 minutes${browning}. Keep all the rendered fat in the pot.`,
+      `Cook the vegetables. Add ${mention("the onions and carrots", [onion, carrot])} and cook them in the beef fat for 8–10 minutes, until the onions turn translucent and the carrots soften. Stir in ${mention("the garlic", [garlic])} for the last minute.`,
+      `Bloom the curry and tomato paste. Turn the heat to medium. Add ${mention("the curry paste, red pepper flakes, and all of the tomato paste", [curry, flakes, paste])} directly to the beef and vegetables. Stir constantly for 2–3 minutes, until fragrant and the tomato paste darkens slightly. This step builds the sauce’s signature flavor.`,
+      `Build and simmer the sauce. Add ${mention("the crushed tomatoes, tomato sauce, water, and three-quarters of the salt and pepper", [crushed, tomatoSauce, water, sauceSalt, sauceBlackPepper])}. Stir well and bring to a gentle simmer. If the pot is more than three-quarters full, divide the sauce between two pots and toss each with half the pasta at the end. Turn the heat to medium-low and simmer uncovered for 35–50 minutes, stirring now and then, until the sauce is thick and rich.${simmering} Keep the rest of the salt and pepper for the end.`,
+      `Cook the macaroni. While the sauce simmers, cook ${mention("the elbow macaroni", [macaroni])} in salted boiling water until al dente. Reserve ${mention("some of the pasta water", [pastaWater])}, then drain. Don’t rinse the pasta.`,
+      `Finish with milk and butter. Turn the sauce to low and stir in ${mention("the 2% milk and butter", [milk, butter])}. Simmer gently for about 5 minutes, and don’t let it boil hard once the milk is in.`,
+      `Combine and adjust. Add the drained macaroni to the sauce and mix well. Add ${mention("the reserved pasta water", [pastaWater])} a little at a time until the sauce is as loose as you like. Taste, then add as much of ${mention("the remaining salt and pepper", [finishSalt, finishPepper])} as it needs.`,
+    ],
+    notes: [
+      "Timing: about 15 min of prep and 60–80 min of cooking. Allow 10–15 min to brown the beef, 8–10 min for the vegetables, 2–3 min to bloom the pastes, 35–50 min to simmer, and about 5 min to finish. Boil the pasta while the sauce simmers.",
+      "Keep all the beef fat. The recipe uses no oil and no heavy cream, and the beef isn’t drained.",
+      `Scaling: enter the raw 85/15 ground beef as bought. Everything follows the 2.35 lb (1,066 g) batch, including the pasta, and the canned tomatoes and paste round to whole cans when the scaled amount is within about 10%. A bigger batch takes longer to brown and thicken, so go by the cues. One pot holds about 3 lb (1.4 kg) of beef with the pasta stirred in, an estimate for an 8-quart pot filled to three-quarters. Past that, the card splits the beef into equal batches as written, each with its own amounts.${several ? ` Every amount on this card is for one batch, so shop for ${count} batches.` : ""}${cans.every(({ whole }) => whole) ? "" : " Refrigerate or freeze what’s left of an opened can."}`,
+      `Salt and pepper in all${several ? ", per batch" : ""}: ${saltLine(1)} and ${lowerFirst(pepperLine(1))}, split between the sauce and the end.`,
+      "Estimates: the garlic amount wasn’t in your saved recipe, so 5 cloves is an estimate. The onion weight assumes about 250 g per large onion.",
+      "This card follows your November 3, 2026 revision. The August 20, 2026 version had no butter, ¾ cup whole milk, 1 tsp salt, 1 tsp pepper, and a 20–30 minute simmer.",
+    ].join("\n\n"),
+  };
+}
+
+export const stagedThaiRedCurryBolognese: Entry = {
+  ...thaiRedCurryBolognese,
+  ...scaleThaiRedCurryBologneseByStage(bologneseReferenceGrams),
+  change: "December 20, 2026: Grouped the ingredients by stage (Sauce, Pasta, Finish) and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. The divided salt and pepper are one line per stage, the tomato paste has a spoon measure, and the reserved pasta water is its own line. Past about 3 lb (1.4 kg) of beef the card splits into equal batches. The recipe and its amounts are unchanged.",
 };

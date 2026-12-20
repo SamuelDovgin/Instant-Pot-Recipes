@@ -1,3 +1,5 @@
+import { aboutGrams, gramRange, gramText, kitchenNumber, spoonMeasure } from "./kitchen-measures";
+import { mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 
 export const berryKefirSmoothieId = "berry-kefir-smoothie";
@@ -182,4 +184,137 @@ export const berryKefirSmoothieByServings: Entry = {
   ...berryKefirSmoothie,
   notes: `Scale by glasses: each one takes about 216 g (about ⅞ US cup) kefir, ⅓ small banana (33 g), 100 g frozen berries, and 1 level tbsp seed premix. Multiply by the number of people, and blend in two rounds if it won’t fit the blender.\n\n${berryKefirSmoothie.notes}`,
   change: "Added a note with the per-glass amounts for making more or fewer servings.",
+};
+
+// Version 3 (December 20, 2026) adds a glasses count. Every line is the tested 3-glass blend divided
+// by 3, so it follows the glasses, and the seed premix stays at 1 level tablespoon per glass. The
+// tested 3-glass blend is the known fit for the blender. Past it the card blends in equal rounds,
+// each with its own amounts, which is an estimate until it has been blended.
+
+export type SmoothieGlasses = 1 | 2 | 3 | 4 | 5 | 6;
+export const smoothieGlassOptions: readonly SmoothieGlasses[] = [1, 2, 3, 4, 5, 6];
+export const defaultSmoothieGlasses: SmoothieGlasses = 3;
+/** The card version with the glasses choice. It opens on 3. */
+export const smoothieGlassesVersion = 3;
+/** The tested blend, which is the largest amount known to fit the blender. */
+export const smoothieBlenderGlasses = 3;
+export const isSmoothieGlasses = (value: unknown): value is SmoothieGlasses =>
+  smoothieGlassOptions.some((option) => option === value);
+
+const glassWords = ["", "one", "two", "three", "four", "five", "six"];
+const roundWords = ["", "one", "two"];
+
+// Per glass, from the 3-glass blend. The cup weights are the card's own: 243 g of kefir, 300 g of
+// berries to 2⅛ cups, 30 g of spinach, and 240 g of Greek yogurt.
+const kefirGramsPerGlass = 648 / 3;
+const kefirMlPerGlass = 631 / 3;
+const bananaGramsPerGlass = 100 / 3;
+const berryGramsPerGlass = 300 / 3;
+const premixGramsPerTablespoon = 28 / 3;
+const spinachGramsPerGlass: [low: number, high: number] = [30 / 3, 50 / 3];
+const yogurtGramsPerGlass = 150 / 3;
+const kefirGramsPerCup = 243;
+const berryGramsPerCup = 300 / 2.125;
+const spinachGramsPerCup = 30;
+const yogurtGramsPerCup = 240;
+
+const mixedSteps: [position: number, glyph: string][] = [
+  [0, ""], [1 / 8, "⅛"], [1 / 4, "¼"], [1 / 3, "⅓"], [3 / 8, "⅜"], [1 / 2, "½"],
+  [5 / 8, "⅝"], [2 / 3, "⅔"], [3 / 4, "¾"], [7 / 8, "⅞"], [1, ""],
+];
+
+/**
+ * A kitchen amount to the nearest ⅛ or ⅓, such as 2⅔ or 1⅛. The per-glass amounts come from thirds
+ * of the tested blend, so a third is closer than an eighth when it is the exact figure.
+ */
+function mixedFraction(amount: number) {
+  const whole = Math.floor(amount);
+  const rest = amount - whole;
+  const [position, glyph] = mixedSteps.reduce((best, step) => Math.abs(step[0] - rest) < Math.abs(best[0] - rest) - 1e-9 ? step : best);
+  return `${whole + (position === 1 ? 1 : 0) || ""}${glyph}`;
+}
+
+const cupsUnit = (cups: number) => cups > 1.0625 ? "cups" : "cup";
+
+/** US cups from ¼ cup, and spoons below that, as the other cards write them. */
+const cups = (amount: number) => amount < 0.245 ? spoonMeasure(amount * 48) : `${mixedFraction(amount)} US ${cupsUnit(amount)}`;
+
+const cupRange = (low: number, high: number) => {
+  const first = mixedFraction(low);
+  const last = mixedFraction(high);
+  return `${first === last ? last : `${first}–${last}`} US ${cupsUnit(high)}`;
+};
+
+/** Small bananas to the nearest sixth, since every glass takes a third and a round can be 2½ glasses. */
+function bananaCount(bananas: number) {
+  const sixths = Math.round(bananas * 6);
+  return `${Math.floor(sixths / 6) || ""}${["", "⅙", "⅓", "½", "⅔", "⅚"][sixths % 6]}`;
+}
+
+/** The glasses split into the fewest equal rounds that the tested blend allows. */
+export function smoothieRounds(glasses: number) {
+  const count = Math.max(1, Math.ceil(glasses / smoothieBlenderGlasses - 1e-9));
+  return { count, glasses: glasses / count };
+}
+
+export function smoothieGlassesHelp(glasses: SmoothieGlasses) {
+  const rounds = smoothieRounds(glasses);
+  if (rounds.count > 1) {
+    return `Past 3 glasses, the card blends ${glasses} glasses in ${roundWords[rounds.count]} equal rounds of ${mixedFraction(rounds.glasses)} glasses, and every amount is for one round. Three glasses is the tested blend, so this limit is an estimate: go by your blender’s max line.`;
+  }
+  const dose = "Every amount follows the glasses, with 1 level tbsp of seed premix in each.";
+  return glasses === smoothieBlenderGlasses
+    ? `Three glasses is the tested blend and fits the blender. ${dose}`
+    : `${glasses === 1 ? "One glass" : "Two glasses"} in one blend. ${dose} Three glasses is the tested blend.`;
+}
+
+/** The card for 1 to 6 glasses. */
+export function scaleBerryKefirSmoothie(glasses: SmoothieGlasses) {
+  const rounds = smoothieRounds(glasses);
+  const several = rounds.count > 1;
+  // One round's glasses, which is all of them up to 3.
+  const share = rounds.glasses;
+
+  const kefirGrams = kefirGramsPerGlass * share;
+  const kefir = `${aboutGrams(kefirGrams)} (${cups(kefirGrams / kefirGramsPerCup)} or ${Math.round(kefirMlPerGlass * share)} mL) plain unsweetened kefir`;
+  const banana = `${gramText(bananaGramsPerGlass * share)} (about ${bananaCount(share / 3)} small) banana, peeled`;
+  const berries = `${gramText(berryGramsPerGlass * share)} (about ${cups(berryGramsPerGlass * share / berryGramsPerCup)}) frozen unsweetened mixed berries`;
+  const premix = `${aboutGrams(premixGramsPerTablespoon * share)} (${kitchenNumber(share, 2)} level tbsp) seed premix, 1 level tbsp per glass`;
+  const water = "15 g (1 tbsp) cold water at a time, as needed to thin";
+  const [spinachLow, spinachHigh] = spinachGramsPerGlass.map((grams) => grams * share);
+  const spinach = `${gramRange(spinachLow, spinachHigh)} (about ${cupRange(spinachLow / spinachGramsPerCup, spinachHigh / spinachGramsPerCup)}) baby spinach`;
+  const yogurt = `${gramText(yogurtGramsPerGlass * share)} (about ${cups(yogurtGramsPerGlass * share / yogurtGramsPerCup)}) plain Greek yogurt`;
+
+  const perRound = mixedFraction(share);
+  const pitcher = `Pour the first round into a large pitcher. Blend the second round the same way, pour it in, stir, and divide evenly among ${glassWords[glasses]} glasses.`;
+  const serve = several ? pitcher
+    : glasses === 1 ? "Pour the smoothie into your glass."
+    : `Divide evenly ${glasses === 2 ? "between" : "among"} ${glassWords[glasses]} glasses.`;
+
+  const totals = `${gramText(kefirGramsPerGlass * glasses)} kefir, ${gramText(bananaGramsPerGlass * glasses)} banana, ${gramText(berryGramsPerGlass * glasses)} frozen berries, and ${glasses} level tbsp (${aboutGrams(premixGramsPerTablespoon * glasses).toLowerCase()}) seed premix`;
+  const [premixNote, nutritionNote] = berryKefirSmoothie.notes.split("\n\n");
+
+  return {
+    description: `A banana and mixed-berry smoothie for ${glassWords[glasses]} with a flax-rich chia and hemp seed premix.`,
+    yield: several ? `${glasses} servings · ${roundWords[rounds.count]} rounds of ${perRound} glasses` : `${glasses} serving${glasses === 1 ? "" : "s"}`,
+    ingredients: [kefir, banana, berries, premix],
+    optionalIngredients: [water, spinach, yogurt],
+    steps: [
+      ...several ? [`Plan ${roundWords[rounds.count]} rounds. The tested blend is 3 glasses, so this blends ${glassWords[glasses]} glasses in ${roundWords[rounds.count]} equal rounds of ${perRound} glasses, an estimate that depends on your blender’s max line. Every amount on this card is for one round. Keep the second round’s kefir in the refrigerator and its berries in the freezer until you blend it.`] : [],
+      `Add ${mention("the kefir", [kefir])} to the blender, then add ${mention("the peeled banana, frozen berries, and seed premix", [banana, berries, premix])}, plus any ${mention("spinach or yogurt", [spinach, yogurt])} you’re using.`,
+      `Blend until smooth. If the smoothie is too thick or the blades stall, add ${mention("cold water", [water])} a little at a time and blend again.`,
+      serve,
+    ],
+    notes: [
+      `Glasses: choose 1 to 6 at the top of the card. Each glass takes about 216 g (about ⅞ US cup) kefir, ⅓ small banana (33 g), 100 g frozen berries, and 1 level tbsp seed premix (about 9.3 g), so every line follows the number of glasses. Three glasses is the tested blend and fits the blender. Past that, the card blends in equal rounds, which is an estimate: if the blender reaches its max line, blend smaller rounds.${several ? ` Every amount on this card is for one round. In all, ${glasses} glasses take ${totals}.` : ""}`,
+      premixNote,
+      nutritionNote,
+    ].join("\n\n"),
+  };
+}
+
+export const berryKefirSmoothieByGlasses: Entry = {
+  ...berryKefirSmoothieByServings,
+  ...scaleBerryKefirSmoothie(defaultSmoothieGlasses),
+  change: "December 20, 2026: Added a glasses count, 1 to 6, opening on 3. Every ingredient follows it, and the seed premix stays at 1 level tbsp per glass. Three glasses is the tested blend. Past it, the card blends in equal rounds, which is an estimate. The amounts moved out of the directions: tap a highlighted ingredient to see them. The 3-glass blend and its amounts are unchanged.",
 };

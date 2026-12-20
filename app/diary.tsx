@@ -11,7 +11,7 @@ import type { PhotoCredit, RecipePhoto } from "../lib/recipe-photos";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
-import { berryKefirSmoothieId } from "../lib/berry-kefir-smoothie";
+import { berryKefirSmoothieId, defaultSmoothieGlasses, isSmoothieGlasses, scaleBerryKefirSmoothie, smoothieGlassOptions, smoothieGlassesHelp, smoothieGlassesVersion, type SmoothieGlasses } from "../lib/berry-kefir-smoothie";
 import { batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "../lib/batch-plan";
 import { cardScaler } from "../lib/card-scalers";
 import { ingredientGroups, stepParts } from "../lib/recipe-text";
@@ -371,6 +371,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     carcassChoice ? `${recipe.id}:carcass-count` : undefined, 1,
     (value): value is CarcassCount => value === 1 || value === 2,
   );
+  const glassesChoice = recipe.id === berryKefirSmoothieId && !version.savedAt && version.number === smoothieGlassesVersion;
+  const [glasses, setGlasses, resetGlasses] = useRecipeSetting<SmoothieGlasses>(
+    glassesChoice ? `${recipe.id}:glasses` : undefined, defaultSmoothieGlasses, isSmoothieGlasses,
+  );
   const defaultUnit = scaler?.defaultUnit ?? (roastScaler ? "lb" : "g");
   const defaultWeight = scaler ? weightInputValue(scaler.defaultGrams, scaler.defaultUnit)
     : roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
@@ -518,6 +522,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, batchPlan) }
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches) }
     : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses) }
+    : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion
@@ -628,6 +633,15 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {recipe.image && <DishPhoto photo={recipe.image} />}
     </div>
     <div className="card-body">
+      {glassesChoice && <section className="weight-scaler" aria-labelledby="smoothie-glasses-title">
+        <h3 id="smoothie-glasses-title">How many glasses</h3>
+        <div className="greens-presets" role="group" aria-label="Number of glasses">
+          {smoothieGlassOptions.map((count) => <button key={count} type="button" className="button secondary"
+            aria-pressed={glasses === count} onClick={() => setGlasses(count)}>{count} {count === 1 ? "glass" : "glasses"}</button>)}
+          <ResetButton onClick={resetGlasses} />
+        </div>
+        <p className="greens-help" role="status">{smoothieGlassesHelp(glasses)}</p>
+      </section>}
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
@@ -684,6 +698,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             : batches ? `batch-${batches.plan}-${batches.count}-${scalerChoice ?? ""}`
             : scalerChoice ? `choice-${scalerChoice}`
             : carcassChoice ? `carcasses-${carcasses}`
+            : glassesChoice ? `glasses-${glasses}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             {cremaBadge

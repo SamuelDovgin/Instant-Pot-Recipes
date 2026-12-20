@@ -39,7 +39,7 @@ const find = (card, ending) => {
 
 test("each card opens on its new December 17 version", () => {
   for (const [id, number] of added) {
-    const version = latest(recipeOf(id));
+    const version = recipeOf(id).versions.find((item) => item.number === number);
     assert.equal(version.number, number, id);
     assert.equal(version.publishedOn, "2026-12-17", id);
     assert.ok(version.entry.change, id);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning, stagedAirFryerBurgers } from "./air-fryer-burgers";
-import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
+import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
@@ -16,7 +16,7 @@ import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasoni
 import { rotisserieChickenStock, rotisserieChickenStockId } from "./rotisserie-chicken-stock";
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
-import { thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
+import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { wholeChickenStock, wholeChickenStockByWeight } from "./whole-chicken";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
@@ -405,7 +405,10 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-08",
     illustration: "glass",
     entry: berryKefirSmoothie,
-    revisions: [{ entry: berryKefirSmoothieByServings, publishedOn: "2026-12-17" }],
+    revisions: [
+      { entry: berryKefirSmoothieByServings, publishedOn: "2026-12-17" },
+      { entry: berryKefirSmoothieByGlasses, publishedOn: "2026-12-20" },
+    ],
   },
   {
     id: "air-fryer-burgers",
@@ -456,6 +459,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-17",
     illustration: "pot",
     entry: thaiRedCurryBolognese,
+    revisions: [{ entry: stagedThaiRedCurryBolognese, publishedOn: "2026-12-20" }],
   },
   {
     id: sausageBeefMeatballsId,

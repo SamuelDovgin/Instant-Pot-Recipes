@@ -8,7 +8,7 @@ import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmine
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
-import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
+import { bologneseBatch, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
@@ -307,6 +307,21 @@ const scalers: Record<string, CardScaler | undefined> = {
     },
   },
   [`${thaiRedCurryBologneseId}:1`]: bolognese,
+  // Version 2: the same weight input and presets, with the stage groups, the tappable amounts, and
+  // equal batches past about 3 lb. There is no adjusted plan: the sauce simmers uncovered, so
+  // nothing in it can be trimmed or held back to fit one more pot.
+  [`${thaiRedCurryBologneseId}:2`]: {
+    ...bolognese,
+    presets: { g: [454, 907, bologneseReferenceGrams, 1361, 1814], lb: [1, 2, 2.35, 3, 4] },
+    batch: () => bologneseBatchLimit,
+    scale: (grams, _choice, plan) => scaleThaiRedCurryBologneseByStage(grams, plan),
+    help: (grams) => {
+      const size = bologneseBatchSize(grams);
+      return `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${size === "large"
+        ? " A bigger batch takes longer to brown and to thicken."
+        : size === "small" ? " A smaller batch browns and thickens sooner." : ""}`;
+    },
+  },
   [`${sausageBeefMeatballsId}:1`]: meatballs,
   [`${sausageBeefMeatballsId}:2`]: quarterCupMeatballs,
   // Version 3: the same input and amounts with the list grouped by stage. Loads share one mix, so there is no batch limit.
