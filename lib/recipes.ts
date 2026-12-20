@@ -12,7 +12,7 @@ import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { recipePhotos, type RecipePhoto } from "./recipe-photos";
-import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
+import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
 import { rotisserieChickenStock, rotisserieChickenStockId } from "./rotisserie-chicken-stock";
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSugarAndVinegar } from "./sesame-garlic-greens";
@@ -164,6 +164,13 @@ const potRoastWithBrothCookedVegetables: Entry = {
   equipment: "6-quart Instant Pot Pro, wire rack, rimmed tray, slotted spoon, and food thermometer",
   notes: `${potRoastBeefTiming}\n\nVegetable timing per batch from Start: about 8–15 min to pressurize in hot broth, 4 min on High, and about 1–3 min for a quick release when suitable, or roughly 13–22 min total. The 12-minute phone timer is a check-in. Use the cooker’s end-of-cycle signal to time the release. Allow extra time for full natural release and wait for the float valve to drop.\n\nFor one batch, also allow 40–50 min for prep, searing, and building the braise, and about 25–30 min for the gravy and rest. Add time for extra batches or if the beef needs more cooking. Keep the same beef cook time for pieces about 2–2½ inches thick.`,
   change: "Restored the one-pot vegetable step. Scoop out the spent aromatics after the beef cooks, pressure cook the carrots and potatoes directly in the broth, then use the same broth for gravy.",
+};
+
+const potRoastVegetableResult: Entry = {
+  ...potRoastWithBrothCookedVegetables,
+  finish: "Vegetables cook on High for 4 min in broth. Quick-release right away if suitable, or use full natural release.",
+  notes: `The potatoes and carrots came out perfect after 4 minutes on High in the broth followed by an immediate quick release.\n\nGravy is “optional”.\n\n${potRoastWithBrothCookedVegetables.notes}`,
+  change: "Recorded the result of the December 6 vegetable cook.",
 };
 
 const plainChicken: Entry = {
@@ -321,15 +328,8 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
         entry: { ...potRoastWithBrothCookedVegetables, change: "Gravy is “optional”." },
         publishedOn: "2026-12-06",
       },
-      {
-        entry: {
-          ...potRoastWithBrothCookedVegetables,
-          finish: "Vegetables cook on High for 4 min in broth. Quick-release right away if suitable, or use full natural release.",
-          notes: `The potatoes and carrots came out perfect after 4 minutes on High in the broth followed by an immediate quick release.\n\nGravy is “optional”.\n\n${potRoastWithBrothCookedVegetables.notes}`,
-          change: "Recorded the result of the December 6 vegetable cook.",
-        },
-        publishedOn: "2026-12-06",
-      },
+      { entry: potRoastVegetableResult, publishedOn: "2026-12-06" },
+      { entry: stagedPotRoast(potRoastVegetableResult), publishedOn: "2026-12-20" },
     ],
   },
   {

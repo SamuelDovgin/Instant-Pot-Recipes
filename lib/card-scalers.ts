@@ -5,6 +5,7 @@ import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurg
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseReferenceGrams, scaleThaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
@@ -271,6 +272,18 @@ const scalers: Record<string, CardScaler | undefined> = {
     defaultPlan: "adjusted",
     scale: (grams, _choice, plan) => scaleButterChickenByStage(grams, plan),
     help: () => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
+  // Pot roast Versions 4-7 keep their own input in app/diary.tsx. Version 8 uses this one, with the batch plan.
+  [`${potRoastId}:8`]: {
+    ingredient: "chuck roast",
+    label: "Raw boneless chuck roast weight, before trimming",
+    defaultGrams: defaultPotRoastGrams,
+    defaultUnit: "lb",
+    fallback: "5 lb",
+    presets: { g: [potRoastReferenceGrams, Math.round(defaultPotRoastGrams)], lb: [3.84, defaultPotRoastPounds] },
+    batch: () => potRoastBatchLimit,
+    scale: (grams, _choice, plan) => scalePotRoastByStage(grams, plan),
+    help: (grams, _choice, plan) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan)}`,
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   "air-fryer-burgers:4": burgers,
