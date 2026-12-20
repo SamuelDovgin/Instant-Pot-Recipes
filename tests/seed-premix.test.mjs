@@ -176,7 +176,7 @@ test("past 3 glasses the card blends in equal rounds, each with its own amounts,
   assert.deepEqual(at(6).optionalIngredients, versionThree().optionalIngredients);
   assert.deepEqual(at(5).ingredients, [
     "About 540 g (2¼ US cups or 526 mL) plain unsweetened kefir",
-    "83 g (about ⅚ small) banana, peeled",
+    "83 g (a scant 1 small) banana, peeled",
     "250 g (about 1¾ US cups) frozen unsweetened mixed berries",
     "About 23 g (2½ level tbsp) seed premix, 1 level tbsp per glass",
   ]);

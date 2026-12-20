@@ -245,10 +245,14 @@ const cupRange = (low: number, high: number) => {
   return `${first === last ? last : `${first}–${last}`} US ${cupsUnit(high)}`;
 };
 
-/** Small bananas to the nearest sixth, since every glass takes a third and a round can be 2½ glasses. */
-function bananaCount(bananas: number) {
+/**
+ * Small bananas as a shopping measure. Every glass takes a third, so a round is a third, two
+ * thirds, or one whole banana, and a round of 2½ glasses takes a scant whole one.
+ */
+function bananaMeasure(bananas: number) {
   const sixths = Math.round(bananas * 6);
-  return `${Math.floor(sixths / 6) || ""}${["", "⅙", "⅓", "½", "⅔", "⅚"][sixths % 6]}`;
+  if (sixths % 6 === 5) return `a scant ${Math.ceil(sixths / 6)} small`;
+  return `about ${Math.floor(sixths / 6) || ""}${["", "⅙", "⅓", "½", "⅔"][sixths % 6]} small`;
 }
 
 /** The glasses split into the fewest equal rounds that the tested blend allows. */
@@ -277,7 +281,7 @@ export function scaleBerryKefirSmoothie(glasses: SmoothieGlasses) {
 
   const kefirGrams = kefirGramsPerGlass * share;
   const kefir = `${aboutGrams(kefirGrams)} (${cups(kefirGrams / kefirGramsPerCup)} or ${Math.round(kefirMlPerGlass * share)} mL) plain unsweetened kefir`;
-  const banana = `${gramText(bananaGramsPerGlass * share)} (about ${bananaCount(share / 3)} small) banana, peeled`;
+  const banana = `${gramText(bananaGramsPerGlass * share)} (${bananaMeasure(share / 3)}) banana, peeled`;
   const berries = `${gramText(berryGramsPerGlass * share)} (about ${cups(berryGramsPerGlass * share / berryGramsPerCup)}) frozen unsweetened mixed berries`;
   const premix = `${aboutGrams(premixGramsPerTablespoon * share)} (${kitchenNumber(share, 2)} level tbsp) seed premix, 1 level tbsp per glass`;
   const water = "15 g (1 tbsp) cold water at a time, as needed to thin";
