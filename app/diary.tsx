@@ -14,6 +14,7 @@ import { hamBroccoliQuicheId, quicheChoiceVersion, scaleQuiche, type QuicheCount
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
+import { carcassChoiceHelp, carcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
 import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
@@ -337,6 +338,11 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     quicheChoice ? `${recipe.id}:quiche-count` : undefined, 2,
     (value): value is QuicheCount => value === 1 || value === 2,
   );
+  const carcassChoice = recipe.id === rotisserieChickenStockId && !version.savedAt && version.number === carcassChoiceVersion;
+  const [carcasses, setCarcasses, resetCarcasses] = useRecipeSetting<CarcassCount>(
+    carcassChoice ? `${recipe.id}:carcass-count` : undefined, 1,
+    (value): value is CarcassCount => value === 1 || value === 2,
+  );
   const defaultUnit = scaler?.defaultUnit ?? (roastScaler ? "lb" : "g");
   const defaultWeight = scaler ? weightInputValue(scaler.defaultGrams, scaler.defaultUnit)
     : roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
@@ -477,6 +483,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensEntry = greensVersion === 5 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight) : undefined;
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice) }
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches) }
+    : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion
@@ -594,6 +601,15 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </div>
         <p className="greens-help" role="status">Ingredients and directions update. The bake time stays the same.</p>
       </section>}
+      {carcassChoice && <section className="weight-scaler" aria-labelledby="carcass-count-title">
+        <h3 id="carcass-count-title">How many carcasses</h3>
+        <div className="greens-presets" role="group" aria-label="Number of carcasses">
+          {([1, 2] as const).map((count) => <button key={count} type="button" className="button secondary"
+            aria-pressed={carcasses === count} onClick={() => setCarcasses(count)}>{count} {count === 1 ? "carcass" : "carcasses"}</button>)}
+          <button type="button" className="button secondary" onClick={resetCarcasses}>Reset to defaults</button>
+        </div>
+        <p className="greens-help" role="status">{carcassChoiceHelp(carcasses)}</p>
+      </section>}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
@@ -616,6 +632,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           <h3>Ingredients</h3>
           <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
             : scalerChoice ? `choice-${scalerChoice}`
+            : carcassChoice ? `carcasses-${carcasses}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             {cremaBadge

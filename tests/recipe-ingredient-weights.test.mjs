@@ -21,9 +21,9 @@ function assertIngredientWeights(entry, spoonSeasonings) {
 test("each built-in card includes gram weights, including optional ingredients", () => {
   for (const recipe of starterRecipes) {
     for (const { number, entry } of recipe.versions) {
-      const ingredients = recipe.id === "garlic-herb-whole-chicken-and-stock"
-        // The stock uses all parts left after carving, so the batch determines the weight.
-        ? entry.ingredients.filter((ingredient) => !ingredient.endsWith("from 1 cooked chicken (weight varies)"))
+      const ingredients = ["garlic-herb-whole-chicken-and-stock", "rotisserie-chicken-carcass-stock"].includes(recipe.id)
+        // The stocks use all parts left after carving or picking, so the chicken determines the weight.
+        ? entry.ingredients.filter((ingredient) => !/\(weight varies\b/.test(ingredient))
         : entry.ingredients;
       const spoonSeasonings = recipe.id === "classic-instant-pot-butter-chicken" && (number === 5 || number === 6)
         ? /^(?:a pinch|[1⅛¼⅜½⅝¾⅞]+ tsp) (?:ground cumin|ground turmeric|iodized table salt|garam masala|MSG|cayenne)/
