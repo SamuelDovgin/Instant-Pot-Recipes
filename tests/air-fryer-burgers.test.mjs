@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
 import {
-  burgerPatties, burgerPattyGrams, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage,
+  burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage,
 } from "../lib/air-fryer-burgers.ts";
 import { cardScaler } from "../lib/card-scalers.ts";
 import { ingredientGroups, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";

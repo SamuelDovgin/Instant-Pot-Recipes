@@ -117,10 +117,10 @@ test("the diary shows stage headings, tappable mentions, and the batch plan", ()
   assert.match(markup, /aria-pressed="false">2 batches as written<\/button>/);
   assert.match(markup, /aria-pressed="true">One batch, adjusted<\/button>/);
 
-  // Cards without headings or mentions keep their plain markup.
+  // Versions without headings or mentions keep their plain markup, such as the eggs' Version 2.
   const eggs = recipeOf("hard-boiled-eggs-4-5-5");
   const plain = renderToStaticMarkup(createElement(RecipeCard, {
-    recipe: eggs, version: latest(eggs), canSave: true, onVersion: () => {}, onEdit: () => {},
+    recipe: eggs, version: eggs.versions.find(({ number }) => number === 2), canSave: true, onVersion: () => {}, onEdit: () => {},
   }));
   assert.doesNotMatch(plain, /ingredient-group|class="mention"|Batch plan/);
   assert.match(plain, /<li><span class="step-number" aria-hidden="true">1<\/span><span>Pour the 375 g/);

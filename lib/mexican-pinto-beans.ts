@@ -1,3 +1,6 @@
+import { planBatches, type BatchLimit } from "./batch-plan";
+import { aboutGrams, cloveCount, cupMeasure, gramsWithSpoons, gramText, kitchenNumber, spoonMeasure } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { formatGrams } from "./weight";
 
@@ -70,6 +73,8 @@ function waterPlan(cupsPerPound: number, label: string) {
 export const beanWaterPlans = {
   3: waterPlan(3.75, "3¾"),
   4: waterPlan(4, "4"),
+  // Version 5 keeps Version 4's 4 US cups per pound and 180 g minimum.
+  5: waterPlan(4, "4"),
 };
 type WeightVersion = keyof typeof beanWaterPlans;
 export const creamyBeanMinutes = 50;
@@ -142,13 +147,18 @@ export function scaleMexicanPintoBeans(capacityMl: number, method: "storage" | "
   return { ...beanBatch(beansGrams, method, version, halfFillMl), halfFillMl };
 }
 
+/** Versions 3 and 4 stop at the Half Fill limit. Version 5 splits more than that into equal batches. */
 export function scaleBeansByWeight(input: string, version: WeightVersion = 4) {
   const grams = Number(input);
-  if (!Number.isInteger(grams) || grams < beanWaterPlans[version].minBeanGrams || grams > maxBeanGrams) return undefined;
+  if (!Number.isInteger(grams) || grams < beanWaterPlans[version].minBeanGrams) return undefined;
+  if (version === 5 ? !Number.isSafeInteger(grams) : grams > maxBeanGrams) return undefined;
   return beanBatch(grams, "direct", version);
 }
 
-function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-pot", version: 2 | WeightVersion, halfFillMl?: number) {
+export type BeanBatch = { entry: Entry; beansGrams: number; extraBroth: boolean; cookingWater: number; count: number };
+
+function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-pot", version: 2 | WeightVersion, halfFillMl?: number): BeanBatch {
+  if (version === 5) return stagedBeanBatch(beansGrams, method, halfFillMl);
   const potInPot = method === "pot-in-pot";
   const minutes = version === 2 ? mexicanPintoBeans.minutes : creamyBeanMinutes;
   const ratio = beansGrams / defaultBeanGrams;
@@ -221,8 +231,88 @@ function beanBatch(beansGrams: number, method: "direct" | "storage" | "pot-in-po
       extraBroth ? "This small batch uses the 6-quart Pro’s 375 mL minimum, so it makes extra broth." : "",
     ].filter(Boolean).join(" "),
   };
-  return { entry, beansGrams, extraBroth, cookingWater };
+  return { entry, beansGrams, extraBroth, cookingWater, count: 1 };
 }
 
 export const mexicanPintoBeansLessBroth = beanBatch(defaultBeanGrams, "direct", 3).entry;
 export const mexicanPintoBeansFourCups = beanBatch(defaultBeanGrams, "direct", 4).entry;
+
+// Version 5 (December 20, 2026) cooks what Version 4 cooks. It leads every line with grams,
+// groups the pot-in-pot list by vessel, moves the amounts out of the directions into tappable
+// mentions, and splits more than the Half Fill limit of dry beans into equal batches.
+
+/** The most dry beans one pot holds, as a card line: "567 g (1¼ lb)". */
+export const beanOnePot = `${gramText(maxBeanGrams)} (${kitchenNumber(maxBeanGrams / defaultBeanGrams, 4)} lb)`;
+
+/**
+ * Beans expand as they cook, so Half Fill is a hard limit. Past it Version 5 splits the beans
+ * into equal batches as written. Beans have no adjusted plan.
+ */
+export const beanBatchLimit: BatchLimit = {
+  maxGrams: maxBeanGrams,
+  reason: `Past ${beanOnePot} of dry beans, the beans, water, and seasonings pass the Half Fill line of the 6-quart pot, and beans can’t go past it because they expand as they cook.`,
+};
+
+const batchWords = ["", "one", "two", "three", "four", "five", "six"];
+
+function stagedBeanBatch(totalGrams: number, method: "direct" | "storage" | "pot-in-pot", halfFillMl?: number): BeanBatch {
+  const potInPot = method === "pot-in-pot";
+  const { count } = planBatches(totalGrams, beanBatchLimit);
+  // Every amount is per batch, in whole grams of dry beans.
+  const beansGrams = Math.round(totalGrams / count);
+  // Version 4 supplies the settings, timing, and the directions from the pressure cook onward.
+  const { entry: previous, extraBroth, cookingWater } = beanBatch(beansGrams, method, 4, halfFillMl);
+  const ratio = beansGrams / defaultBeanGrams;
+  const pounds = beansGrams === defaultBeanGrams ? "1 lb" : beansGrams === defaultBeanGrams / 2 ? "½ lb" : "";
+
+  const beans = `${gramText(beansGrams)} (${pounds || `about ${cupMeasure(ratio * 2)}`}) dry pinto beans`;
+  const water = `${gramText(cookingWater)} (about ${cupMeasure(cookingWater / cupMl)}) water`;
+  const onion = `${aboutGrams(150 * ratio)} (${ratio === 1 ? "1" : `about ${kitchenNumber(ratio, 8) || "⅛"}`} medium) white onion, diced`;
+  const garlic = `${aboutGrams(10 * ratio)} (${cloveCount(3 * ratio)}) garlic, minced`;
+  const oil = `${gramText(14 * ratio)} (${spoonMeasure(3 * ratio)}) olive oil`;
+  const spices = seasonings.map(({ name, grams, teaspoons }) => `${gramsWithSpoons(grams * ratio, teaspoons * ratio)} ${name}`);
+  const bayLeaf = ratio >= 0.75 ? "About 0.15 g (1 dried bay leaf)"
+    : ratio >= 0.375 ? "About 0.08 g (½ dried bay leaf)"
+    : "Under 0.1 g (1 small piece of dried bay leaf, optional)";
+  const potWater = `${gramText(minimumPotWater)} (about ${cupMeasure(minimumPotWater / cupMl)}) water, beneath the trivet`;
+  const withBeans = [water, oil, ...spices, bayLeaf];
+  const bowl = [beans, water, onion, garlic, oil, ...spices, bayLeaf];
+
+  const batches = batchWords[count] ?? String(count);
+  const together = mention("the water, olive oil, bouillon, salt, cumin, oregano, chili powder, optional MSG, and bay leaf", withBeans);
+  const steps = [
+    ...count > 1 ? [`Plan ${batches} batches. Every amount on this card is for ${mention("one batch of beans", [beans])}, so cook ${batches} equal batches one after another, each with its own water, ${previous.minutes} minutes on High, and a full natural release. Wash the inner pot between batches. Keep the dry beans for the later batches in their bag, and refrigerate the diced onion and garlic if you cut them ahead.`] : [],
+    `Sort and rinse ${mention("the dry pinto beans", [beans])}. Dice ${mention("the onion", [onion])} and mince ${mention("the garlic", [garlic])}.`,
+    ...potInPot ? [
+      `Put the beans, onion, and garlic in the steel bowl with ${together}. Submerge the beans and keep the combined starting ingredients at or below ${halfFillMl} mL (half your bowl's brim capacity) or the insert's lower fill limit. Check the level before cooking. Scale down if needed.`,
+      `Pour ${mention("the separate water", [potWater])} into the main steel pot. Set the bowl uncovered on a stable trivet above the water, with clearance around it and below the lid and valves. Follow the insert's fit and use instructions.`,
+    ] : [
+      `Add the beans, onion, and garlic to the stainless steel inner pot with ${together}. Stir and level the beans. If any are exposed, add just enough water to cover them. Stay at or below the Half Fill line.`,
+    ],
+    // From locking the lid to storing the leftovers, Version 4's directions have no amounts.
+    ...previous.steps.slice(potInPot ? 3 : 2),
+  ];
+
+  const allBatches = (extraMinutes: number) => count * (previous.minutes + extraMinutes);
+  const notes = [
+    previous.notes,
+    method === "direct"
+      ? `One pot holds up to ${beanOnePot} of dry beans, the Half Fill line. The water follows the beans at 4 US cups per pound, and the ${previous.minutes} minutes stays the same at any size. Past that, the beans split into equal batches, each with its own water. Beans expand, so Half Fill is a hard limit and there is no one-pot adjusted plan.`
+      : "",
+    count > 1
+      ? `Every amount on this card is for one batch, so set out ${batches} batches’ worth of each ingredient. Each batch takes about ${previous.minutes + 25}–${previous.minutes + 50} minutes from Start, so ${batches} batches take about ${allBatches(25)}–${allBatches(50)} minutes in all, plus time to wash and reload the pot.`
+      : "",
+  ].filter(Boolean).join(" ");
+
+  const entry: Entry = {
+    ...previous,
+    yield: `${gramText(beansGrams)}${pounds ? ` (${pounds})` : ""} dry beans${count > 1 ? ` per batch · ${count} batches` : ""}`,
+    ingredients: potInPot ? [ingredientHeading("Bowl"), ...bowl, ingredientHeading("Pot"), potWater] : bowl,
+    steps,
+    notes,
+    change: `December 20, 2026: Moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. Reformatted the ingredient lines with US cups and spoons rounded the same way as the other cards, and grouped the pot-in-pot list as Bowl and Pot. Past ${beanOnePot} of dry beans, the card now splits the beans into equal batches instead of refusing them. Same beans, water, seasonings, ${previous.minutes} minutes, and release.`,
+  };
+  return { entry, beansGrams, extraBroth, cookingWater, count };
+}
+
+export const mexicanPintoBeansStaged = stagedBeanBatch(defaultBeanGrams, "direct").entry;

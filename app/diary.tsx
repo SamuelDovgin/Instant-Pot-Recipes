@@ -450,7 +450,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const grams = weightInGrams(weight.input, weight.unit);
   const weightInput = grams !== undefined && weight.unit !== unit ? weightInputValue(grams, unit) : weight.input;
   const beanVersion = recipe.id === mexicanPintoBeansId && !version.savedAt &&
-    (version.number === 2 || version.number === 3 || version.number === 4) ? version.number : undefined;
+    (version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5) ? version.number : undefined;
   const weightVersion = beanVersion === 2 ? undefined : beanVersion;
   const beanKey = beanVersion ? `${recipe.id}:${beanVersion}` : undefined;
   const [beanMethod, setBeanMethod, resetBeanMethod] = useRecipeSetting<"inner-pot" | "pot-in-pot">(
@@ -476,7 +476,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     (value): value is string => {
       const grams = typeof value === "string" ? Number(value) : NaN;
       return Boolean(weightVersion && Number.isInteger(grams) &&
-        grams >= beanWaterPlans[weightVersion].minBeanGrams && grams <= maxBeanGrams);
+        grams >= beanWaterPlans[weightVersion].minBeanGrams && (weightVersion === 5 || grams <= maxBeanGrams));
     },
   );
 
@@ -631,7 +631,8 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
-        batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater} onReset={resetBeans} />}
+        batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater}
+        batches={beanBatch && !useBowl ? { count: beanBatch.count, grams: beanBatch.beansGrams } : undefined} onReset={resetBeans} />}
       {scaler?.choice && scalerChoice && <section className="weight-scaler recipe-choice" aria-labelledby="scaler-choice-title">
         <h3 id="scaler-choice-title">{scaler.choice.title}</h3>
         <div className="greens-presets" role="group" aria-labelledby="scaler-choice-title">

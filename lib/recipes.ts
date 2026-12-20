@@ -4,9 +4,11 @@ import { berryKefirSmoothie, berryKefirSmoothieByServings, berryKefirSmoothieId 
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan } from "./ham-broccoli-quiche";
+import { stagedHardBoiledEggs } from "./hard-boiled-eggs";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
-import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal } from "./mexican-pinto-beans";
+import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion } from "./oyster-mushroom-risotto";
+import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
 import { recipePhotos, type RecipePhoto } from "./recipe-photos";
@@ -292,6 +294,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: mexicanPintoBeans, publishedOn: "2026-12-05" },
       { entry: mexicanPintoBeansLessBroth, publishedOn: "2026-12-10" },
       { entry: mexicanPintoBeansFourCups, publishedOn: "2026-12-10" },
+      { entry: mexicanPintoBeansStaged, publishedOn: "2026-12-20" },
     ],
   },
   {
@@ -299,7 +302,10 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-11-28",
     illustration: "egg",
     entry: hardBoiledEggs,
-    revisions: [{ entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" }],
+    revisions: [
+      { entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" },
+      { entry: stagedHardBoiledEggs(hardBoiledEggsAnyNumber), publishedOn: "2026-12-20" },
+    ],
   },
   {
     id: potRoastId,
@@ -335,6 +341,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: fivePoundPlainChicken, publishedOn: "2026-11-30" },
       { entry: minimumWaterPlainChicken, publishedOn: "2026-11-30" },
       { entry: plainChickenAnyAmount, publishedOn: "2026-12-17" },
+      { entry: stagedPlainBoiledChicken(plainChickenAnyAmount), publishedOn: "2026-12-20" },
     ],
   },
   {
