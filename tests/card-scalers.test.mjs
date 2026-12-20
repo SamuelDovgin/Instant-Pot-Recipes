@@ -256,8 +256,8 @@ test("Version 5 scales the finishing salt and liquid for both rice choices", () 
   assert.deepEqual(entryOf(risotto, 5).ingredients, scaler.scale(500).ingredients);
 });
 
-test("the latest risotto scales onion and finishing amounts from the 200 g mushroom batch", () => {
-  const version = latest(recipeOf(risotto));
+test("risotto Version 11 scales onion and finishing amounts from the 200 g mushroom batch", () => {
+  const version = recipeOf(risotto).versions.find((item) => item.number === 11);
   assert.equal(version.number, 11);
   assert.equal(version.publishedOn, "2026-12-18");
   assert.ok(entrySchema.safeParse(version.entry).success);

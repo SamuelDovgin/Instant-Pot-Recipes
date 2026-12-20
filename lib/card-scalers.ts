@@ -4,7 +4,7 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
-import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto } from "./oyster-mushroom-risotto";
+import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
@@ -233,6 +233,16 @@ const scalers: Record<string, CardScaler | undefined> = {
     help: (grams, rice) => rice === "jasmine"
       ? risottoHelp(grams, higherLiquidJasmineOnePotGrams, `${higherLiquidJasmineOnePotGrams} g with jasmine’s extra liquid`)
       : risottoHelp(grams, higherLiquidArborioOnePotGrams, `${higherLiquidArborioOnePotGrams} g with the extra liquid`),
+  },
+  // Version 12: the same rice choice and weights, with the batch plan past the Half Fill limit.
+  // Rice has no adjusted plan, so the plan only splits into batches as written.
+  [`${oysterMushroomRisottoId}:12`]: {
+    ...risottoWithYellowOnion,
+    batch: (rice) => risottoBatchLimit(rice === "jasmine" ? "jasmine" : "arborio"),
+    scale: (grams, rice) => scaleOysterMushroomRisottoByStage(grams, rice === "jasmine" ? "jasmine" : "arborio"),
+    help: (grams) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${grams < risottoMinBatchGrams
+      ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
+      : ""}`,
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "classic-instant-pot-butter-chicken:5": butterChickenWithChoice,
