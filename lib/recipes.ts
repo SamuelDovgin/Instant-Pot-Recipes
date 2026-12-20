@@ -9,6 +9,7 @@ import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexi
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion } from "./oyster-mushroom-risotto";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { potRoastDraft } from "./pot-roast-draft";
+import { recipePhotos, type RecipePhoto } from "./recipe-photos";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast } from "./pot-roast";
 import { rotisserieChickenStock, rotisserieChickenStockId } from "./rotisserie-chicken-stock";
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup } from "./sausage-beef-meatballs";
@@ -57,7 +58,7 @@ export const entrySchema = z.object({
 
 export type Entry = z.infer<typeof entrySchema>;
 export type Version = { number: number; entry: Entry; savedAt?: string; publishedOn?: string };
-export type Recipe = { id: string; image?: string; illustration: "egg" | "fish" | "rice" | "potato" | "pot" | "glass"; versions: Version[] };
+export type Recipe = { id: string; image?: RecipePhoto; illustration: "egg" | "fish" | "rice" | "potato" | "pot" | "glass"; versions: Version[] };
 export type SaveResult = { recipe: Recipe; version: number };
 
 export function cookTimeLabel({ minutes, maxMinutes }: Entry) {
@@ -281,7 +282,7 @@ const hardBoiledEggsAnyNumber: Entry = {
   change: "Added a note that the water and 4-5-5 timing stay the same for any number of eggs.",
 };
 
-const starters: { id: string; image?: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
+const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry; publishedOn: string; initialVersion?: number; revisions?: { entry: Entry; publishedOn: string }[] }[] = [
   {
     id: mexicanPintoBeansId,
     publishedOn: "2026-11-28",
@@ -296,7 +297,6 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
   {
     id: "hard-boiled-eggs-4-5-5",
     publishedOn: "2026-11-28",
-    image: "./images/hard-boiled-eggs.webp",
     illustration: "egg",
     entry: hardBoiledEggs,
     revisions: [{ entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" }],
@@ -465,6 +465,7 @@ const starters: { id: string; image?: string; illustration: Recipe["illustration
 
 export const starterRecipes: Recipe[] = starters.map(({ entry, publishedOn, initialVersion = 1, revisions = [], ...recipe }) => ({
   ...recipe,
+  ...(Object.hasOwn(recipePhotos, recipe.id) ? { image: recipePhotos[recipe.id] } : {}),
   versions: [{ entry, publishedOn }, ...revisions].map((revision, index) => ({ number: initialVersion + index, ...revision })),
 }));
 

@@ -9,6 +9,7 @@ import {
   pyrexCare,
   type scaleMexicanPintoBeans,
 } from "../lib/mexican-pinto-beans";
+import { ResetButton } from "./reset-button";
 
 type Method = "inner-pot" | "pot-in-pot";
 
@@ -42,7 +43,7 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
     <div className="greens-presets" role="group" aria-label="Cooking vessel">
       <button type="button" className="button secondary" aria-pressed={!potInPot} onClick={() => onMethod("inner-pot")}>Stainless steel pot</button>
       <button type="button" className="button secondary" aria-pressed={potInPot} onClick={() => onMethod("pot-in-pot")}>Pot-in-pot</button>
-      <button type="button" className="button secondary" onClick={onReset}>Reset to defaults</button>
+      <ResetButton onClick={onReset} />
     </div>
     {potInPot
       ? <p>Use a solid stainless steel bowl approved for pressure cooking that fits your Instant Pot and trivet. Use Pyrex for serving or storage. <a href={pyrexCare} target="_blank" rel="noreferrer">Pyrex use and care</a></p>

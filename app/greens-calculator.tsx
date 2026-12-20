@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Copy } from "lucide-react";
 import { formatGrams } from "../lib/weight";
 import { formatScaledGreensRecipe, greensOptions, scaleGreensSeasoning, soybeanCleaning, soybeanCooking, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
+import { ResetButton } from "./reset-button";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];
@@ -66,10 +67,10 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
     <div className="greens-presets" role="group" aria-label="Preset weights">
       {presets.map((preset) => <button key={preset} type="button" className="button secondary"
         aria-pressed={grams === preset} onClick={() => changeWeight(String(preset))}>{preset} g</button>)}
-      <button type="button" className="button secondary" onClick={() => {
+      <ResetButton onClick={() => {
         onReset();
         setCopyStatus(undefined);
-      }}>Reset to defaults</button>
+      }} />
     </div>
     {valid ? <>
       <dl className="greens-summary" aria-live="polite">

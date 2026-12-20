@@ -2,6 +2,7 @@
 
 import { berryKefirSmoothieId, scaleSeedPremix, seedPremixReferenceGrams, type SeedPremixRatio } from "../lib/berry-kefir-smoothie";
 import { formatGrams } from "../lib/weight";
+import { ResetButton } from "./reset-button";
 import { useRecipeSetting } from "./use-recipe-setting";
 
 const presets = [350, seedPremixReferenceGrams, 1000];
@@ -37,10 +38,10 @@ export function SeedPremixCalculator() {
     <div className="greens-presets" role="group" aria-label="Preset premix weights">
       {presets.map((preset) => <button key={preset} type="button" className="button secondary"
         aria-pressed={grams === preset} onClick={() => setWeight(String(preset))}>{formatGrams(preset)}</button>)}
-      <button type="button" className="button secondary" onClick={() => {
+      <ResetButton onClick={() => {
         resetWeight();
         resetRatio();
-      }}>Reset to defaults</button>
+      }} />
     </div>
     <div aria-live="polite" aria-atomic="true">
       {amounts ? <dl className="settings-grid seed-premix-amounts">

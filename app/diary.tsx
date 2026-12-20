@@ -1,8 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Clock3, CookingPot, Download, Egg, Fish, Flame, Gauge, GlassWater, Plus, Search, Soup, Sprout, Thermometer, Timer, Upload, UsersRound, Wind, X } from "lucide-react";
+import {
+  BookOpen, CakeSlice, ChefHat, ChevronDown, CircleHelp, Clock3, Cookie, CookingPot, Download, Egg, EggFried, ExternalLink, Fish, Flame, Gauge, GlassWater,
+  History, Info, ListChecks, ListOrdered, NotebookPen, Plus, Salad, Scale, Search, Smartphone, Soup, Sprout, Thermometer, Timer, TriangleAlert, Upload,
+  UsersRound, Utensils, UtensilsCrossed, Wind, X, type LucideIcon,
+} from "lucide-react";
 import { cookTimeLabel, cookingSettingsTitle, latest, searchRecipes, starterRecipes, type Entry, type Recipe, type SaveResult, type Version } from "../lib/recipes";
+import type { PhotoCredit, RecipePhoto } from "../lib/recipe-photos";
 import { readBrowserRecipes, restoreBrowserRecipes } from "../lib/browser-recipes";
 import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/diary-backup";
 import { downloadFile } from "../lib/download-file";
@@ -22,6 +27,7 @@ import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight"
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
 import { Modal, RecipeEditor, type EditorState } from "./recipe-editor";
+import { ResetButton } from "./reset-button";
 import { SeedPremixCalculator } from "./seed-premix-calculator";
 import { useRecipeSetting } from "./use-recipe-setting";
 
@@ -32,9 +38,9 @@ const salmonPresets = { g: [454, 680, 907, salmonReferenceGrams], lb: [1, 1.5, 2
 const roastPresets = { g: [potRoastReferenceGrams, Math.round(defaultPotRoastGrams)], lb: [3.84, defaultPotRoastPounds] };
 const oxtailPresets = { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] };
 const recipeSections = [
-  { id: "pressure-cooking", title: "Instant Pot · Pressure cooking" },
-  { id: "without-pressure", title: "Instant Pot · Cooking without pressure" },
-  { id: "other-recipes", title: "Other recipes" },
+  { id: "pressure-cooking", title: "Instant Pot · Pressure cooking", Icon: Gauge },
+  { id: "without-pressure", title: "Instant Pot · Cooking without pressure", Icon: CookingPot },
+  { id: "other-recipes", title: "Other recipes", Icon: Utensils },
 ] as const;
 
 function recipeSection({ cookingMethod = "Instant Pot", pressure }: Entry) {
@@ -72,11 +78,31 @@ const scrollToCard = (behavior: ScrollBehavior = "smooth") => {
   }
 };
 
-function Art({ recipe, large = false }: { recipe: Recipe; large?: boolean }) {
-  const Icon = { egg: Egg, fish: Fish, rice: Soup, potato: Sprout, pot: CookingPot, glass: GlassWater }[recipe.illustration];
-  return <span className={`recipe-art art-${recipe.illustration}${large ? " art-large" : ""}`}>{recipe.image
-    ? <img src={recipe.image} alt={large ? "Halved hard-boiled eggs with dill and black pepper" : ""} />
+const illustrationIcons: Record<Recipe["illustration"], LucideIcon> = { egg: Egg, fish: Fish, rice: Soup, potato: Sprout, pot: CookingPot, glass: GlassWater };
+const categoryIcons: Record<Entry["category"], LucideIcon> = {
+  Breakfast: EggFried, "Side dish": Salad, "Main dish": UtensilsCrossed, Soup, Snack: Cookie, Dessert: CakeSlice, Other: ChefHat,
+};
+
+/** The recipe list thumbnail: the dish photo, or for recipes without one, an icon for the dish category. */
+export function RecipeThumbnail({ recipe }: { recipe: Recipe }) {
+  const Icon = recipe.illustration === "pot" ? categoryIcons[latest(recipe).entry.category] : illustrationIcons[recipe.illustration];
+  return <span className={`recipe-art art-${recipe.illustration}`}>{recipe.image
+    ? <img src={recipe.image.thumb} alt="" width={160} height={160} loading="lazy" decoding="async" />
     : <Icon aria-hidden="true" strokeWidth={1.45} />}</span>;
+}
+
+function PhotoCreditLine({ credit }: { credit: PhotoCredit }) {
+  const author = <a href={credit.url} target="_blank" rel="noreferrer">{credit.author}</a>;
+  return credit.site === "Unsplash"
+    ? <>Photo by {author} on Unsplash</>
+    : <>Photo by {author}, <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>, via Wikimedia Commons{credit.cropped && ", cropped"}</>;
+}
+
+function DishPhoto({ photo }: { photo: RecipePhoto }) {
+  return <figure className="dish-photo">
+    <span className="recipe-art art-large"><img src={photo.src} alt={photo.alt} width={960} height={640} decoding="async" /></span>
+    {photo.credit && <figcaption><PhotoCreditLine credit={photo.credit} /></figcaption>}
+  </figure>;
 }
 
 export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: string; browserStorage?: boolean }) {
@@ -262,21 +288,21 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
             {query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search"><X size={18} /></button>}
           </label>
         </div>
-        {loadError && <div className="load-error" role="status">{loadError} {needsSignIn
+        {loadError && <div className="load-error" role="status"><TriangleAlert size={18} aria-hidden="true" /><span>{loadError}</span> {needsSignIn
           ? <a className="button secondary" href={signInUrl} target="_top">Sign in</a>
           : <button type="button" className="button secondary" onClick={() => { setLoading(true); void refresh(); }} disabled={loading}>Try again</button>}</div>}
-        {browserStorage && <p className="storage-note">Recipes you add here are saved in this browser. <a href="https://pot-notes-recipe-diary.s3dovgin.chatgpt.site">Open the synced diary</a></p>}
+        {browserStorage && <p className="storage-note"><Info size={16} aria-hidden="true" />Recipes you add here are saved in this browser. <a href="https://pot-notes-recipe-diary.s3dovgin.chatgpt.site">Open the synced diary</a></p>}
         <div className="shelf-layout">
           <aside className="recipe-list" aria-label="Recipe list">
             {recipeSections.map((section) => {
               const matches = filtered.filter((recipe) => recipeSection(latest(recipe).entry) === section.id);
               return matches.length > 0 && <section className="recipe-group" key={section.id} aria-labelledby={section.id}>
-                <h2 id={section.id}>{section.title}</h2>
+                <h2 id={section.id}><section.Icon size={16} aria-hidden="true" />{section.title}</h2>
                 {matches.map((recipe) => {
                   const item = latest(recipe);
                   const active = selected?.id === recipe.id;
                   return <button type="button" key={recipe.id} aria-current={active ? "true" : undefined} className={`recipe-row${active ? " recipe-row-active" : ""}`} onClick={() => { openRecipe({ id: recipe.id, number: active ? version?.number : undefined }); scrollToCard(); }}>
-                    <Art recipe={recipe} />
+                    <RecipeThumbnail recipe={recipe} />
                     <span className="row-copy"><strong>{item.entry.title}</strong><span>{item.entry.category} <i aria-hidden="true">·</i> {isNoCookBlend(item.entry) ? "No cooking" : `${cookTimeLabel(item.entry)} cook`}</span></span>
                     {recipe.versions.length > 1 && <span className="row-version" aria-label={`Version ${item.number}`}>v{item.number}</span>}
                   </button>;
@@ -307,11 +333,11 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
     {editor && <RecipeEditor editor={editor} browserStorage={browserStorage} onClose={() => setEditor(undefined)} onSaved={onSaved} />}
     {guide && <Modal label="Diary guide" onClose={() => setGuide(false)}>
       <div className="modal-body guide-content">
-        <section><h3>Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Set the cooking method and review the settings before saving. Use headings like Ingredients, Instructions, and Settings so the editor can fill matching fields.</p></section>
-        <section><h3>Measure ingredients</h3><p>Put grams first, followed by a practical cup, spoon, or count equivalent, and give butter and spices teaspoons or tablespoons too. Mark estimated weights with “about”. Group the list by stage with lines like <code>## Sauce</code>, and in the directions write <code>{"{{the butter|28 g (2 tbsp) unsalted butter}}"}</code> so tapping the words shows the amount.</p></section>
-        <section><h3>Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
-        <section><h3>Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
-        <section><h3>Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
+        <section><h3><Plus size={20} aria-hidden="true" />Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Set the cooking method and review the settings before saving. Use headings like Ingredients, Instructions, and Settings so the editor can fill matching fields.</p></section>
+        <section><h3><Scale size={20} aria-hidden="true" />Measure ingredients</h3><p>Put grams first, followed by a practical cup, spoon, or count equivalent, and give butter and spices teaspoons or tablespoons too. Mark estimated weights with “about”. Group the list by stage with lines like <code>## Sauce</code>, and in the directions write <code>{"{{the butter|28 g (2 tbsp) unsalted butter}}"}</code> so tapping the words shows the amount.</p></section>
+        <section><h3><Wind size={20} aria-hidden="true" />Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
+        <section><h3><History size={20} aria-hidden="true" />Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
+        <section><h3><Smartphone size={20} aria-hidden="true" />Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
       </div>
     </Modal>}
   </>;
@@ -545,7 +571,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         aria-pressed={Number(weightInput) === preset} onClick={() => changeWeight(String(preset))}>
         {weightFormat.format(preset)} {unit}
       </button>)}
-      <button type="button" className="button secondary" onClick={resetScaler}>Reset to defaults</button>
+      <ResetButton onClick={resetScaler} />
     </div>
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
@@ -577,6 +603,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   return <article className="recipe-card" id="recipe-card" aria-labelledby="recipe-title">
     <div className="card-toolbar">
       <label className="version-select">
+        <History className="version-icon" size={16} aria-hidden="true" />
         <span className="sr-only">Recipe version</span>
         <select value={version.number} onChange={(event) => onVersion(Number(event.target.value))}>
           {[...recipe.versions].reverse().map((item) => {
@@ -584,7 +611,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             return <option value={item.number} key={item.number}>Version {item.number}{date && ` · ${date}`}</option>;
           })}
         </select>
-        <ChevronDown size={16} aria-hidden="true" />
+        <ChevronDown className="version-chevron" size={16} aria-hidden="true" />
       </label>
       <button type="button" className="button secondary version-button" onClick={onEdit} disabled={!canSave}><Plus size={16} /> New version</button>
     </div>
@@ -598,7 +625,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           {recipeReady && greensReady && entry.yield && <span><UsersRound size={17} /> {entry.yield}</span>}
         </div>
       </div>
-      {recipe.image && <Art recipe={recipe} large />}
+      {recipe.image && <DishPhoto photo={recipe.image} />}
     </div>
     <div className="card-body">
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
@@ -619,7 +646,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <div className="greens-presets" role="group" aria-label="Number of quiches">
           {([1, 2] as const).map((count) => <button key={count} type="button" className="button secondary"
             aria-pressed={quiches === count} onClick={() => setQuiches(count)}>{count} {count === 1 ? "quiche" : "quiches"}</button>)}
-          <button type="button" className="button secondary" onClick={resetQuiches}>Reset to defaults</button>
+          <ResetButton onClick={resetQuiches} />
         </div>
         <p className="greens-help" role="status">Ingredients and directions update. The bake time stays the same.</p>
       </section>}
@@ -628,7 +655,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         <div className="greens-presets" role="group" aria-label="Number of carcasses">
           {([1, 2] as const).map((count) => <button key={count} type="button" className="button secondary"
             aria-pressed={carcasses === count} onClick={() => setCarcasses(count)}>{count} {count === 1 ? "carcass" : "carcasses"}</button>)}
-          <button type="button" className="button secondary" onClick={resetCarcasses}>Reset to defaults</button>
+          <ResetButton onClick={resetCarcasses} />
         </div>
         <p className="greens-help" role="status">{carcassChoiceHelp(carcasses)}</p>
       </section>}
@@ -651,7 +678,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {salmonVersion && weightScaler}
       {greensReady && <div className="recipe-instructions">
         <section>
-          <h3>Ingredients</h3>
+          <h3 className="section-title"><ListChecks size={20} aria-hidden="true" />Ingredients</h3>
           <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
             : batches ? `batch-${batches.plan}-${batches.count}-${scalerChoice ?? ""}`
             : scalerChoice ? `choice-${scalerChoice}`
@@ -670,17 +697,19 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             <IngredientChecklist ingredients={entry.optionalIngredients} />
           </>}
         </section>
-        <section><h3>Directions</h3>
+        <section><h3 className="section-title"><ListOrdered size={20} aria-hidden="true" />Directions</h3>
           <Directions steps={entry.steps} />
         </section>
       </div>}
       {(entry.notes || entry.change || versionDate) && <section className="cook-notes">
-        <h3>{noCookBlend ? "Recipe notes" : "Cooking notes"}</h3>
+        <h3 className="section-title"><NotebookPen size={20} aria-hidden="true" />{noCookBlend ? "Recipe notes" : "Cooking notes"}</h3>
         {entry.notes && <p>{entry.notes}</p>}
         {(entry.change || versionDate) && <div className="version-note"><strong>Version {version.number}</strong>{versionDate && <time dateTime={versionDate}>{versionDateLabel(version)}</time>}{entry.change && <p>{entry.change}</p>}</div>}
       </section>}
       {entry.draft && <details className="source-draft"><summary>Original pasted recipe</summary><p>{entry.draft}</p></details>}
-      {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">Recipe source</a>}
+      {entry.source && <a className="recipe-source" href={entry.source} target="_blank" rel="noreferrer">
+        Recipe source<ExternalLink size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+      </a>}
       </>}
     </div>
   </article>;
