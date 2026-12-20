@@ -1,3 +1,5 @@
+import { gramText, kitchenNumber } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 
 const quicheVariations = [
@@ -413,6 +415,9 @@ export const hamBroccoliQuicheId = "ham-broccoli-quiche";
 export type QuicheCount = 1 | 2;
 /** The card version with the 1 or 2 quiche choice. It opens on 2. */
 export const quicheChoiceVersion = 6;
+/** Version 7 keeps the same choice, groups the list by stage, and points to the amounts from the directions. */
+export const stagedQuicheVersion = 7;
+export const isQuicheChoiceVersion = (version: number) => version === quicheChoiceVersion || version === stagedQuicheVersion;
 
 const countNote = "Choose 1 or 2 quiches at the top of the card. One quiche takes half of every ingredient and bakes for the same time at the same temperatures.";
 
@@ -452,8 +457,9 @@ const oneQuiche = {
   ].join("\n\n"),
 };
 
-/** Version 6's card for one or two quiches. Two is Version 5 with a note about the choice. */
-export function scaleQuiche(count: QuicheCount) {
+/** Version 6's card for one or two quiches. Two is Version 5 with a note about the choice. From Version 7 the list is grouped by stage. */
+export function scaleQuiche(count: QuicheCount, version = quicheChoiceVersion) {
+  if (version >= stagedQuicheVersion) return scaleQuicheByStage(count);
   const two = hamBroccoliQuicheWithThreeBroccoliCrowns;
   if (count === 1) return oneQuiche;
   return {
@@ -470,4 +476,94 @@ export const hamBroccoliQuicheOneOrTwo: Entry = {
   ...hamBroccoliQuicheWithThreeBroccoliCrowns,
   ...scaleQuiche(2),
   change: "Added a 1 or 2 quiche choice that starts on 2. One quiche uses half of every ingredient, including half the can of SPAM.",
+};
+
+// Version 7 (December 20, 2026) groups the list by stage and moves the amounts out of the
+// directions into tappable mentions. The anchor is whole crusts, and everything else is per crust:
+// the list shows the batch, and each filling and topping line also gives its per-crust share. The
+// SPAM and Gruyère are split into one line for the filling and one for the topping, as the directions
+// always did. The food, the bake, and the 1 or 2 choice are Version 6's.
+
+/** One rimmed baking sheet holds two 9-inch crusts, so the card stops at two quiches. */
+export const quichesPerSheet = 2;
+
+const sheetNote = "A rimmed baking sheet holds two 9-inch crusts, so the card stops at two. For more, make the recipe again for each pair and bake the pairs one after the other.";
+
+export const quicheChoiceHelp = (version = quicheChoiceVersion) => version >= stagedQuicheVersion
+  ? "Ingredients and directions update. The bake time stays the same. One rimmed baking sheet holds two crusts, so for more quiches make the recipe again for each pair and bake the pairs one after the other. Tap a highlighted ingredient in the directions to see its amounts."
+  : "Ingredients and directions update. The bake time stays the same.";
+
+/** Version 7's card for one or two quiches: grouped by stage, with the amounts one tap from the directions. */
+export function scaleQuicheByStage(count: QuicheCount) {
+  const one = count === 1;
+  const base = one ? oneQuiche : hamBroccoliQuicheWithThreeBroccoliCrowns;
+  // The eggs, half-and-half, green onions, bouillon, pepper, and crusts are Version 6's lines.
+  const [eggs, halfAndHalf, , , , greenOnions, bouillon, pepper, crusts] = base.ingredients;
+  const share = (grams: number, unit: "crust" | "quiche") => one ? "" : ` (${gramText(grams)} per ${unit})`;
+  const spamShare = (grams: number) => `about ${kitchenNumber(grams / 340, 8)} of a 12 oz can`;
+  const blockShare = (grams: number) => `${kitchenNumber(grams / 200, 8)} of a 200 g block`;
+
+  const rawBroccoli = one
+    ? "About 375 g (about 1½ medium-large ALDI crowns) raw broccoli"
+    : "About 750 g (3 medium-large ALDI crowns, 1½ two-packs) raw broccoli";
+  const roastedBroccoli = `${gramText(200 * count)} roasted broccoli, weighed after roasting and chopped small${share(200, "crust")}`;
+  const fillingSpam = `${gramText(125 * count)} (${spamShare(125 * count)}) SPAM 25% Less Sodium, diced${share(125, "crust")}`;
+  const fillingCheese = `${gramText(75 * count)} (${blockShare(75 * count)}) Gruyère, freshly shredded${share(75, "crust")}`;
+  const fillingOnions = `${greenOnions}${share(30, "crust")}`;
+  const filling = [roastedBroccoli, fillingSpam, fillingCheese, fillingOnions];
+  const custard = [eggs, halfAndHalf, bouillon, pepper];
+  const toppingSpam = `${gramText(45 * count)} (${spamShare(45 * count)}) SPAM 25% Less Sodium, diced${share(45, "quiche")}`;
+  const toppingCheese = `${gramText(25 * count)} (${blockShare(25 * count)}) Gruyère, freshly shredded${share(25, "quiche")}`;
+  const topping = [toppingSpam, toppingCheese];
+
+  const steps = [
+    `Roast the broccoli. Heat the oven to 400°F (205°C). Spread ${mention("the broccoli", [rawBroccoli])} in a single layer on a rimmed sheet pan and roast until tender, fairly dry, and browned at the edges. After roasting, weigh out ${mention("the roasted broccoli", [roastedBroccoli])}, chop it small, and let it cool slightly.`,
+    one
+      ? `Pre-bake the crust. Follow the package’s pre-baking directions if provided. Otherwise, heat the oven to 425°F (220°C). Set ${mention("the frozen shell", [crusts])} on a rimmed baking sheet. Line it with oven-safe parchment, add pie weights or dried beans, and bake for 10–12 minutes.`
+      : `Pre-bake the crusts. Follow the package’s pre-baking directions if provided. Otherwise, heat the oven to 425°F (220°C). Set ${mention("the frozen shells", [crusts])} on a rimmed baking sheet. Line each with oven-safe parchment, add pie weights or dried beans, and bake for 10–12 minutes.`,
+    base.steps[2],
+    `Dice ${mention(one ? "half the can of SPAM" : "the full can of SPAM", [fillingSpam, toppingSpam])}. Set aside ${mention("the diced SPAM and shredded cheese", topping)} for the topping.`,
+    `Fill the ${one ? "crust" : "crusts"}. Spread ${mention("the roasted broccoli, SPAM, cheese, and green onions", filling)} evenly in ${one ? "the crust" : "each crust"}.`,
+    `Make the custard. Gently whisk ${mention("the eggs, half-and-half, chicken bouillon powder, and ground black pepper", custard)} until smooth. ${one
+      ? "Pour slowly into the crust, leaving about ¼ inch below the rim."
+      : "Pour slowly into the crusts and divide it evenly, leaving about ¼ inch below each rim."} Bake any extra custard in a greased oven-safe ramekin at 350°F. Check it separately and take it out once its center reaches 165°F (74°C).`,
+    `Bake and top. Bake for 30 minutes at 350°F (175°C). Remove the ${one ? "quiche" : "quiches"} and scatter ${mention("the reserved SPAM and cheese", topping)} over ${one ? "it" : "each"}.`,
+    base.steps[7],
+    base.steps[8],
+  ];
+
+  // Version 6's notes, with the choice note extended and the SPAM and cheese split spelled out. One
+  // quiche's notes start with the choice note and the reminder to refrigerate the other half of the SPAM.
+  const paragraphs = base.notes.split("\n\n");
+  const cover = one ? paragraphs[1] : undefined;
+  const others = paragraphs.slice(one ? 2 : 0);
+  const split = one
+    ? "Half of a 340 g can of SPAM (170 g) is 125 g in the filling and 45 g on top, and half of a 200 g block of Gruyère (100 g) is 75 g in the filling and 25 g on top."
+    : "One 340 g (12 oz) can of SPAM is 250 g in the filling and 90 g on top, and one 200 g block of Gruyère is 150 g in the filling and 50 g on top.";
+
+  return {
+    description: base.description,
+    yield: base.yield,
+    temperature: base.temperature,
+    ingredients: [
+      ingredientHeading("Crusts"), crusts,
+      ingredientHeading("Broccoli"), rawBroccoli,
+      ingredientHeading("Filling"), ...filling,
+      ingredientHeading("Custard"), ...custard,
+      ingredientHeading("Topping"), ...topping,
+    ],
+    steps,
+    notes: [
+      `${countNote} ${sheetNote}`,
+      ...cover ? [cover] : [],
+      split,
+      ...others,
+    ].join("\n\n"),
+  };
+}
+
+export const stagedHamBroccoliQuiche: Entry = {
+  ...hamBroccoliQuicheOneOrTwo,
+  ...scaleQuiche(2, stagedQuicheVersion),
+  change: "December 20, 2026: Grouped the ingredients by stage (Crusts, Broccoli, Filling, Custard, Topping), split the SPAM and Gruyère between the filling and the topping, and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. The food, the bake, and the 1 or 2 quiche choice are unchanged. The notes now say a sheet holds two crusts.",
 };

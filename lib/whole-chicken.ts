@@ -1,4 +1,5 @@
-import { aboutGrams, cloveCount, gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { aboutGrams, cloveCount, gramText, gramsWithSpoons, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
 import { gramsPerPound } from "./weight";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
@@ -123,4 +124,87 @@ export const wholeChickenStockByWeight: Entry = {
   ...wholeChickenStock,
   ...scaleWholeChicken(wholeChickenReferenceGrams),
   change: "Added a whole-bird weight input in pounds or grams, starting at 5¾ lb, the middle of the original 5½–6 lb. The salt, spices, and High time (about 6 minutes per pound, 35 at the start) follow it.",
+};
+
+// Version 3 (December 20, 2026) groups the list by stage and moves the amounts out of the
+// directions into tappable mentions. The food, the amounts, and the 6 minutes per pound are
+// Version 2's. One bird is one batch, so the card states the largest bird it plans for in the
+// 6-quart pot instead of splitting into batches.
+
+/** About 6 lb (2,722 g), the top of the card's chart. A bigger bird may not fit below PC MAX with the trivet, aromatics, and water. */
+export const wholeChickenLargeGrams = Math.round(wholeChickenLargePounds * gramsPerPound);
+
+export function scaleWholeChickenByStage(birdGrams: number) {
+  const factor = birdGrams / wholeChickenReferenceGrams;
+  const pounds = poundNumber(birdGrams / gramsPerPound);
+  const minutes = wholeChickenMinutes(birdGrams);
+  const checkIn = Math.round((minutes + 35) / 5) * 5;
+  const meat = (amount: number) => wholeNumber.format(Math.max(10, Math.round((amount * factor) / 10) * 10));
+
+  const bird = `${gramText(birdGrams)} (${pounds} lb) whole chicken, fully thawed`;
+  const salt = `${gramsWithSpoons(15 * factor, 2.5 * factor, true)} iodized granulated salt, less if the chicken is already brined`;
+
+  const spices = [
+    `${gramsWithSpoons(6 * factor, 2 * factor, true)} garlic powder`,
+    `${gramsWithSpoons(5 * factor, 2 * factor, true)} onion powder`,
+    `${gramsWithSpoons(5 * factor, 2 * factor, true)} sweet paprika`,
+    `${gramsWithSpoons(2.3 * factor, factor)} ground black pepper`,
+    `${gramsWithSpoons(factor, factor)} dried thyme`,
+    `${gramsWithSpoons(0.5 * factor, factor / 2)} dried rosemary`,
+    `${gramsWithSpoons(2 * factor, factor / 2)} MSG (optional)`,
+  ];
+  // Version 2 listed one divided oil line: the rub follows the bird, and the searing oil is a fixed pan film.
+  const rubOil = `${gramsWithSpoons(14 * factor, 3 * factor, true)} avocado oil, for the rub`;
+  const searOil = `${gramsWithSpoons(14, 3, true)} avocado oil, for searing`;
+
+  const onion = `${gramText(150 * factor)} (about ${kitchenNumber(Math.max(0.25, factor), 4)} medium) yellow onion, roughly chopped`;
+  const garlic = `${aboutGrams(18 * factor)} (${cloveCount(6 * factor)}) garlic, crushed`;
+  const water = "475 g (about 2 US cups) water";
+
+  const carcass = "All bones, cartilage, skin, and trimmings from 1 cooked chicken (weight varies; weigh them together to record it)";
+  const cookingLiquid = "About 475–710 g (2–3 US cups) cooking liquid from the chicken, use all remaining liquid";
+  const stockOnion = "200 g (about 1 large) yellow onion, roughly chopped";
+  const carrots = "200 g (about 2–3 medium) carrots, roughly chopped";
+  const celery = "160 g (about 4 stalks) celery, roughly chopped";
+  const stockGarlic = "About 12 g (4 cloves) garlic";
+  const bayLeaves = "About 0.3 g (2 dried bay leaves)";
+  const peppercorns = "About 2 g (1 tsp) whole black peppercorns";
+  const parsley = "15 g (about ½ small bunch) fresh parsley (optional)";
+  const moreWater = "Up to about 1,420–1,890 g (6–8 US cups) additional water, as space allows";
+
+  const steps = [
+    `Chicken · Dry-brine. Remove the giblets and neck. Reserve the neck, heart, and gizzard for the stock and leave out the liver. Pat ${mention("the bird", [bird])} dry without rinsing. Spread ${mention("the salt", [salt])} across the skin, beneath accessible breast skin, and lightly inside the cavity. Refrigerate the chicken uncovered on a wire rack over a rimmed tray on the bottom shelf for 12–24 hours at 40°F (4°C) or below. For same-day cooking, add the salt with the seasonings.`,
+    `Chicken · Season and sear. Mix ${mention("the garlic powder, onion powder, paprika, black pepper, thyme, rosemary, and optional MSG", spices)}. Rub ${mention("the oil", [rubOil])} and the seasoning over the bird and beneath accessible breast skin. Preheat Sauté on High, add ${mention("the other oil", [searOil])}, and sear breast-side down for 4–5 minutes. Flip carefully and sear the back for 3–4 minutes. Lower the heat if the spices begin to burn. Lift the chicken onto a tray.`,
+    `Chicken · Deglaze and set the trivet. Roughly chop ${mention("the first onion", [onion])} and crush ${mention("the garlic", [garlic])}. Sauté the onion for 2–3 minutes, then the garlic for 30 seconds. Add ${mention("the water", [water])} and scrape up the browned bits. Cancel Sauté, insert the trivet, and set the bird breast-side up. Check that the chicken, trivet, aromatics, and water fit below PC MAX.`,
+    `Chicken · Cook. Set the switch to Seal and choose Pressure Cook · Custom · High. Set ${minutes} minutes for ${mention("this bird", [bird])}, about 6 minutes per pound. Set Keep Warm On for the elapsed timer and Reminder Off. Press Start and set a ${checkIn}-minute phone check-in.`,
+    wholeChickenStock.steps[4],
+    wholeChickenStock.steps[5],
+    `Stock · Strip the chicken. Remove the breast, leg, wing, and back meat you want to eat and refrigerate it promptly. Break the carcass at the joints and return ${mention("the bones, cartilage, neck, reserved heart and gizzard, and unwanted skin", [carcass])} to ${mention("the cooking liquid", [cookingLiquid])}. The original aromatics can stay.`,
+    `Stock · Add fresh aromatics and water. Roughly chop ${mention("the second onion, carrots, and celery", [stockOnion, carrots, celery])}. Add them with ${mention("the garlic cloves, bay leaves, peppercorns, and optional parsley", [stockGarlic, bayLeaves, peppercorns, parsley])}. Pour in ${mention("enough water", [moreWater])} to just cover the compacted bones while staying below PC MAX. Leave the extra salt for when you use the stock.`,
+    wholeChickenStock.steps[8],
+    wholeChickenStock.steps[9],
+  ];
+
+  return {
+    yield: `About ${meat(1130)}–${meat(1590)} g meat and 8–10 cups stock`,
+    minutes,
+    ingredients: [
+      ingredientHeading("Dry brine"), bird, salt,
+      ingredientHeading("Rub and sear"), ...spices, rubOil, searOil,
+      ingredientHeading("Pot"), onion, garlic, water,
+      ingredientHeading("Stock"), carcass, cookingLiquid, stockOnion, carrots, celery, stockGarlic, bayLeaves, peppercorns, parsley, moreWater,
+    ],
+    steps,
+    notes: [
+      `Timing from Start (estimates)\nChicken: 10–20 minutes to pressurize, ${minutes} minutes on High for a ${pounds} lb bird, then 15 minutes for the timed natural release. Check in at ${checkIn} minutes. Allow roughly 20–35 minutes after cooking for full natural release, potentially longer with Keep Warm on.\nStock: about 15–30 minutes to pressurize, 90 minutes on High, then about 30–60 minutes for full natural release. Check in at 2 hours 20 minutes and wait for the float valve.`,
+      `Scaling: enter the whole bird’s weight. The salt, spices, rubbing oil, and chicken aromatics follow it, and the High time is about 6 minutes per pound. That is a starting time, so judge doneness with the thermometer. The searing oil, the 475 g of water, and the stock ingredients stay the same for any bird. One bird is one batch: the card plans for a bird up to about ${wholeChickenLargePounds} lb (${wholeNumber.format(wholeChickenLargeGrams)} g), the top of its time chart, in the 6-quart pot. A bigger bird may not fit below PC MAX with the trivet, aromatics, and water, so choose a smaller one, or cook two birds one after the other, each with its own water and time.`,
+      "Stock yield is about 1.9–2.4 L (8–10 US cups). Freeze in roughly 240 g and 475 g (1- and 2-cup) portions. You can skim the hardened fat after chilling. For a future batch with more body, try about 450 g (1 lb) of wings, backs, or feet if they fit below PC MAX.",
+    ].join("\n\n"),
+  };
+}
+
+export const stagedWholeChicken: Entry = {
+  ...wholeChickenStockByWeight,
+  ...scaleWholeChickenByStage(wholeChickenReferenceGrams),
+  change: "December 20, 2026: Grouped the ingredients by stage (Dry brine, Rub and sear, Pot, Stock), split the oil into the rub and the searing oil, and moved the amounts out of the directions: tap a highlighted ingredient to see its amounts. The food, the 6 minutes per pound, and the timeline are unchanged. The notes and weight input now say the card plans for a bird up to about 6 lb.",
 };

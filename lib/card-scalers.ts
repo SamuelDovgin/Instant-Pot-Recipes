@@ -10,7 +10,7 @@ import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
-import { scaleWholeChicken, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
+import { scaleWholeChicken, scaleWholeChickenByStage, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
   Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish" | "release">>;
@@ -296,6 +296,18 @@ const scalers: Record<string, CardScaler | undefined> = {
     help: (grams, _choice, plan) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan)}`,
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
+  // Version 3: the same weight input with the stage groups and tappable amounts. One bird is one batch,
+  // so the help states the largest bird instead of a batch plan.
+  "garlic-herb-whole-chicken-and-stock:3": {
+    ...wholeChicken,
+    scale: scaleWholeChickenByStage,
+    help: (grams) => {
+      const pounds = grams / gramsPerPound;
+      return `Set ${wholeChickenMinutes(grams)} minutes on High. Salt, spices, and directions update as you type, and the stock ingredients stay the same. Tap a highlighted ingredient in the directions to see its amounts. The card plans for a bird up to about ${wholeChickenLargePounds} lb (${whole(wholeChickenLargeGrams)} g) in the 6-quart pot.${pounds > wholeChickenLargePounds + 0.005
+        ? " A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird."
+        : pounds < 3.995 ? " This is below the card’s 4 lb chart, so check the temperature early." : ""} ${measures}`;
+    },
+  },
   "air-fryer-burgers:4": burgers,
   // Version 5: the same input with the list grouped by stage. Loads share one prep, so there is no batch limit.
   "air-fryer-burgers:5": {

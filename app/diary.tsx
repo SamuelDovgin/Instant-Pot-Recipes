@@ -17,11 +17,11 @@ import { cardScaler } from "../lib/card-scalers";
 import { ingredientGroups, stepParts } from "../lib/recipe-text";
 import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
-import { hamBroccoliQuicheId, quicheChoiceVersion, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
+import { hamBroccoliQuicheId, isQuicheChoiceVersion, quicheChoiceHelp, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
 import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
-import { carcassChoiceHelp, carcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
+import { carcassChoiceHelp, isCarcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
 import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
@@ -361,12 +361,12 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const oxtailScaler = oxtailVersion !== undefined;
   const scaler = version.savedAt ? undefined : cardScaler(recipe.id, version.number);
   const [scalerChoice, setScalerChoice] = useState(scaler?.choice?.defaultId);
-  const quicheChoice = recipe.id === hamBroccoliQuicheId && !version.savedAt && version.number === quicheChoiceVersion;
+  const quicheChoice = recipe.id === hamBroccoliQuicheId && !version.savedAt && isQuicheChoiceVersion(version.number);
   const [quiches, setQuiches, resetQuiches] = useRecipeSetting<QuicheCount>(
     quicheChoice ? `${recipe.id}:quiche-count` : undefined, 2,
     (value): value is QuicheCount => value === 1 || value === 2,
   );
-  const carcassChoice = recipe.id === rotisserieChickenStockId && !version.savedAt && version.number === carcassChoiceVersion;
+  const carcassChoice = recipe.id === rotisserieChickenStockId && !version.savedAt && isCarcassChoiceVersion(version.number);
   const [carcasses, setCarcasses, resetCarcasses] = useRecipeSetting<CarcassCount>(
     carcassChoice ? `${recipe.id}:carcass-count` : undefined, 1,
     (value): value is CarcassCount => value === 1 || value === 2,
@@ -520,8 +520,8 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const batchLimit = scaler?.batch?.(scalerChoice);
   const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, batchPlan);
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, batchPlan) }
-    : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches) }
-    : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses) }
+    : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches, version.number) }
+    : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number) }
     : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
@@ -663,7 +663,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             aria-pressed={quiches === count} onClick={() => setQuiches(count)}>{count} {count === 1 ? "quiche" : "quiches"}</button>)}
           <ResetButton onClick={resetQuiches} />
         </div>
-        <p className="greens-help" role="status">Ingredients and directions update. The bake time stays the same.</p>
+        <p className="greens-help" role="status">{quicheChoiceHelp(version.number)}</p>
       </section>}
       {carcassChoice && <section className="weight-scaler" aria-labelledby="carcass-count-title">
         <h3 id="carcass-count-title">How many carcasses</h3>
@@ -672,7 +672,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             aria-pressed={carcasses === count} onClick={() => setCarcasses(count)}>{count} {count === 1 ? "carcass" : "carcasses"}</button>)}
           <ResetButton onClick={resetCarcasses} />
         </div>
-        <p className="greens-help" role="status">{carcassChoiceHelp(carcasses)}</p>
+        <p className="greens-help" role="status">{carcassChoiceHelp(carcasses, version.number)}</p>
       </section>}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
