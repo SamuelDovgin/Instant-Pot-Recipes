@@ -12,6 +12,7 @@ import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, q
 import { bologneseBatch, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
+import { pancakeBlenderLimit, pancakeReferenceGrams, pancakeWeightHelp, scaleWholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
   Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish" | "release">>;
@@ -395,6 +396,20 @@ const scalers: Record<string, CardScaler | undefined> = {
     ...quarterCupMeatballs,
     scale: scaleSausageBeefMeatballsWithPasta,
     help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each, or ${servingsText(grams)} of 4. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes from the one mix. More meat just adds loads. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
+  // The pancakes scale from the dry wheat berries. One blend is at most what Vitamix's flour recipe
+  // grinds at once, and past it the batter splits into equal blends as written. A blender has no
+  // adjusted plan.
+  [`${wholeWheatBlenderPancakesId}:1`]: {
+    ingredient: "wheat berry",
+    label: "Dry whole wheat berry weight",
+    defaultGrams: pancakeReferenceGrams,
+    defaultUnit: "g",
+    fallback: "saved 227 g (½ lb)",
+    presets: { g: [113, pancakeReferenceGrams, 340, 454], lb: [0.25, 0.5, 0.75, 1] },
+    batch: () => pancakeBlenderLimit,
+    scale: (grams, _choice, plan) => scaleWholeWheatBlenderPancakes(grams, plan),
+    help: (grams) => pancakeWeightHelp(grams),
   },
 };
 

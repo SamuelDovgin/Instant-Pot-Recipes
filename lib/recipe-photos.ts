@@ -55,4 +55,6 @@ export const recipePhotos: Record<string, RecipePhoto> = {
     commons("TheCulinaryGeek", "Chicken_Stock.jpg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/")),
   "sourdough-white-bread": photo("sourdough-bread", "A scored sourdough boule with a floured, deep golden crust on dark cloth",
     unsplash("Renee Hughes", "cWrtfbA3uiI")),
+  "whole-wheat-blender-pancakes": photo("wheat-pancakes", "A stack of brown pancakes topped with whipped cream, beside blueberries and a jar of syrup",
+    unsplash("Gabriel Gurrola", "YpngzEY9ijY")),
 };

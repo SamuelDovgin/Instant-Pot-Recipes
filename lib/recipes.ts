@@ -19,6 +19,7 @@ import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStand
 import { sourdoughWhiteBread, sourdoughWhiteBreadId } from "./sourdough-white-bread";
 import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight, wholeChickenWithCrispingFat } from "./whole-chicken";
+import { wholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
 export const categories = ["Breakfast", "Side dish", "Main dish", "Soup", "Snack", "Dessert", "Other"] as const;
 export const pressures = ["High", "Low", "Not applicable"] as const;
@@ -497,6 +498,12 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-20",
     illustration: "pot",
     entry: sourdoughWhiteBread,
+  },
+  {
+    id: wholeWheatBlenderPancakesId,
+    publishedOn: "2026-12-21",
+    illustration: "pot",
+    entry: wholeWheatBlenderPancakes,
   },
 ];
 
