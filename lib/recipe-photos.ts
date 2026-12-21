@@ -53,4 +53,6 @@ export const recipePhotos: Record<string, RecipePhoto> = {
     unsplash("Nadja Oertlin", "Excen-koC2s")),
   "rotisserie-chicken-carcass-stock": photo("chicken-stock", "A bowl of golden chicken stock with celery, onion, and carrots",
     commons("TheCulinaryGeek", "Chicken_Stock.jpg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/")),
+  "sourdough-white-bread": photo("sourdough-bread", "A scored sourdough boule with a floured, deep golden crust on dark cloth",
+    unsplash("Renee Hughes", "cWrtfbA3uiI")),
 };

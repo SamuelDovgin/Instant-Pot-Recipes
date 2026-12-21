@@ -23,6 +23,7 @@ import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, 
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { carcassChoiceHelp, isCarcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
 import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
+import { defaultLoaves, isLoafChoiceVersion, isLoafCount, loafChoiceHelp, loafOptions, scaleSourdoughWhiteBread, sourdoughWhiteBreadId, type LoafCount } from "../lib/sourdough-white-bread";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
@@ -375,6 +376,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const [glasses, setGlasses, resetGlasses] = useRecipeSetting<SmoothieGlasses>(
     glassesChoice ? `${recipe.id}:glasses` : undefined, defaultSmoothieGlasses, isSmoothieGlasses,
   );
+  const loavesChoice = recipe.id === sourdoughWhiteBreadId && !version.savedAt && isLoafChoiceVersion(version.number);
+  const [loaves, setLoaves, resetLoaves] = useRecipeSetting<LoafCount>(
+    loavesChoice ? `${recipe.id}:loaves` : undefined, defaultLoaves, isLoafCount,
+  );
   const defaultUnit = scaler?.defaultUnit ?? (roastScaler ? "lb" : "g");
   const defaultWeight = scaler ? weightInputValue(scaler.defaultGrams, scaler.defaultUnit)
     : roastScaler ? defaultPotRoastPounds : oxtailScaler ? oxtailReferenceGrams : salmonReferenceGrams;
@@ -524,6 +529,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches, version.number) }
     : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number) }
     : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
+    : loavesChoice ? { ...version.entry, ...scaleSourdoughWhiteBread(loaves) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion
@@ -673,6 +679,15 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </div>
         <p className="greens-help" role="status">{carcassChoiceHelp(carcasses, version.number)}</p>
       </section>}
+      {loavesChoice && <section className="weight-scaler" aria-labelledby="loaf-count-title">
+        <h3 id="loaf-count-title">How many loaves</h3>
+        <div className="greens-presets" role="group" aria-label="Number of loaves">
+          {loafOptions.map((count) => <button key={count} type="button" className="button secondary"
+            aria-pressed={loaves === count} onClick={() => setLoaves(count)}>{count} {count === 1 ? "loaf" : "loaves"}</button>)}
+          <ResetButton onClick={resetLoaves} />
+        </div>
+        <p className="greens-help" role="status">{loafChoiceHelp(loaves)}</p>
+      </section>}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
@@ -698,6 +713,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             : scalerChoice ? `choice-${scalerChoice}`
             : carcassChoice ? `carcasses-${carcasses}`
             : glassesChoice ? `glasses-${glasses}`
+            : loavesChoice ? `loaves-${loaves}`
             : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             {cremaBadge
