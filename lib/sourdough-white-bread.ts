@@ -3,7 +3,8 @@
 // Every line, including the night-before starter feed of 100 g flour and 100 g water, is per loaf
 // and multiplies by the count. The card opens on 2 loaves, the user's usual feed of 200 g flour and
 // 200 g water. One Dutch oven bakes one loaf at a time, so more loaves share one dough and bake one
-// after another: they are loads from one prep, not batches with their own amounts.
+// after another: they are loads from one prep, not batches with their own amounts. Version 2
+// (December 22, 2026) takes 5% off the dough water, after two loaves came out a little moist.
 
 import { cupMeasure, gramText, spoonMeasure } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
@@ -17,10 +18,12 @@ export const loafOptions: readonly LoafCount[] = [1, 2, 3];
 export const referenceLoaves: LoafCount = 1;
 /** The card opens on 2 loaves, the user's usual night-before feed of 200 g flour and 200 g water. */
 export const defaultLoaves: LoafCount = 2;
-/** The card version with the loaf choice. */
+/** The first card version with the loaf choice. */
 export const loafChoiceVersion = 1;
+/** Version 2 keeps the same choice and takes 5% off the dough water. */
+export const lessWaterVersion = 2;
 export const isLoafCount = (value: unknown): value is LoafCount => loafOptions.some((option) => option === value);
-export const isLoafChoiceVersion = (version: number) => version === loafChoiceVersion;
+export const isLoafChoiceVersion = (version: number) => version === loafChoiceVersion || version === lessWaterVersion;
 
 /** One loaf as written. The starter is equal parts flour and water, so the dough is 70% hydration. */
 export const perLoaf = {
@@ -33,7 +36,12 @@ export const perLoaf = {
   /** The flour and the water for each loaf's feed when the starter jar is running low. */
   lowFeed: 105,
 } as const;
-export const doughGramsPerLoaf = perLoaf.flour + perLoaf.starter + perLoaf.water + perLoaf.salt;
+/** The water mixed into each loaf's dough, besides what its starter holds: as written, or 5% less from Version 2. */
+export const waterPerLoaf = (version: number) => version >= lessWaterVersion ? 237.5 : perLoaf.water;
+export const doughGramsPerLoaf = (version: number) => perLoaf.flour + perLoaf.starter + waterPerLoaf(version) + perLoaf.salt;
+/** All the water as a share of all the flour, counting the starter as equal parts of each. */
+export const hydration = (version: number) => (waterPerLoaf(version) + perLoaf.starter / 2) / (perLoaf.flour + perLoaf.starter / 2);
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
 
 // US measures, all approximate: King Arthur's 120 g per cup of all-purpose flour and 227–241 g per
 // cup of sourdough starter (the midpoint, 234 g, is used), the cards' 236.6 g per cup of water, and
@@ -56,15 +64,20 @@ const capitalWords = ["", "One", "Two", "Three"] as const;
 const tapHint = "Tap a highlighted ingredient in the directions to see its amounts.";
 
 /** The help under the loaf choice. */
-export function loafChoiceHelp(loaves: LoafCount) {
+export function loafChoiceHelp(loaves: LoafCount, version: number = loafChoiceVersion) {
+  const dough = gramText(doughGramsPerLoaf(version));
   const feed = `${gramText(perLoaf.feedFlour * loaves)} flour and ${gramText(perLoaf.feedWater * loaves)} water`;
   return loaves === 1
-    ? `One loaf is the recipe as written: feed the starter ${feed} the night before, for about ${gramText(doughGramsPerLoaf)} of dough. Ingredients and directions update. ${tapHint}`
-    : `${capitalWords[loaves]} loaves from one dough: feed the starter ${feed} the night before, for about ${gramText(doughGramsPerLoaf)} of dough per loaf. One Dutch oven bakes one loaf at a time, so the ${loaves === 2 ? "second waits" : "others wait"} in the fridge. Ingredients and directions update. ${tapHint}`;
+    ? `One loaf${version >= lessWaterVersion ? "" : " is the recipe as written"}: feed the starter ${feed} the night before, for about ${dough} of dough. Ingredients and directions update. ${tapHint}`
+    : `${capitalWords[loaves]} loaves from one dough: feed the starter ${feed} the night before, for about ${dough} of dough per loaf. One Dutch oven bakes one loaf at a time, so the ${loaves === 2 ? "second waits" : "others wait"} in the fridge. Ingredients and directions update. ${tapHint}`;
 }
 
-/** The card for 1, 2, or 3 loaves. */
-export function scaleSourdoughWhiteBread(loaves: LoafCount) {
+/** The card for 1, 2, or 3 loaves. Version 2 changes only the dough water and the figures that follow from it. */
+export function scaleSourdoughWhiteBread(loaves: LoafCount, version: number = loafChoiceVersion) {
+  const lessWater = version >= lessWaterVersion;
+  const loafWater = waterPerLoaf(version);
+  const loafDough = gramText(doughGramsPerLoaf(version));
+  const about = lessWater ? "about " : "";
   const one = loaves === 1;
   const word = countWords[loaves];
   const times = (grams: number) => grams * loaves;
@@ -75,7 +88,7 @@ export function scaleSourdoughWhiteBread(loaves: LoafCount) {
   const feedWater = `${gramText(times(perLoaf.feedWater))} (${cups(times(perLoaf.feedWater), waterGramsPerCup)}) water, ${runningLow}`;
   const flour = `${gramText(times(perLoaf.flour))} (${cups(times(perLoaf.flour), flourGramsPerCup)}) all-purpose flour`;
   const starter = `${gramText(times(perLoaf.starter))} (${cups(times(perLoaf.starter), starterGramsPerCup)}) active sourdough starter, from the feed`;
-  const water = `${gramText(times(perLoaf.water))} (${cups(times(perLoaf.water), waterGramsPerCup)}) water`;
+  const water = `${gramText(times(loafWater))} (${cups(times(loafWater), waterGramsPerCup)}) water`;
   const salt = `${gramText(times(perLoaf.salt))} (about ${spoonMeasure(times(perLoaf.salt) / fineSaltGramsPerTeaspoon)}) fine salt`;
 
   const loaf = one ? "the loaf" : "the loaves";
@@ -105,18 +118,18 @@ export function scaleSourdoughWhiteBread(loaves: LoafCount) {
 
   const lowExtra = perLoaf.lowFeed - perLoaf.feedFlour;
   const notes = [
-    `Loaves: choose 1, 2, or 3 at the top of the card, and every line follows. Each loaf takes ${gramText(perLoaf.flour)} all-purpose flour, ${gramText(perLoaf.starter)} active starter, ${gramText(perLoaf.water)} water, and ${gramText(perLoaf.salt)} salt, about ${gramText(doughGramsPerLoaf)} of dough, plus a night-before feed of ${gramText(perLoaf.feedFlour)} flour and ${gramText(perLoaf.feedWater)} water. The card opens on ${defaultLoaves} loaves, a feed of ${gramText(perLoaf.feedFlour * defaultLoaves)} of each.`,
+    `Loaves: choose 1, 2, or 3 at the top of the card, and every line follows. Each loaf takes ${gramText(perLoaf.flour)} all-purpose flour, ${gramText(perLoaf.starter)} active starter, ${about}${gramText(loafWater)} water, and ${gramText(perLoaf.salt)} salt, about ${loafDough} of dough, plus a night-before feed of ${gramText(perLoaf.feedFlour)} flour and ${gramText(perLoaf.feedWater)} water. The card opens on ${defaultLoaves} loaves, a feed of ${gramText(perLoaf.feedFlour * defaultLoaves)} of each.`,
     `Starter: the feed makes the starter the ${one ? "loaf uses" : "loaves use"}, and what was already in the jar goes back to the fridge. When the jar is running low, feed ${gramText(perLoaf.lowFeed)} flour and ${gramText(perLoaf.lowFeed)} water per loaf instead, which leaves about ${gramText(2 * lowExtra)} more per loaf for next time.`,
     ...one ? [] : [`${capitalWords[loaves]} loaves: mix one dough and divide it before shaping. One Dutch oven bakes one loaf at a time, so the ${loaves === 2 ? "second waits" : "others wait"} in the fridge, and each extra loaf adds about an hour: 15–20 minutes to reheat the Dutch oven and 32–44 minutes to bake. If two Dutch ovens fit side by side in your oven, two loaves can bake at once, though that is untested with this recipe.`],
-    `Hydration: 70% counting the starter. Each loaf has ${gramText(perLoaf.flour + perLoaf.starter / 2)} flour and ${gramText(perLoaf.water + perLoaf.starter / 2)} water in all, with the starter at equal parts flour and water, and the salt is 2% of the flour.`,
+    `Hydration: ${percent.format(hydration(version))} counting the starter. ${lessWater ? `Version 1 was ${percent.format(hydration(loafChoiceVersion))} and came out a little moist, so this version takes 5% off the dough water. ` : ""}Each loaf has ${gramText(perLoaf.flour + perLoaf.starter / 2)} flour and ${about}${gramText(loafWater + perLoaf.starter / 2)} water in all, with the starter at equal parts flour and water, and the salt is 2% of the flour.`,
     `Salt: the spoon measures are for fine salt, about 6 g per tsp. With Diamond Crystal kosher salt, ${gramText(perLoaf.salt)} is about 3½ tsp, and with Morton kosher salt about 2 tsp, so weigh it if you can.`,
     `Timeline: feed the starter the night before. The next morning, mix, rest 15–20 minutes, add the salt, fold 3–4 times, and bulk ferment until risen 40–60%, then shape and refrigerate ${coldProofHours.shortest}–${coldProofHours.longest} hours. Then preheat 45–60 minutes, bake 32–44 minutes per loaf, and cool at least 1 hour.`,
     `Cup measures are rough: about ${flourGramsPerCup} g per US cup of all-purpose flour and 227–241 g per cup of active starter, from King Arthur’s chart. Weigh everything for the best loaf.`,
   ].join("\n\n");
 
   return {
-    description: `A white sourdough bread with all-purpose flour at 70% hydration, a generous share of starter, an overnight cold proof, and a Dutch oven bake. Feed the starter the night before, mix the dough the next morning, and bake after an 8–14 hour rest in the fridge.${one ? "" : ` ${capitalWords[loaves]} loaves from one dough, baked one after another.`}`,
-    yield: one ? `1 loaf, about ${gramText(doughGramsPerLoaf)} of dough` : `${loaves} loaves, about ${gramText(doughGramsPerLoaf)} of dough each`,
+    description: `A white sourdough bread with all-purpose flour at ${percent.format(hydration(version))} hydration, a generous share of starter, an overnight cold proof, and a Dutch oven bake. Feed the starter the night before, mix the dough the next morning, and bake after an 8–14 hour rest in the fridge.${one ? "" : ` ${capitalWords[loaves]} loaves from one dough, baked one after another.`}`,
+    yield: one ? `1 loaf, about ${loafDough} of dough` : `${loaves} loaves, about ${loafDough} of dough each`,
     ingredients: [
       ingredientHeading("Starter feed"), feedFlour, feedWater,
       ingredientHeading("Dough"), flour, starter, water, salt,
@@ -174,4 +187,12 @@ export const sourdoughWhiteBread: Entry = {
   change: "December 20, 2026: New card from the saved one-loaf recipe, with a 1, 2, or 3 loaf choice that opens on 2. Every amount follows the loaves, including the night-before starter feed of 100 g flour and 100 g water per loaf: 200 g of each for 2 loaves. Added the shaping, Dutch oven preheat, and loaf-by-loaf bake that the recipe left implied.",
   source: "",
   draft: sourdoughWhiteBreadDraft,
+};
+
+// Version 2 (December 22, 2026) takes 5% off the dough water at every loaf count, after two loaves
+// baked in loaf pans came out a little moist. The starter feed, flour, salt, method, and bake are Version 1's.
+export const sourdoughWhiteBreadLessWater: Entry = {
+  ...sourdoughWhiteBread,
+  ...scaleSourdoughWhiteBread(defaultLoaves, lessWaterVersion),
+  change: "December 22, 2026: 5% less water in the dough, 475 g instead of 500 g for 2 loaves, after two loaves baked in loaf pans came out a little moist. Hydration drops from 70% to 67.5%, counting the starter. The starter feed, flour, salt, method, and bake times are unchanged.",
 };

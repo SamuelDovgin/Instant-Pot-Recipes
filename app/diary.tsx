@@ -529,7 +529,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches, version.number) }
     : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number) }
     : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
-    : loavesChoice ? { ...version.entry, ...scaleSourdoughWhiteBread(loaves) }
+    : loavesChoice ? { ...version.entry, ...scaleSourdoughWhiteBread(loaves, version.number) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
     ? { ...version.entry, ...scalePotRoast(grams, roastVersion) }
     : salmonVersion
@@ -686,7 +686,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
             aria-pressed={loaves === count} onClick={() => setLoaves(count)}>{count} {count === 1 ? "loaf" : "loaves"}</button>)}
           <ResetButton onClick={resetLoaves} />
         </div>
-        <p className="greens-help" role="status">{loafChoiceHelp(loaves)}</p>
+        <p className="greens-help" role="status">{loafChoiceHelp(loaves, version.number)}</p>
       </section>}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
