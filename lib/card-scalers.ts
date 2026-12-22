@@ -5,6 +5,7 @@ import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurg
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { koreanOxtailSoupId, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
+import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
@@ -410,6 +411,20 @@ const scalers: Record<string, CardScaler | undefined> = {
     batch: () => pancakeBlenderLimit,
     scale: (grams, _choice, plan) => scaleWholeWheatBlenderPancakes(grams, plan),
     help: (grams) => pancakeWeightHelp(grams),
+  },
+  // The seafood pancakes scale from the frozen seafood weight, and the card opens on a whole 12 oz bag.
+  // One bowl makes up to 4 pancakes. Past that the batch splits as written, because salted batter turns
+  // watery while it waits.
+  [`${koreanSeafoodPancakesId}:1`]: {
+    ingredient: "seafood",
+    label: "Frozen seafood mix weight",
+    defaultGrams: seafoodBagGrams,
+    defaultUnit: "g",
+    fallback: "340 g (one 12 oz bag)",
+    presets: { g: [227, seafoodBagGrams, 454, 680], lb: [0.5, 0.75, 1, 1.5] },
+    batch: () => seafoodPancakeLimit,
+    scale: (grams, _choice, plan) => scaleKoreanSeafoodPancakes(grams, plan),
+    help: (grams) => seafoodPancakeHelp(grams),
   },
 };
 

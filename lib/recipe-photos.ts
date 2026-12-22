@@ -57,4 +57,6 @@ export const recipePhotos: Record<string, RecipePhoto> = {
     unsplash("Renee Hughes", "cWrtfbA3uiI")),
   "whole-wheat-blender-pancakes": photo("wheat-pancakes", "A stack of brown pancakes topped with whipped cream, beside blueberries and a jar of syrup",
     unsplash("Gabriel Gurrola", "YpngzEY9ijY")),
+  "korean-seafood-pancakes": photo("seafood-pancake", "A garlic chive pancake with pieces of squid on a blue plate",
+    commons("Hyeon-Jeong Suk", "Buchu-buchimgae.jpg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/")),
 };
