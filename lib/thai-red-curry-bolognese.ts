@@ -1,4 +1,4 @@
-import { planBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
+import { batchPlanLabel, planBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
 import { aboutGrams, butterMeasure, cloveCount, cupMeasure, fineSpoonMeasure, gramText, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
@@ -130,10 +130,12 @@ export function scaleThaiRedCurryBolognese(beefGrams: number) {
   };
 }
 
+const dish = "Ground beef (85/15) browned in its own fat, Thai red curry paste and red pepper flakes bloomed with tomato paste, and a long uncovered simmer finished with 2% milk and butter, all tossed with elbow macaroni.";
+
 export const thaiRedCurryBolognese: Entry = {
   title: "Thai Red Curry Bolognese",
   category: "Main dish",
-  description: "Ground beef (85/15) browned in its own fat, Thai red curry paste and red pepper flakes bloomed with tomato paste, and a long uncovered simmer finished with 2% milk and butter, all tossed with elbow macaroni. Allow about 15 minutes to prep and 60–80 minutes to cook.",
+  description: `${dish} Allow about 15 minutes to prep and 60–80 minutes to cook.`,
   cookingMethod: "Stovetop",
   program: "Brown, then simmer uncovered",
   temperature: "Medium-high, then medium-low",
@@ -174,14 +176,48 @@ export const bologneseBatchLimit: BatchLimit = {
   reason: "Past about 3 lb (1.4 kg) of beef, the sauce with the pasta stirred in fills an 8-quart pot past three-quarters, too full to stir. This is an estimate, so go by your own pot.",
 };
 
+// Version 3 (December 23, 2026) adds one fuller pot past 3 lb. Version 2 only split, but its limit
+// counts two things that don't have to be in the sauce pot: the pasta, which already boils in a pot of
+// its own, and a cup of plain water that simmers off. An 8-quart pot is three-quarters full at 5,678 mL.
+//   As written:            4,328 mL per 1,066 g of beef, so 1,398 g of beef.
+//   One pot of sauce:      3,200 mL per 1,066 g of beef, so 1,891 g of beef.
+// The pot is fullest when the simmer starts. The milk and butter go in after the sauce has cooked down.
+const onePotLoadMl = referenceLoadMl - macaroniGrams - waterGrams - milkGrams - butterGrams;
+
+/** Version 2's limit as written, and one fuller pot of sauce for up to about 4.1 lb (1.9 kg) of beef. */
+export const bologneseBatchChoice: BatchLimit = {
+  ...bologneseBatchLimit,
+  adjusted: {
+    maxGrams: Math.floor(bologneseReferenceGrams * potMl * workingFill / onePotLoadMl),
+    summary: "One 8-quart pot holds the sauce for up to about 4.1 lb (1.9 kg) of beef when you leave out the water, which would only simmer off, and toss the macaroni in two pots at the end. Keep the pot no more than three-quarters full. The beef and the macaroni each cook in two rounds. This is an estimate until it has been cooked.",
+  },
+};
+
+// One fuller pot, estimated from the tested batch. A pot loses water at about the same rate however
+// full it is, so the tested batch's cup of water would stretch a 4 lb simmer to about 60–85 minutes.
+// Without it, 3–4.1 lb thickens in about 30–60. Each round of beef is smaller than the tested 1,066 g,
+// so it keeps the tested 10–15 minutes. An 8-quart pot boils about 2 lb of pasta at most.
+const onePotTimes = { prep: 20, minutes: 75, maxMinutes: 115, vegetables: "10–15", simmer: "35–60" };
+
+/** What one round of beef and of macaroni weighs in a fuller pot, for the help, since the steps carry no amounts. */
+export function bologneseRounds(totalGrams: number, plan?: BatchPlanId) {
+  const batch = planBatches(totalGrams, bologneseBatchChoice, plan);
+  if (batch.plan !== "adjusted") return undefined;
+  const half = (grams: number) => `${gramText(grams / 2)} (${poundNumber(grams / 2 / gramsPerPound)} lb)`;
+  return { beef: half(batch.grams), macaroni: half(macaroniGrams * batch.grams / bologneseReferenceGrams) };
+}
+
 /** The size class of one batch when the total beef is split as written. */
 export const bologneseBatchSize = (totalGrams: number) => bologneseBatch(planBatches(totalGrams, bologneseBatchLimit).grams);
 
 const batchWords = ["", "one", "two", "three", "four", "five", "six"];
 const lowerFirst = (text: string) => text.replace(/^[AU]/, (letter) => letter.toLowerCase());
 
-export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: BatchPlanId = "tested") {
-  const { count, grams } = planBatches(beefGrams, bologneseBatchLimit, plan);
+/** Version 2, or Version 3 when `limit` is its batch choice. Only that limit offers one fuller pot. */
+export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: BatchPlanId = "tested", limit: BatchLimit = bologneseBatchLimit) {
+  const batches = planBatches(beefGrams, limit, plan);
+  const { count, grams } = batches;
+  const fuller = batches.plan === "adjusted";
   const several = count > 1;
   const factor = grams / bologneseReferenceGrams;
   const size = bologneseBatch(grams);
@@ -217,7 +253,7 @@ export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: Batch
   const water = `${gramText(waterGrams * factor)} (${cupMeasure(factor)}) water`;
   const sauceSalt = saltLine(sauceShare);
   const sauceBlackPepper = pepperLine(sauceShare);
-  const sauce = [beef, onion, carrot, garlic, curry, flakes, paste, crushed, tomatoSauce, water, sauceSalt, sauceBlackPepper];
+  const sauce = [beef, onion, carrot, garlic, curry, flakes, paste, crushed, tomatoSauce, ...fuller ? [] : [water], sauceSalt, sauceBlackPepper];
 
   const macaroni = `${gramText(macaroniGrams * factor)} (${poundNumber(macaroniGrams * factor / gramsPerPound)} lb) dry elbow macaroni`;
   const pastaWater = `${aboutGrams(waterGrams * factor)} (${cupMeasure(factor)}) pasta cooking water, reserved before draining`;
@@ -236,8 +272,23 @@ export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: Batch
     standard: "",
     large: " A batch this size can take longer, so go by the thickness.",
   }[size];
+  const otherPlan = batches.adjusted && !fuller
+    ? ` To cook ${batchWords[batches.adjusted.count] ?? batches.adjusted.count} fuller ${batches.adjusted.count === 1 ? "pot" : "pots"} instead, choose “${batchPlanLabel("adjusted", batches.adjusted)}” under Batch plan.`
+    : "";
+  const everyPot = limit.adjusted && several
+    ? " That’s for each pot. Side by side they finish together, and one after another each extra pot adds another 60–80 min."
+    : "";
+  const onePotNote = limit.adjusted
+    ? " The batch plan also offers one fuller pot of up to about 4.1 lb (1.9 kg), which leaves out the water and tosses the macaroni in two pots."
+    : "";
 
   return {
+    ...fuller ? {
+      description: `${dish} Allow about ${onePotTimes.prep} minutes to prep and ${onePotTimes.minutes}–${onePotTimes.maxMinutes} minutes to cook.`,
+      minutes: onePotTimes.minutes,
+      maxMinutes: onePotTimes.maxMinutes,
+      finish: "Stir in the milk and butter on low for 5 min, then toss with the pasta in two pots.",
+    } : {},
     yield: several ? `${servings} per batch · ${count} batches` : servings,
     ingredients: [
       ingredientHeading("Sauce"), ...sauce,
@@ -245,19 +296,31 @@ export function scaleThaiRedCurryBologneseByStage(beefGrams: number, plan: Batch
       ingredientHeading("Finish"), milk, butter, finishSalt, finishPepper,
     ],
     steps: [
-      ...several ? [`Plan ${word} batches. Every amount on this card is for ${mention("one batch of ground beef", [beef])}, so brown, simmer, and finish the sauce in ${word} pots, each with its own amounts. Cook the pots side by side, or one after another with the waiting beef refrigerated and covered, and toss each pot with its own macaroni.`] : [],
-      `Brown the beef. Heat a large heavy pot over medium-high heat. Add ${mention("all the ground beef", [beef])} without any oil and break it into small pieces as it cooks. Let the moisture cook off until the beef browns in places, about 10–15 minutes${browning}. Keep all the rendered fat in the pot.`,
-      `Cook the vegetables. Add ${mention("the onions and carrots", [onion, carrot])} and cook them in the beef fat for 8–10 minutes, until the onions turn translucent and the carrots soften. Stir in ${mention("the garlic", [garlic])} for the last minute.`,
+      ...several ? [`Plan ${word} batches. Every amount on this card is for ${mention("one batch of ground beef", [beef])}, so brown, simmer, and finish the sauce in ${word} pots, each with its own amounts. Cook the pots side by side, or one after another with the waiting beef refrigerated and covered, and toss each pot with its own macaroni.${otherPlan}`] : [],
+      fuller
+        ? `Brown the beef. Heat a heavy pot of about 8 quarts over medium-high heat. Brown ${mention("all the ground beef", [beef])} in two rounds, half at a time, so it browns instead of steaming. Don’t add any oil, and break the meat into small pieces as it cooks. Let the moisture cook off until the beef browns in places, about 10–15 minutes a round. Lift the first half into a bowl with a slotted spoon, leave its fat in the pot for the second half, then return it to the pot. Keep all the rendered fat.`
+        : `Brown the beef. Heat a large heavy pot over medium-high heat. Add ${mention("all the ground beef", [beef])} without any oil and break it into small pieces as it cooks. Let the moisture cook off until the beef browns in places, about 10–15 minutes${browning}. Keep all the rendered fat in the pot.`,
+      `Cook the vegetables. Add ${mention("the onions and carrots", [onion, carrot])} and cook them in the beef fat for ${fuller ? onePotTimes.vegetables : "8–10"} minutes, until the onions turn translucent and the carrots soften. Stir in ${mention("the garlic", [garlic])} for the last minute.`,
       `Bloom the curry and tomato paste. Turn the heat to medium. Add ${mention("the curry paste, red pepper flakes, and all of the tomato paste", [curry, flakes, paste])} directly to the beef and vegetables. Stir constantly for 2–3 minutes, until fragrant and the tomato paste darkens slightly. This step builds the sauce’s signature flavor.`,
-      `Build and simmer the sauce. Add ${mention("the crushed tomatoes, tomato sauce, water, and three-quarters of the salt and pepper", [crushed, tomatoSauce, water, sauceSalt, sauceBlackPepper])}. Stir well and bring to a gentle simmer. If the pot is more than three-quarters full, divide the sauce between two pots and toss each with half the pasta at the end. Turn the heat to medium-low and simmer uncovered for 35–50 minutes, stirring now and then, until the sauce is thick and rich.${simmering} Keep the rest of the salt and pepper for the end.`,
-      `Cook the macaroni. While the sauce simmers, cook ${mention("the elbow macaroni", [macaroni])} in salted boiling water until al dente. Reserve ${mention("some of the pasta water", [pastaWater])}, then drain. Don’t rinse the pasta.`,
+      fuller
+        ? `Build and simmer the sauce. Add ${mention("the crushed tomatoes, tomato sauce, and three-quarters of the salt and pepper", [crushed, tomatoSauce, sauceSalt, sauceBlackPepper])}. Don’t add the water a smaller batch gets, since it would only simmer off. Stir well and bring to a gentle simmer. Keep the pot no more than three-quarters full: if the sauce comes higher, move some of it to a second pot. Turn the heat to medium-low and simmer uncovered for ${onePotTimes.simmer} minutes, stirring often and down to the bottom, until the sauce is thick and rich. If it starts to stick early, lower the heat and stir in a splash of water. Keep the rest of the salt and pepper for the end.`
+        : `Build and simmer the sauce. Add ${mention("the crushed tomatoes, tomato sauce, water, and three-quarters of the salt and pepper", [crushed, tomatoSauce, water, sauceSalt, sauceBlackPepper])}. Stir well and bring to a gentle simmer. If the pot is more than three-quarters full, divide the sauce between two pots and toss each with half the pasta at the end. Turn the heat to medium-low and simmer uncovered for 35–50 minutes, stirring now and then, until the sauce is thick and rich.${simmering} Keep the rest of the salt and pepper for the end.`,
+      fuller
+        ? `Cook the macaroni. While the sauce simmers, cook ${mention("the elbow macaroni", [macaroni])} in salted boiling water until al dente. Do this in two rounds, half at a time, unless your pot is bigger than 8 quarts. Lift the first half into the colander with a strainer so the second half can use the same water. Reserve ${mention("some of the pasta water", [pastaWater])}, then drain. Don’t rinse the pasta, and keep the empty pot for the last step.`
+        : `Cook the macaroni. While the sauce simmers, cook ${mention("the elbow macaroni", [macaroni])} in salted boiling water until al dente. Reserve ${mention("some of the pasta water", [pastaWater])}, then drain. Don’t rinse the pasta.`,
       `Finish with milk and butter. Turn the sauce to low and stir in ${mention("the 2% milk and butter", [milk, butter])}. Simmer gently for about 5 minutes, and don’t let it boil hard once the milk is in.`,
-      `Combine and adjust. Add the drained macaroni to the sauce and mix well. Add ${mention("the reserved pasta water", [pastaWater])} a little at a time until the sauce is as loose as you like. Taste, then add as much of ${mention("the remaining salt and pepper", [finishSalt, finishPepper])} as it needs.`,
+      `Combine and adjust. ${fuller
+        ? "Ladle half the sauce into the empty pasta pot, then stir half the drained macaroni into each pot."
+        : "Add the drained macaroni to the sauce and mix well."} Add ${mention("the reserved pasta water", [pastaWater])} a little at a time until the sauce is as loose as you like. Taste, then add as much of ${mention("the remaining salt and pepper", [finishSalt, finishPepper])} as it needs.`,
     ],
     notes: [
-      "Timing: about 15 min of prep and 60–80 min of cooking. Allow 10–15 min to brown the beef, 8–10 min for the vegetables, 2–3 min to bloom the pastes, 35–50 min to simmer, and about 5 min to finish. Boil the pasta while the sauce simmers.",
+      fuller
+        ? `Timing: about ${onePotTimes.prep} min of prep and ${onePotTimes.minutes}–${onePotTimes.maxMinutes} min of cooking${several ? " for each pot" : ""}, an estimate for this much sauce. Allow 20–30 min to brown the beef in two rounds, ${onePotTimes.vegetables} min for the vegetables, 2–3 min to bloom the pastes, ${onePotTimes.simmer} min to simmer, and about 5 min to finish. Boil the pasta while the sauce simmers.`
+        : `Timing: about 15 min of prep and 60–80 min of cooking. Allow 10–15 min to brown the beef, 8–10 min for the vegetables, 2–3 min to bloom the pastes, 35–50 min to simmer, and about 5 min to finish. Boil the pasta while the sauce simmers.${everyPot}`,
       "Keep all the beef fat. The recipe uses no oil and no heavy cream, and the beef isn’t drained.",
-      `Scaling: enter the raw 85/15 ground beef as bought. Everything follows the 2.35 lb (1,066 g) batch, including the pasta, and the canned tomatoes and paste round to whole cans when the scaled amount is within about 10%. A bigger batch takes longer to brown and thicken, so go by the cues. One pot holds about 3 lb (1.4 kg) of beef with the pasta stirred in, an estimate for an 8-quart pot filled to three-quarters. Past that, the card splits the beef into equal batches as written, each with its own amounts.${several ? ` Every amount on this card is for one batch, so shop for ${count} batches.` : ""}${cans.every(({ whole }) => whole) ? "" : " Refrigerate or freeze what’s left of an opened can."}`,
+      `Scaling: enter the raw 85/15 ground beef as bought. ${fuller ? "Everything but the sauce’s water" : "Everything"} follows the 2.35 lb (1,066 g) batch, including the pasta, and the canned tomatoes and paste round to whole cans when the scaled amount is within about 10%. ${fuller
+        ? "As written, an 8-quart pot filled to three-quarters holds about 3 lb (1.4 kg) of beef with the pasta stirred in. Without the water and the pasta, it holds the sauce for about 4.1 lb (1.9 kg). The sauce still cooks down to the same thickness. This plan is an estimate that hasn’t been cooked yet."
+        : `A bigger batch takes longer to brown and thicken, so go by the cues. One pot holds about 3 lb (1.4 kg) of beef with the pasta stirred in, an estimate for an 8-quart pot filled to three-quarters. Past that, the card splits the beef into equal batches as written, each with its own amounts.${onePotNote}`}${several ? ` Every amount on this card is for one batch, so shop for ${count} batches.` : ""}${cans.every(({ whole }) => whole) ? "" : " Refrigerate or freeze what’s left of an opened can."}`,
       `Salt and pepper in all${several ? ", per batch" : ""}: ${saltLine(1)} and ${lowerFirst(pepperLine(1))}, split between the sauce and the end.`,
       "Estimates: the garlic amount wasn’t in your saved recipe, so 5 cloves is an estimate. The onion weight assumes about 250 g per large onion.",
       "This card follows your November 3, 2026 revision. The August 20, 2026 version had no butter, ¾ cup whole milk, 1 tsp salt, 1 tsp pepper, and a 20–30 minute simmer.",
@@ -269,4 +332,10 @@ export const stagedThaiRedCurryBolognese: Entry = {
   ...thaiRedCurryBolognese,
   ...scaleThaiRedCurryBologneseByStage(bologneseReferenceGrams),
   change: "December 20, 2026: Grouped the ingredients by stage (Sauce, Pasta, Finish) and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. The divided salt and pepper are one line per stage, the tomato paste has a spoon measure, and the reserved pasta water is its own line. Past about 3 lb (1.4 kg) of beef the card splits into equal batches. The recipe and its amounts are unchanged.",
+};
+
+export const thaiRedCurryBologneseWithBatchChoice: Entry = {
+  ...stagedThaiRedCurryBolognese,
+  ...scaleThaiRedCurryBologneseByStage(bologneseReferenceGrams, "tested", bologneseBatchChoice),
+  change: "December 23, 2026: Added a one-pot option past about 3 lb (1.4 kg) of beef. One 8-quart pot holds the sauce for up to about 4.1 lb (1.9 kg) when the water stays out and the macaroni is tossed in two pots at the end. Two batches are still the default, and the card opens on them. At 4 lb, one pot takes about 75–115 minutes to cook, against 60–80 for each of two pots. Up to 3 lb, the food, amounts, and times are unchanged.",
 };

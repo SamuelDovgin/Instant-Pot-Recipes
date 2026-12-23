@@ -10,13 +10,13 @@ import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmine
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
-import { bologneseBatch, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
+import { bologneseBatch, bologneseBatchChoice, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, bologneseRounds, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
 import { pancakeBlenderLimit, pancakeReferenceGrams, pancakeWeightHelp, scaleWholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
-  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "finish" | "release">>;
+  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "maxMinutes" | "finish" | "release">>;
 
 /** A choice shown above the weight input that changes the recipe along with it, such as the rice. */
 export type ScalerChoice = {
@@ -179,6 +179,21 @@ const bolognese: CardScaler = {
     return `Ingredients, servings, and directions update as you type. ${measures}${batch === "large"
       ? " A bigger batch takes longer to brown and to thicken."
       : batch === "small" ? " A smaller batch browns and thickens sooner." : ""}`;
+  },
+};
+
+// Version 2: the same weight input and presets, with the stage groups, the tappable amounts, and
+// equal batches past about 3 lb.
+const stagedBolognese: CardScaler = {
+  ...bolognese,
+  presets: { g: [454, 907, bologneseReferenceGrams, 1361, 1814], lb: [1, 2, 2.35, 3, 4] },
+  batch: () => bologneseBatchLimit,
+  scale: (grams, _choice, plan) => scaleThaiRedCurryBologneseByStage(grams, plan),
+  help: (grams) => {
+    const size = bologneseBatchSize(grams);
+    return `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${size === "large"
+      ? " A bigger batch takes longer to brown and to thicken."
+      : size === "small" ? " A smaller batch browns and thickens sooner." : ""}`;
   },
 };
 
@@ -369,19 +384,18 @@ const scalers: Record<string, CardScaler | undefined> = {
     },
   },
   [`${thaiRedCurryBologneseId}:1`]: bolognese,
-  // Version 2: the same weight input and presets, with the stage groups, the tappable amounts, and
-  // equal batches past about 3 lb. There is no adjusted plan: the sauce simmers uncovered, so
-  // nothing in it can be trimmed or held back to fit one more pot.
-  [`${thaiRedCurryBologneseId}:2`]: {
-    ...bolognese,
-    presets: { g: [454, 907, bologneseReferenceGrams, 1361, 1814], lb: [1, 2, 2.35, 3, 4] },
-    batch: () => bologneseBatchLimit,
-    scale: (grams, _choice, plan) => scaleThaiRedCurryBologneseByStage(grams, plan),
-    help: (grams) => {
-      const size = bologneseBatchSize(grams);
-      return `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${size === "large"
-        ? " A bigger batch takes longer to brown and to thicken."
-        : size === "small" ? " A smaller batch browns and thickens sooner." : ""}`;
+  [`${thaiRedCurryBologneseId}:2`]: stagedBolognese,
+  // Version 3 adds one fuller pot past about 3 lb, without the water and with the pasta kept out of
+  // the sauce pot. The card opens on the split, because no one-pot cook has been recorded.
+  [`${thaiRedCurryBologneseId}:3`]: {
+    ...stagedBolognese,
+    batch: () => bologneseBatchChoice,
+    scale: (grams, _choice, plan) => scaleThaiRedCurryBologneseByStage(grams, plan, bologneseBatchChoice),
+    help: (grams, choice, plan) => {
+      const rounds = bologneseRounds(grams, plan);
+      return rounds
+        ? `Ingredients, servings, directions, and times update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures} Brown the beef in two rounds of about ${rounds.beef}, and boil the macaroni in two rounds of about ${rounds.macaroni}.`
+        : stagedBolognese.help(grams, choice, plan);
     },
   },
   [`${sausageBeefMeatballsId}:1`]: meatballs,

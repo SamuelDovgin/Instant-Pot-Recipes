@@ -18,7 +18,7 @@ import { rotisserieChickenStock, rotisserieChickenStockId, stagedRotisserieChick
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, sausageBeefMeatballsWithPasta, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
 import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar, stagedSesameGarlicGreens } from "./sesame-garlic-greens";
 import { sourdoughWhiteBread, sourdoughWhiteBreadId, sourdoughWhiteBreadLessWater } from "./sourdough-white-bread";
-import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
+import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId, thaiRedCurryBologneseWithBatchChoice } from "./thai-red-curry-bolognese";
 import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight, wholeChickenWithCrispingFat } from "./whole-chicken";
 import { wholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
@@ -475,7 +475,10 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-17",
     illustration: "pot",
     entry: thaiRedCurryBolognese,
-    revisions: [{ entry: stagedThaiRedCurryBolognese, publishedOn: "2026-12-20" }],
+    revisions: [
+      { entry: stagedThaiRedCurryBolognese, publishedOn: "2026-12-20" },
+      { entry: thaiRedCurryBologneseWithBatchChoice, publishedOn: "2026-12-23" },
+    ],
   },
   {
     id: sausageBeefMeatballsId,

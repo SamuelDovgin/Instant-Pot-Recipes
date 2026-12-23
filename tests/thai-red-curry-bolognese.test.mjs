@@ -9,12 +9,13 @@ import { fineSpoonMeasure } from "../lib/kitchen-measures.ts";
 import { ingredientGroups, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, searchRecipes, starterRecipes } from "../lib/recipes.ts";
 import { thaiRedCurryBologneseDraft } from "../lib/thai-red-curry-bolognese-draft.ts";
-import { bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "../lib/thai-red-curry-bolognese.ts";
+import { bologneseBatchChoice, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "../lib/thai-red-curry-bolognese.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 import { assertStagedCard } from "./helpers/staged-card.mjs";
 
 const recipe = () => starterRecipes.find(({ id }) => id === thaiRedCurryBologneseId);
 // card() and scaler() are Version 1, the November 3 card as saved. staged() and stagedScaler() are Version 2.
+// Version 3 adds the one-pot choice, tested at the end of this file.
 const card = () => recipe().versions[0].entry;
 const scaler = () => cardScaler(thaiRedCurryBologneseId, 1);
 const staged = () => recipe().versions[1].entry;
@@ -35,7 +36,7 @@ const step = (card, label) => {
 
 test("the Bolognese card is the November 3 recipe, grams first, on the stovetop", () => {
   const { versions } = recipe();
-  assert.equal(versions.length, 2);
+  assert.equal(versions.length, 3);
   const [{ number, publishedOn, entry }] = versions;
   assert.equal(number, 1);
   assert.equal(publishedOn, "2026-12-17");
@@ -95,8 +96,8 @@ test("the weight input starts at 1,066 g and reproduces the card", () => {
 });
 
 test("personal versions keep their saved text without the weight input", () => {
-  assert.equal(cardScaler(thaiRedCurryBologneseId, 3), undefined);
-  const personal = { number: 3, entry: card(), savedAt: "2026-12-17T20:00:00.000Z" };
+  assert.equal(cardScaler(thaiRedCurryBologneseId, 4), undefined);
+  const personal = { number: 4, entry: card(), savedAt: "2026-12-17T20:00:00.000Z" };
   assert.ok(!markup(personal).includes('id="recipe-weight"'));
 });
 
@@ -161,7 +162,6 @@ const at = (grams, plan) => ({ ...staged(), ...stagedScaler().scale(grams, undef
 test("Version 2 is the December 20 card, grouped by stage, and opens on the same 1,066 g batch", () => {
   const [first, second] = recipe().versions;
   assert.deepEqual([second.number, second.publishedOn], [2, "2026-12-20"]);
-  assert.equal(latest(recipe()), second);
   assert.match(second.entry.change, /^December 20, 2026: /);
   assert.ok(second.entry.change.length <= 500);
   assert.ok(entrySchema.safeParse(second.entry).success);
@@ -271,7 +271,7 @@ test("one pot holds about 3 lb, and past it the beef splits into equal batches a
   assert.deepEqual([batches(maxGrams + 1).count, batches(maxGrams + 1).choice], [2, false]);
   assert.equal(batches(2 * maxGrams).count, 2);
   assert.equal(batches(2 * maxGrams + 1).count, 3);
-  // There is no adjusted plan: asking for one still gives the split as written.
+  // Version 2 only splits, so asking for the adjusted plan still gives the split. Version 3 adds one fuller pot.
   assert.deepEqual([batches(2000, "adjusted").plan, batches(2000, "adjusted").count], ["tested", 2]);
   assert.deepEqual(stagedScaler().scale(2000, undefined, "adjusted"), stagedScaler().scale(2000, undefined, "tested"));
 
@@ -353,4 +353,136 @@ test("the diary shows the stage groups and tappable amounts, and a batch plan on
   const plain = markup(recipe().versions[0]);
   assert.doesNotMatch(plain, /ingredient-group|class="mention"/);
   assert.ok(plain.includes("Add all 1,066 g (2.35 lb) of ground beef without any oil"));
+});
+
+// Version 3 (December 23, 2026): one fuller pot past about 3 lb, without the sauce's water and with
+// the pasta kept out of the sauce pot. The split stays the default.
+const third = () => recipe().versions[2];
+const choiceScaler = () => cardScaler(thaiRedCurryBologneseId, 3);
+const withChoice = (grams, plan) => ({ ...third().entry, ...choiceScaler().scale(grams, undefined, plan) });
+const pounds = (amount) => amount * gramsPerPound;
+const potAtThreeQuarters = 8 * 946.353 * 0.75;
+/** The recipe as written at one weight, however big the pot would have to be. */
+const asWritten = (grams) => scaleThaiRedCurryBologneseByStage(grams, "tested", { maxGrams: Infinity, reason: "" });
+
+test("Version 3 is the December 23 card and opens on the same 1,066 g batch", () => {
+  assert.deepEqual([third().number, third().publishedOn], [3, "2026-12-23"]);
+  assert.equal(latest(recipe()), third());
+  assert.match(third().entry.change, /^December 23, 2026: Added a one-pot option past about 3 lb/);
+  assert.ok(entrySchema.safeParse(third().entry).success);
+  // At the default only the notes and the change note differ from Version 2.
+  for (const key of Object.keys(staged())) {
+    if (!["notes", "change"].includes(key)) assert.deepEqual(third().entry[key], staged()[key], key);
+  }
+  for (const plan of [undefined, "tested", "adjusted"]) {
+    for (const [key, value] of Object.entries(choiceScaler().scale(choiceScaler().defaultGrams, undefined, plan))) assert.deepEqual(third().entry[key], value, `${plan} ${key}`);
+  }
+  assert.deepEqual(choiceScaler().presets, stagedScaler().presets);
+  // No one-pot cook has been recorded, so the card opens on the split.
+  assert.equal(choiceScaler().defaultPlan, undefined);
+  assert.doesNotMatch(markup(third()), /Batch plan/);
+});
+
+test("the pot's numbers give one pot of sauce for about 4.1 lb, which covers the 4 lb preset", () => {
+  const { maxGrams, reason, adjusted } = bologneseBatchChoice;
+  assert.deepEqual([maxGrams, reason], [bologneseBatchLimit.maxGrams, bologneseBatchLimit.reason]);
+  // The tested batch's list at about 1 mL per gram. The pasta boils in its own pot, the water is left
+  // out, and the milk and butter go in after the sauce has cooked down.
+  const sauce = 1066 + 500 + 170 + 15 + 30 + 1.5 + 170 + 794 + 454;
+  assert.equal(adjusted.maxGrams, Math.floor(1066 * potAtThreeQuarters / sauce));
+  assert.equal(adjusted.maxGrams, 1891);
+  assert.ok(adjusted.maxGrams > choiceScaler().presets.g.at(-1) && adjusted.maxGrams > pounds(choiceScaler().presets.lb.at(-1)));
+  // After the simmer (a fifth of the as-written sauce), the milk and butter still leave it below three-quarters.
+  assert.ok(((sauce + 237) * 0.8 + 183 + 28) * adjusted.maxGrams / 1066 < potAtThreeQuarters);
+  for (const text of [adjusted.summary, third().entry.notes, third().entry.change]) assert.match(text, /up to about 4\.1 lb \(1\.9 kg\)/);
+  assert.match(adjusted.summary, /Keep the pot no more than three-quarters full\./);
+  assert.match(adjusted.summary, /This is an estimate until it has been cooked\.$/);
+
+  const plan = (grams) => {
+    const { choice, tested, adjusted: fuller } = planBatches(grams, bologneseBatchChoice);
+    return [choice, tested.count, fuller?.count];
+  };
+  assert.deepEqual(plan(pounds(3)), [false, 1, undefined]);
+  for (const grams of [maxGrams + 1, pounds(3.5), 1814, pounds(4), adjusted.maxGrams]) assert.deepEqual(plan(grams), [true, 2, 1], `${grams} g`);
+  // At 4.5 lb both plans need two pots, so there is nothing to choose. At 7 lb the fuller pots save one.
+  assert.deepEqual(plan(pounds(4.5)), [false, 2, undefined]);
+  assert.deepEqual(plan(pounds(7)), [true, 3, 2]);
+});
+
+test("4 lb in one pot leaves out the water and tosses the macaroni in two pots", () => {
+  const one = withChoice(pounds(4), "adjusted");
+  assert.equal(one.yield, "14–17 servings");
+  assert.equal(ingredientGroups(one.ingredients)[0].lines[0], "1,814 g (4 lb) ground beef, 85/15");
+  assert.ok(!one.ingredients.some((line) => line.endsWith(") water")));
+  assert.ok(one.ingredients.includes("About 403 g (1¾ US cups) pasta cooking water, reserved before draining"));
+  assert.deepEqual(one.steps.map((line) => plainStep(line).match(/^[^.]+\./)[0]), staged().steps.map((line) => plainStep(line).match(/^[^.]+\./)[0]));
+  const text = (label) => plainStep(step(one, label));
+  assert.match(text("Brown the beef."), /in two rounds, half at a time, so it browns instead of steaming\..*about 10–15 minutes a round\./);
+  assert.match(text("Build and simmer the sauce."), /Don’t add the water a smaller batch gets, since it would only simmer off\./);
+  assert.match(text("Build and simmer the sauce."), /Keep the pot no more than three-quarters full: if the sauce comes higher, move some of it to a second pot\./);
+  assert.match(text("Cook the macaroni."), /in two rounds, half at a time, unless your pot is bigger than 8 quarts\./);
+  assert.match(text("Combine and adjust."), /Ladle half the sauce into the empty pasta pot, then stir half the drained macaroni into each pot\./);
+  assert.equal(choiceScaler().help(pounds(4), undefined, "adjusted").match(/Brown the beef.*$/)[0],
+    "Brown the beef in two rounds of about 907 g (2 lb), and boil the macaroni in two rounds of about 579 g (1.28 lb).");
+
+  // The settings, the description, the timing note, and the finish agree with the directions.
+  assert.deepEqual([one.minutes, one.maxMinutes], [75, 115]);
+  assert.match(one.description, /Allow about 20 minutes to prep and 75–115 minutes to cook\.$/);
+  assert.match(one.notes, /^Timing: about 20 min of prep and 75–115 min of cooking, an estimate for this much sauce\. Allow 20–30 min to brown the beef in two rounds, 10–15 min for the vegetables, 2–3 min to bloom the pastes, 35–60 min to simmer, and about 5 min to finish\./);
+  assert.match(text("Cook the vegetables."), /for 10–15 minutes/);
+  assert.match(text("Build and simmer the sauce."), /simmer uncovered for 35–60 minutes/);
+  assert.match(one.finish, /toss with the pasta in two pots\.$/);
+  assert.match(one.notes, /This plan is an estimate that hasn’t been cooked yet\./);
+});
+
+test("a fuller pot starts its simmer at three-quarters full or less, and every other amount is as written", () => {
+  for (let grams = bologneseBatchChoice.maxGrams + 1; grams <= bologneseBatchChoice.adjusted.maxGrams; grams += 1) {
+    const one = withChoice(grams, "adjusted");
+    // The list itself, with its cans rounded, not just the estimate behind the limit.
+    const sauce = ingredientGroups(one.ingredients)[0].lines.reduce((total, line) => total + leadingGrams(line), 0);
+    assert.ok(sauce <= potAtThreeQuarters + 30, `${grams} g: ${sauce} mL`); // the salt and pepper dissolve
+    const written = asWritten(grams);
+    assert.deepEqual(one.ingredients, written.ingredients.filter((line) => !line.endsWith(") water")), `${grams} g`);
+    assert.equal(one.ingredients.length, written.ingredients.length - 1);
+    assert.equal(one.yield, written.yield);
+  }
+});
+
+test("the split is still Version 2's, and points to the fuller pot only when there is a choice", () => {
+  const pointer = " To cook one fuller pot instead, choose “One batch, adjusted” under Batch plan.";
+  for (const grams of [227, 454, 1066, 1361, 1399, 1814, 2132, 3000, 3175, 8000]) {
+    const split = withChoice(grams);
+    const before = at(grams);
+    const { choice, count } = planBatches(grams, bologneseBatchChoice);
+    for (const key of ["ingredients", "yield", "minutes", "maxMinutes", "description", "finish"]) assert.deepEqual(split[key], before[key], `${grams} g ${key}`);
+    assert.deepEqual(split.steps.slice(count > 1 ? 1 : 0), before.steps.slice(count > 1 ? 1 : 0), `${grams} g`);
+    if (count > 1) assert.equal(/ choose “\w+ batch(?:es)?, adjusted” under Batch plan\.$/.test(split.steps[0]), choice, `${grams} g`);
+    assert.equal(split.notes.includes("Side by side they finish together, and one after another each extra pot adds another 60–80 min."), count > 1, `${grams} g`);
+  }
+  assert.equal(withChoice(1814).steps[0], at(1814).steps[0] + pointer);
+  assert.match(withChoice(pounds(7)).steps[0], / To cook two fuller pots instead, choose “Two batches, adjusted” under Batch plan\.$/);
+  // Version 2 never mentions the choice.
+  assert.doesNotMatch(JSON.stringify([at(1814), at(1814, "adjusted")]), /fuller pot/);
+});
+
+test("Version 3 is a complete card at every weight, in both plans", () => {
+  for (const plan of ["tested", "adjusted"]) {
+    for (const grams of [1, 227, 454, 907, 1066, 1361, 1398, 1399, 1500, 1814, 1891, 1892, 2132, 2797, 3175, 3782, 8000]) {
+      if (grams > 1) assertStagedCard(withChoice(grams, plan), `Version 3 at ${grams} g, ${plan}`);
+    }
+    for (let grams = 1; grams <= 8000; grams += 13) {
+      const scaled = withChoice(grams, plan);
+      assert.ok(entrySchema.safeParse(scaled).success, `${grams} g ${plan}`);
+      for (const line of [...scaled.ingredients, ...scaled.steps, scaled.notes, scaled.yield, choiceScaler().help(grams, undefined, plan)]) {
+        assert.doesNotMatch(line, /NaN|undefined|Infinity|about Under|\(\s*\)|of a 0|\b0 cans/, `${grams} g ${plan}: ${line}`);
+      }
+    }
+  }
+  // Two fuller pots of about 3.5 lb each, instead of three.
+  const two = withChoice(pounds(7), "adjusted");
+  assert.equal(two.yield, "12–15 servings per batch · 2 batches");
+  assert.match(plainStep(two.steps[0]), /^Plan two batches\. Every amount on this card is for one batch of ground beef/);
+  assert.deepEqual(mentionedLines(two.steps[0]), ["1,588 g (3.5 lb) ground beef, 85/15"]);
+  assert.match(two.notes, /75–115 min of cooking for each pot, an estimate/);
+  assert.match(two.notes, /shop for 2 batches/);
 });
