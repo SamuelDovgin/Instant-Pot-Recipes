@@ -4,7 +4,7 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
-import { koreanOxtailSoupId, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
+import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
@@ -207,6 +207,20 @@ const quarterCupMeatballs: CardScaler = {
   help: (grams) => `About ${quarterCupMeatballCount(grams)} at 55–70 g (about ¼ cup) each. A Crispi load holds 16–20, so plan on ${crispiLoads(grams)} of 16–18 minutes. ${measures}`,
 };
 
+// Version 7 of the oxtail card has the same weight input as Versions 4–6 (wired in app/diary.tsx),
+// now with a batch plan. The broth is already concentrated as written, so past about 2 kg it splits.
+const oxtail: CardScaler = {
+  ingredient: "oxtail",
+  label: "Frozen oxtail weight",
+  defaultGrams: oxtailReferenceGrams,
+  defaultUnit: "g",
+  fallback: "original 1,955 g (4.31 lb)",
+  presets: { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] },
+  batch: () => oxtailBatchLimit,
+  scale: (grams) => scaleKoreanOxtailSoupByStage(grams),
+  help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+};
+
 // Each input belongs to the version it was built with, so earlier and personal versions keep
 // their saved text.
 const scalers: Record<string, CardScaler | undefined> = {
@@ -312,29 +326,14 @@ const scalers: Record<string, CardScaler | undefined> = {
     scale: (grams, _choice, plan) => scalePotRoastByStage(grams, plan),
     help: (grams, _choice, plan) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan)}`,
   },
-  // Version 7 of the oxtail card has the same weight input as Versions 4–6 (wired in app/diary.tsx),
-  // now with a batch plan. The broth is already concentrated as written, so past about 2 kg it splits.
-  [`${koreanOxtailSoupId}:7`]: {
-    ingredient: "oxtail",
-    label: "Frozen oxtail weight",
-    defaultGrams: oxtailReferenceGrams,
-    defaultUnit: "g",
-    fallback: "original 1,955 g (4.31 lb)",
-    presets: { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] },
-    batch: () => oxtailBatchLimit,
-    scale: (grams) => scaleKoreanOxtailSoupByStage(grams),
-    help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
-  },
-  [`${koreanOxtailSoupId}:8`]: {
-    ingredient: "oxtail",
-    label: "Frozen oxtail weight",
-    defaultGrams: oxtailReferenceGrams,
-    defaultUnit: "g",
-    fallback: "original 1,955 g (4.31 lb)",
-    presets: { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] },
-    batch: () => oxtailBatchLimit,
-    scale: (grams) => scaleKoreanOxtailSoupWithDayTotal(grams),
-    help: () => `Ingredients, servings, directions, and timing update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  [`${koreanOxtailSoupId}:7`]: oxtail,
+  [`${koreanOxtailSoupId}:8`]: { ...oxtail, scale: (grams) => scaleKoreanOxtailSoupWithDayTotal(grams) },
+  // Version 9: past about 2 kg the cook can choose one adjusted batch, up to about 5 lb per pot. The
+  // card opens on the recommended split, because no adjusted cook has been recorded.
+  [`${koreanOxtailSoupId}:9`]: {
+    ...oxtail,
+    batch: () => oxtailBatchChoice,
+    scale: (grams, _choice, plan) => scaleKoreanOxtailSoupWithBatchChoice(grams, plan),
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   // Version 3: the same weight input with the stage groups and tappable amounts. One bird is one batch,

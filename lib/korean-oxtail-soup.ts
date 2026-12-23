@@ -1,4 +1,4 @@
-import { splitBatches, type BatchLimit } from "./batch-plan";
+import { batchPlanLabel, planBatches, splitBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
 import type { Entry } from "./recipes";
 import { cloveCount, cupRange, gramsWithSpoons, gramText, kitchenNumber, spoonMeasure, waterCups, waterQuarts } from "./kitchen-measures";
 import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "./korean-oxtail-soup-draft";
@@ -234,6 +234,15 @@ const referencePotWaterGrams = 1800;
 // Estimated millilitres that each gram of oxtail, with its aromatics, takes up below PC MAX.
 const displacementPerGram = 1.1;
 const minimumWaterGrams = 375;
+// The least first-cook water the source notes aim for with the 1,955 g package.
+const leastFirstWaterGrams = 1200;
+/**
+ * The most oxtail one adjusted pot takes (Version 9): the weight whose estimated room below PC MAX is
+ * still the notes' least first-cook water for that much oxtail. It works out to about 2,305 g, rounded
+ * down to 2,300 g (about 5 lb).
+ */
+export const oxtailAdjustedPotGrams = Math.floor((referencePotWaterGrams + displacementPerGram * oxtailReferenceGrams) /
+  (displacementPerGram + leastFirstWaterGrams / oxtailReferenceGrams) / 100) * 100;
 // About this much oxtail parboils at once in the inner pot when it is no more than half full.
 const innerPotParboilGrams = 1000;
 
@@ -283,8 +292,8 @@ const lightlySalted = "or keep it lightly salted and let everyone season their o
 const tooFull = "If the pot gets too full to simmer safely, put the oxtail in the bowls and ladle the boiling broth over it.";
 
 /** How the oxtail divides into pots: one batch up to about 2 kg, otherwise equal batches. */
-export function oxtailBatches(oxtailGrams: number) {
-  const count = Math.max(1, Math.ceil(oxtailGrams / oxtailOnePotGrams));
+export function oxtailBatches(oxtailGrams: number, onePotGrams = oxtailOnePotGrams) {
+  const count = Math.max(1, Math.ceil(oxtailGrams / onePotGrams));
   return { count, grams: oxtailGrams / count };
 }
 
@@ -384,8 +393,8 @@ function redRadishDayHours(load: PotLoad, batches: number, secondCook: boolean) 
 type ScaledOxtailCard = Pick<Entry, "description" | "yield" | "release" | "finish" | "equipment" | "ingredients" | "optionalIngredients" | "steps" | "notes">;
 
 /** The amounts, timing, and directions that every scaled version shares at one oxtail weight. */
-function oxtailPlan(oxtailGrams: number) {
-  const { count, grams: batchGrams } = oxtailBatches(oxtailGrams);
+function oxtailPlan(oxtailGrams: number, onePotGrams = oxtailOnePotGrams) {
+  const { count, grams: batchGrams } = oxtailBatches(oxtailGrams, onePotGrams);
   const several = count > 1;
   const factor = batchGrams / oxtailReferenceGrams;
   const load = potLoads.find(({ fromGrams }) => batchGrams >= fromGrams) ?? potLoads[potLoads.length - 1];
@@ -739,8 +748,8 @@ function scaleWithRedRadishes(plan: OxtailPlan, serveFirst: boolean): ScaledOxta
 }
 
 /** A scaled version at any oxtail weight. Above about 2 kg, every amount but the oxtail is per batch. */
-export function scaleKoreanOxtailSoup(oxtailGrams: number, version: OxtailScalerVersion = 4): ScaledOxtailCard {
-  const plan = oxtailPlan(oxtailGrams);
+export function scaleKoreanOxtailSoup(oxtailGrams: number, version: OxtailScalerVersion = 4, onePotGrams = oxtailOnePotGrams): ScaledOxtailCard {
+  const plan = oxtailPlan(oxtailGrams, onePotGrams);
   return version === 4 ? scaleWithoutRadish(plan) : scaleWithRedRadishes(plan, version === 6);
 }
 
@@ -796,12 +805,16 @@ function swap(text: string, from: string, to: string) {
   return text.replace(from, to);
 }
 
-/** Version 7 at any oxtail weight. Above about 2 kg, every amount but the oxtail's total is per batch. */
-export function scaleKoreanOxtailSoupByStage(totalGrams: number): ScaledOxtailCard {
+/**
+ * Version 7 at any oxtail weight. Above about 2 kg, every amount but the oxtail's total is per batch.
+ * `adjusted` fills each pot further, up to oxtailAdjustedPotGrams. Only Version 9 asks for it.
+ */
+export function scaleKoreanOxtailSoupByStage(totalGrams: number, adjusted = false): ScaledOxtailCard {
+  const onePotGrams = adjusted ? oxtailAdjustedPotGrams : oxtailOnePotGrams;
   // The batch plan in the diary rounds a hair of float noise past the limit down to one batch, so this does too.
-  const oxtailGrams = Math.min(totalGrams, splitBatches(totalGrams, oxtailBatchLimit.maxGrams).count * oxtailBatchLimit.maxGrams);
-  const plan = oxtailPlan(oxtailGrams);
-  const earlier = scaleKoreanOxtailSoup(oxtailGrams, 6);
+  const oxtailGrams = Math.min(totalGrams, splitBatches(totalGrams, onePotGrams).count * onePotGrams);
+  const plan = oxtailPlan(oxtailGrams, onePotGrams);
+  const earlier = scaleKoreanOxtailSoup(oxtailGrams, 6, onePotGrams);
   const sameAsVersion6 = (title: string) => {
     const step = earlier.steps.find((text) => text.startsWith(title));
     if (!step) throw new Error(`Version 6 has no step that starts "${title}"`);
@@ -811,10 +824,13 @@ export function scaleKoreanOxtailSoupByStage(totalGrams: number): ScaledOxtailCa
   const batchGrams = oxtailGrams / count;
   const stalks = Math.max(1, Math.round(greenOnionWeight / 15));
   // Version 6's water: the first cook takes the 1,800 g of the source notes as far as it fits below
-  // PC MAX and never less than the pot's minimum, and the second cook gets the other 1,000 g.
+  // PC MAX and never less than the pot's minimum, and the second cook gets the other 1,000 g. An
+  // adjusted pot has room for less, and the source notes put what didn't fit into the second cook.
   const firstWater = Math.max(minimumWaterGrams, Math.min(roundTo(referencePotWaterGrams * factor, 50), room));
   const firstMinimumWins = referencePotWaterGrams * factor < minimumWaterGrams;
-  const secondWater = Math.max(minimumWaterGrams, roundTo((referenceWaterGrams - referencePotWaterGrams) * factor, 50));
+  const secondWater = Math.max(minimumWaterGrams, adjusted
+    ? plan.waterInAll - firstWater
+    : roundTo((referenceWaterGrams - referencePotWaterGrams) * factor, 50));
   const parboilRange = [1.5, 2].map((perGram) => roundTo(perGram * batchGrams, 500));
   const rice = [400, 600].map((amount) => roundTo(amount * factor, 50));
   const kimchi = [300, 450].map((amount) => roundTo(amount * factor, 25));
@@ -831,7 +847,7 @@ export function scaleKoreanOxtailSoupByStage(totalGrams: number): ScaledOxtailCa
     ? `${gramText(firstWater)} (about ${waterCups(firstWater)}) cold water, the minimum for the pot`
     : `${potLoad.fullPot ? "Up to about" : "About"} ${gramText(firstWater)} (about ${waterCups(firstWater)}) cold water${potLoad.fullPot ? ", stopping at the PC MAX line" : ""}`;
   const radishLine = redRadishes(factor);
-  const secondWaterLine = `${gramText(secondWater)} (about ${waterCups(secondWater)}) fresh water${secondWater === minimumWaterGrams ? ", the minimum for the pot" : ""}`;
+  const secondWaterLine = `${gramText(secondWater)} (about ${waterCups(secondWater)}) fresh water${secondWater === minimumWaterGrams ? ", the minimum for the pot" : adjusted ? ", plus any first-cook water that didn’t fit" : ""}`;
   const saltLine = `${gramsWithSpoons(saltGrams, 1.5 * seasoning, true)} fine table salt to start, plus more to taste`;
   const pepperLine = `${gramsWithSpoons(1.2 * seasoning, 0.5 * seasoning)} ground black pepper, plus more at the table`;
   const msgLine = `${gramsWithSpoons(2 * seasoning, 0.5 * seasoning)} MSG (optional)`;
@@ -851,16 +867,22 @@ export function scaleKoreanOxtailSoupByStage(totalGrams: number): ScaledOxtailCa
   const boil = `Bring it to a boil over high heat, which takes about ${potLoad.boil} minutes. Once it boils, start a 15-minute timer, or 10 minutes if the pieces had fully thawed.`;
   const loadWater = firstMinimumWins
     ? `Pour in ${mention("the cold water", [firstWaterLine])}, the minimum for the pot.${minimumWins ? " The broth starts thinner than usual, so simmer it down after cooking if you like." : ""}`
-    : `Measure ${mention("the cold water", [firstWaterLine])} and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first.${potLoad.fullPot
-      ? ` If less than about ${wholeGrams.format(roundTo(1200 * factor, 50))} mL fits, ${several ? "split that batch in two" : "cook it in two equal batches instead"} so the broth has enough water.`
-      : " Use at least 375 mL."}`;
+    : `Measure ${mention("the cold water", [firstWaterLine])} and pour it in until it’s used up or the contents reach the PC MAX line, whichever comes first.${adjusted
+      ? " Don’t fill past the line, counting the oxtail as well as the water. Use at least 375 mL, and save any that’s left for the second pressure cook."
+      : potLoad.fullPot
+        ? ` If less than about ${wholeGrams.format(roundTo(1200 * factor, 50))} mL fits, ${several ? "split that batch in two" : "cook it in two equal batches instead"} so the broth has enough water.`
+        : " Use at least 375 mL."}`;
+  // Checked while the pieces are raw, because parboiled meat shouldn't wait for a second batch.
+  const fitCheck = adjusted
+    ? ` Before parboiling, check the fit: stack ${several ? "one batch of raw pieces" : "the raw pieces"} in the inner pot. They should sit below the PC MAX line with a little room for the onion. If they don’t, choose “${batchPlanLabel("tested", splitBatches(oxtailGrams, oxtailOnePotGrams))}” under Batch plan instead.`
+    : "";
   const second = potLoad.fullPot ? secondCookLoads.full : secondCookLoads.smaller;
 
   const steps = [
     ...several ? [`Plan the batches. ${capitalized(word(count))} batches cook back to back, since more than about 2 kg (4.4 lb) of oxtail won’t fit below PC MAX in one pot. Every amount on this card is for ${mention("one batch of oxtail", [oxtail])}, so use the amounts once for each batch. To cook only some of the batches now and save the rest raw, thaw the oxtail in the refrigerator for about 24 hours instead of in cold water, then refreeze what you don’t cook. Meat thawed in cold water has to be cooked before it’s refrozen. Take each batch through the second pressure cook before starting the next.`] : [],
     several
-      ? `Thaw and divide. Unless you thawed it in the refrigerator, partially thaw ${mention("the oxtail", [oxtail])} in cold water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Don’t thaw it on the counter or in hot water. Trim off any thick slabs of external fat and divide the pieces into ${word(count)} equal batches. Refrigerate the waiting batches, raw and covered, until their turn. ${soak}`
-      : `${swap(thaw, "Seal the package", `Seal ${mention("the package", [oxtail])}`)} ${soak}`,
+      ? `Thaw and divide. Unless you thawed it in the refrigerator, partially thaw ${mention("the oxtail", [oxtail])} in cold water, changing the water every 30 minutes, until the pieces can be pried apart, about 30–60 minutes or longer. Don’t thaw it on the counter or in hot water. Trim off any thick slabs of external fat and divide the pieces into ${word(count)} equal batches. Refrigerate the waiting batches, raw and covered, until their turn. ${soak}${fitCheck}`
+      : `${swap(thaw, "Seal the package", `Seal ${mention("the package", [oxtail])}`)} ${soak}${fitCheck}`,
     `Prep the vegetables${several ? " for each batch" : ""}. Peel and halve ${mention("the onion", [onionLine])} and peel ${mention("the garlic", [garlicLine])}. Trim the green onions, then cut ${mention("the white and pale green parts", [whitesLine])} into 2-inch lengths for the pot. Thinly slice ${mention("the green tops", [topsLine])} and refrigerate them for serving. Trim ${mention("the radishes", [radishLine])}, peel them so the red skin can’t tint the broth pink, and halve or quarter them into similar-size pieces. Refrigerate them until the broth is ready.`,
     several
       ? `Parboil each batch just before it’s pressure cooked. Put the batch in a stockpot of 8 quarts or more and cover it with ${mention("cold water", [parboilWater])}. ${boil} Without a stockpot, parboil it ${rounds > 1 ? `in ${word(rounds)} rounds ` : ""}${parboilInInnerPot} Don’t parboil a batch ahead and hold it, since partly cooked meat shouldn’t wait to finish cooking later.`
@@ -945,11 +967,12 @@ export function oxtailDay(load: PotLoad, batches: number) {
   return { firstBowl: addMinutes(before, firstCook, afterFirst), all, perBatch };
 }
 
-export function scaleKoreanOxtailSoupWithDayTotal(totalGrams: number): ScaledOxtailCard {
-  const staged = scaleKoreanOxtailSoupByStage(totalGrams);
+export function scaleKoreanOxtailSoupWithDayTotal(totalGrams: number, adjusted = false): ScaledOxtailCard {
+  const staged = scaleKoreanOxtailSoupByStage(totalGrams, adjusted);
   // The same clamp as Version 7, so the batches here match the ones it planned.
-  const oxtailGrams = Math.min(totalGrams, splitBatches(totalGrams, oxtailBatchLimit.maxGrams).count * oxtailBatchLimit.maxGrams);
-  const { count, several, load } = oxtailPlan(oxtailGrams);
+  const onePotGrams = adjusted ? oxtailAdjustedPotGrams : oxtailOnePotGrams;
+  const oxtailGrams = Math.min(totalGrams, splitBatches(totalGrams, onePotGrams).count * onePotGrams);
+  const { count, several, load } = oxtailPlan(oxtailGrams, onePotGrams);
   const day = oxtailDay(load, count);
   const description = several
     ? `${staged.description} Allow about ${hoursText(day.all)} for ${count === 2 ? "both" : `all ${word(count)}`} batches, mostly hands-off, or spread them over more than one day.`
@@ -971,4 +994,51 @@ export const koreanOxtailSoupWithDayTotal: Entry = {
   ...koreanOxtailSoupStaged,
   ...scaleKoreanOxtailSoupWithDayTotal(oxtailReferenceGrams),
   change: "December 20, 2026: The description now gives the total time: about 6–9 hours from thawing to the finished soup for one batch, mostly hands-off, with the first bowl after about 4–6. Several batches get a total too, which now counts boiling each first broth milky, so it’s longer than Version 7’s estimate. The food, amounts, and method are unchanged.",
+};
+
+// Version 9 (December 23, 2026) adds a one-batch choice past 2 kg. A 4.61 lb pack is 91 g over the
+// limit, and splitting it adds about four hours. Version 7 found nothing left to move out of a full
+// pot, but the source notes save the first-cook water that doesn't fit for the second cook, and that
+// makes room for more oxtail. Two batches stay the recommended plan, and the card opens on them,
+// because no adjusted cook has been recorded.
+
+/** The 2 kg limit as written, and one adjusted pot of up to about 5 lb. */
+export const oxtailBatchChoice: BatchLimit = {
+  maxGrams: oxtailOnePotGrams,
+  reason: "Past about 2 kg (4.4 lb) of oxtail, the pieces and all their first-cook water are estimated to fill the 6-quart pot past PC MAX, so splitting is recommended.",
+  adjusted: {
+    maxGrams: oxtailAdjustedPotGrams,
+    summary: "Don’t fill the pot past the PC MAX line, counting the oxtail and the water. Water that doesn’t fit goes into the second cook, so the first broth is a little stronger and the soup still gets all its water. One pot holds up to about 5 lb (2.3 kg) this way, an estimate until it has been cooked.",
+  },
+};
+
+/** Version 8 at any oxtail weight, split as written or in fewer, fuller batches. */
+export function scaleKoreanOxtailSoupWithBatchChoice(totalGrams: number, plan: BatchPlanId = "tested"): ScaledOxtailCard {
+  const batches = planBatches(totalGrams, oxtailBatchChoice, plan);
+  const adjusted = batches.plan === "adjusted";
+  const card = scaleKoreanOxtailSoupWithDayTotal(totalGrams, adjusted);
+
+  const fuller = batches.adjusted && !adjusted
+    ? ` To cook ${word(batches.adjusted.count)} fuller ${batches.adjusted.count === 1 ? "batch" : "batches"} instead, choose “${batchPlanLabel("adjusted", batches.adjusted)}” under Batch plan.`
+    : "";
+  const steps = batches.count > 1
+    ? [swap(card.steps[0], ", since more than about 2 kg (4.4 lb) of oxtail won’t fit below PC MAX in one pot.", adjusted
+      ? ", each filled no higher than the PC MAX line."
+      : `, since one pot holds about 2 kg (4.4 lb) of oxtail as written.${fuller}`), ...card.steps.slice(1)]
+    : card.steps;
+
+  const scaling = card.notes.split("\n\n").find((paragraph) => paragraph.startsWith("Scaling:"));
+  if (!scaling) throw new Error("Version 8's oxtail notes no longer have a scaling paragraph.");
+  const notes = swap(card.notes, scaling, adjusted
+    ? "Scaling: the frozen oxtail weight sets every amount, scaled from the 1,955 g package, and each pressure cook needs at least 375 mL of water. One pot holds about 2 kg (4.4 lb) of oxtail as written, and up to about 5 lb (2.3 kg) when the first-cook water that doesn’t fit below PC MAX moves to the second cook. This adjusted plan is an estimate that hasn’t been cooked yet. It fills the pot to the same line as the 1,955 g package, so the time estimates are the same, though they may run toward the longer end."
+    : swap(scaling, "There is no adjusted one-pot plan: the first cook already takes only the water that fits below PC MAX, and the radishes already wait until after pressure cooking.",
+      "Past 2 kg, the batch plan also offers fuller pots of up to about 5 lb (2.3 kg), which move the first-cook water that doesn’t fit below PC MAX to the second cook."));
+
+  return { ...card, steps, notes };
+}
+
+export const koreanOxtailSoupWithBatchChoice: Entry = {
+  ...koreanOxtailSoupWithDayTotal,
+  ...scaleKoreanOxtailSoupWithBatchChoice(oxtailReferenceGrams),
+  change: "December 23, 2026: Added a one-batch option past about 2 kg of oxtail. Two batches are still recommended, and the card still opens on them. One adjusted batch holds up to about 5 lb (2.3 kg): don’t fill past PC MAX, and any water that doesn’t fit goes into the second cook. At 4.61 lb, one batch takes about 6–9 hours instead of 9½–14 for two. Up to 2 kg, the food, amounts, and times are unchanged.",
 };

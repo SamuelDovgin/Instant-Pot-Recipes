@@ -3,10 +3,10 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
-import { batchPlanLabel, planBatches } from "../lib/batch-plan.ts";
+import { batchPlanHelp, batchPlanLabel, planBatches } from "../lib/batch-plan.ts";
 import { cardScaler } from "../lib/card-scalers.ts";
 import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "../lib/korean-oxtail-soup-draft.ts";
-import { koreanOxtailSoupId, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithDayTotal } from "../lib/korean-oxtail-soup.ts";
+import { koreanOxtailSoupId, oxtailAdjustedPotGrams, oxtailBatchChoice, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "../lib/korean-oxtail-soup.ts";
 import { ingredientGroups, ingredientHeading, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
 import { gramsPerPound } from "../lib/weight.ts";
@@ -71,16 +71,17 @@ test("the oxtail card opens on the scaled whole-package recipe and keeps the ear
     [6, "2026-12-13", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [7, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [8, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
+    [9, "2026-12-23", "Korean oxtail soup with red radishes (kkori gomtang)"],
   ]);
-  assert.equal(latest(recipe).number, 8);
-  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft, 8: koreanOxtailSoupServeFirstDraft };
+  assert.equal(latest(recipe).number, 9);
+  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft, 8: koreanOxtailSoupServeFirstDraft, 9: koreanOxtailSoupServeFirstDraft };
   for (const { number, entry } of recipe.versions) {
     assert.equal(entry.draft, redRadishDrafts[number] ?? koreanOxtailSoupDraft, `Version ${number}`);
     assert.ok(entry.change.length > 0);
   }
-  // The older weight input is wired in the diary for Versions 4–6 only. Versions 7 and 8 have their own CardScalers.
-  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined, undefined]);
-  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true, true]);
+  // The older weight input is wired in the diary for Versions 4–6 only. Versions 7–9 have their own CardScalers.
+  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined, undefined, undefined]);
+  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true, true, true]);
 });
 
 test("each oxtail version's settings, directions, and timing notes agree", () => {
@@ -660,4 +661,124 @@ test("Version 8 gives several batches a total that counts each batch's milky boi
   for (const [key, value] of Object.entries(scaler.scale(scaler.defaultGrams))) assert.deepEqual(versionEntry(8)[key], value, key);
   assert.equal(scaler.batch(), oxtailBatchLimit);
   for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets"]) assert.deepEqual(scaler[key], cardScaler(koreanOxtailSoupId, 7)[key], key);
+});
+
+// Version 9 (December 23, 2026): Version 8 with a one-batch choice past 2 kg.
+const packGrams = 4.61 * gramsPerPound;
+const choiceCard = (grams, plan) => ({ ...versionEntry(9), ...scaleKoreanOxtailSoupWithBatchChoice(grams, plan) });
+const stepStarting = (card, title) => plainStep(card.steps.find((step) => step.startsWith(title)));
+const scalingNote = (card) => card.notes.split("\n\n").find((paragraph) => paragraph.startsWith("Scaling:"));
+
+test("Version 9 recommends the split past 2 kg and offers one batch up to about 5 lb", () => {
+  const { maxGrams, reason, adjusted } = oxtailBatchChoice;
+  assert.deepEqual([maxGrams, adjusted.maxGrams], [oxtailOnePotGrams, oxtailAdjustedPotGrams]);
+  assert.equal(oxtailAdjustedPotGrams, 2300);
+  assert.match(reason, /^Past about 2 kg \(4\.4 lb\) of oxtail, .* past PC MAX, so splitting is recommended\.$/);
+  // The fill line is the first thing the one-batch plan says.
+  assert.match(adjusted.summary, /^Don’t fill the pot past the PC MAX line, counting the oxtail and the water\. /);
+  assert.match(adjusted.summary, /up to about 5 lb \(2\.3 kg\) this way, an estimate until it has been cooked\.$/);
+
+  const at = (grams, plan) => planBatches(grams, oxtailBatchChoice, plan);
+  const summary = ({ choice, plan, count }) => [choice, plan, count];
+  for (const grams of [200, oxtailReferenceGrams, 2000]) assert.deepEqual(summary(at(grams, "adjusted")), [false, "tested", 1], String(grams));
+  for (const grams of [2001, packGrams, 5 * gramsPerPound, 2300]) {
+    assert.deepEqual(summary(at(grams)), [true, "tested", 2], String(grams));
+    assert.deepEqual(summary(at(grams, "adjusted")), [true, "adjusted", 1], String(grams));
+  }
+  for (const grams of [2301, 3000, 4000]) assert.deepEqual(summary(at(grams, "adjusted")), [false, "tested", 2], String(grams));
+  assert.deepEqual(summary(at(4500, "adjusted")), [true, "adjusted", 2]);
+  assert.equal(batchPlanLabel("tested", at(packGrams).tested), "2 batches as written");
+  assert.equal(batchPlanLabel("adjusted", at(packGrams).adjusted), "One batch, adjusted");
+  assert.equal(batchPlanHelp(oxtailBatchChoice, at(packGrams)),
+    `${reason} This weight makes 2 batches of about 1,046 g (2.31 lb). Each batch follows the recipe as written, and the amounts below are per batch.`);
+  assert.equal(batchPlanHelp(oxtailBatchChoice, at(packGrams, "adjusted")), adjusted.summary);
+
+  // The card opens on the split, with the same weight input as before, and its default reproduces the version.
+  const scaler = cardScaler(koreanOxtailSoupId, 9);
+  assert.equal(scaler.batch(), oxtailBatchChoice);
+  assert.equal(scaler.defaultPlan, undefined);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets", "help"]) assert.deepEqual(scaler[key], cardScaler(koreanOxtailSoupId, 8)[key], key);
+  for (const plan of [undefined, "tested", "adjusted"]) {
+    for (const [key, value] of Object.entries(scaler.scale(scaler.defaultGrams, undefined, plan))) assert.deepEqual(versionEntry(9)[key], value, `${plan}: ${key}`);
+  }
+  assert.deepEqual(scaler.scale(packGrams, undefined, "adjusted"), scaleKoreanOxtailSoupWithBatchChoice(packGrams, "adjusted"));
+});
+
+test("one batch at 4.61 lb lists the whole pack and stops at PC MAX", () => {
+  const card = choiceCard(packGrams, "adjusted");
+  assert.equal(card.yield, "6–9 servings");
+  assert.match(card.description, /made from 4\.61 lb \(2,091 g\) of frozen oxtail\. .* Allow about 6–9 hours, mostly hands-off, with the first bowl after about 4–6\.$/);
+  for (const expected of [
+    "2,091 g (4.61 lb) frozen bone-in beef oxtail",
+    "215 g (about 1 medium) yellow onion, peeled and halved",
+    "Up to about 1,650 g (about 7 US cups) cold water, stopping at the PC MAX line",
+    "1,350 g (about 5¾ US cups) fresh water, plus any first-cook water that didn’t fit",
+    "9.6 g (1½ tsp) fine table salt to start, plus more to taste",
+  ]) assert.ok(card.ingredients.includes(expected), expected);
+
+  // One batch has no batches to plan, and no step sends the cook back to two pots after parboiling.
+  assert.equal(card.steps.length, 17);
+  assert.doesNotMatch([...card.ingredients, ...card.steps, card.notes].join(" "), /per batch|Plan the batches|two equal batches|Refrigerate the waiting batches/);
+  assert.match(stepStarting(card, "Thaw just enough"), /Before parboiling, check the fit: stack the raw pieces in the inner pot\. They should sit below the PC MAX line with a little room for the onion\. If they don’t, choose “2 batches as written” under Batch plan instead\.$/);
+  assert.match(stepStarting(card, "Load the pot."), /whichever comes first\. Don’t fill past the line, counting the oxtail as well as the water\. Use at least 375 mL, and save any that’s left for the second pressure cook\.$/);
+  assert.match(scalingNote(card), /This adjusted plan is an estimate that hasn’t been cooked yet\./);
+
+  // The split at the same weight still reads as it did, and its first step points to the other plan.
+  const split = choiceCard(packGrams);
+  assert.equal(split.yield, "3–4 servings per batch · 2 batches");
+  assert.match(split.description, / Allow about 9½–14 hours for both batches/);
+  assert.match(plainStep(split.steps[0]), /^Plan the batches\. Two batches cook back to back, since one pot holds about 2 kg \(4\.4 lb\) of oxtail as written\. To cook one fuller batch instead, choose “One batch, adjusted” under Batch plan\. Every amount on this card is for one batch of oxtail,/);
+  assert.match(versionEntry(9).change, /^December 23, 2026: .* At 4\.61 lb, one batch takes about 6–9 hours instead of 9½–14 for two\./);
+});
+
+test("an adjusted pot fits below PC MAX and moves the water that doesn't into the second cook", () => {
+  // The fill the card has always planned for: the 1,955 g package at 1.1 mL per gram, with 1,800 mL of water.
+  const plannedFill = 1.1 * oxtailReferenceGrams + 1800;
+  for (const grams of [2001, 2050, packGrams, 2200, 5 * gramsPerPound, 2300, 4001, 4500, 4600, 6500, 6900]) {
+    const { count, grams: batchGrams, plan } = planBatches(grams, oxtailBatchChoice, "adjusted");
+    assert.equal(plan, "adjusted", String(grams));
+    const card = choiceCard(grams, "adjusted");
+    const factor = batchGrams / oxtailReferenceGrams;
+    const first = leadingGrams(line(card, "cold water, stopping at the PC MAX line"));
+    const second = leadingGrams(line(card, "fresh water"));
+    // Water is listed to the nearest 50 g.
+    assert.ok(1.1 * batchGrams + first <= plannedFill + 25, `${grams} g: ${first} g`);
+    assert.ok(first >= 1200 * factor - 25, `${grams} g: ${first} g is less than the notes aim for`);
+    assert.ok(first < 1800 * factor, `${grams} g: ${first} g`);
+    assert.ok(Math.abs(first + second - 2800 * factor) <= 25, `${grams} g: ${first} + ${second} g`);
+    assert.ok(Math.abs(leadingGrams(line(card, "beef oxtail")) - batchGrams) <= 0.5, `${grams} g`);
+    assert.equal(Number(card.yield.match(/ · (\d+) batches$/)?.[1] ?? 1), count, `${grams} g`);
+  }
+  // Fuller pots still split a big enough load, and say so.
+  const two = choiceCard(4500, "adjusted");
+  assert.match(plainStep(two.steps[0]), /^Plan the batches\. Two batches cook back to back, each filled no higher than the PC MAX line\. Every amount/);
+  assert.match(stepStarting(two, "Thaw and divide."), /stack one batch of raw pieces in the inner pot\. .* choose “3 batches as written” under Batch plan instead\.$/);
+  assert.match(plainStep(choiceCard(4500).steps[0]), /To cook two fuller batches instead, choose “Two batches, adjusted” under Batch plan\./);
+});
+
+test("Version 9 stays staged and in agreement in both plans, and the split is Version 8's", () => {
+  for (const grams of [...stagedWeights, packGrams, 2300, 2300.0000001, 2301, 4600, 6900]) {
+    for (const plan of ["tested", "adjusted"]) {
+      const card = choiceCard(grams, plan);
+      const label = `Version 9 at ${grams} g, ${plan}`;
+      assertStagedCard(card, label);
+      assertTimingAgrees(card, label);
+      assertSecondCookAgrees(card, label);
+      assert.deepEqual(ingredientGroups(card.ingredients).map(({ title }) => title), stageHeadings, label);
+      const planned = planBatches(grams, oxtailBatchChoice, plan);
+      assert.equal(card.steps.some((step) => step.startsWith("Plan the batches.")), planned.count > 1, label);
+      // The steps name the other plan only where the diary shows its button.
+      assert.equal(card.steps.some((step) => step.includes("under Batch plan")), planned.choice, label);
+      assert.doesNotMatch(card.notes, /There is no adjusted one-pot plan/, label);
+      if (planned.plan === "adjusted") continue;
+
+      // As written, only the plan's wording changes: the first step of a split, and the scaling note.
+      const eight = scaleKoreanOxtailSoupWithDayTotal(grams);
+      for (const key of ["description", "yield", "release", "finish", "equipment", "ingredients", "optionalIngredients"]) assert.deepEqual(card[key], eight[key], `${label}: ${key}`);
+      const from = planned.count > 1 ? 1 : 0;
+      assert.deepEqual(card.steps.slice(from), eight.steps.slice(from), label);
+      assert.equal(card.notes.replace(scalingNote(card), ""), eight.notes.replace(scalingNote(eight), ""), label);
+    }
+  }
+  assert.deepEqual(scaleKoreanOxtailSoupWithBatchChoice(2300.0000001, "adjusted"), scaleKoreanOxtailSoupWithBatchChoice(2300, "adjusted"));
 });

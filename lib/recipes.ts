@@ -5,7 +5,7 @@ import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByW
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, salmonWithLeastSheetOil, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
 import { hardBoiledEggsWithTimeline, stagedHardBoiledEggs } from "./hard-boiled-eggs";
-import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
+import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithBatchChoice, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakes, koreanSeafoodPancakesId } from "./korean-seafood-pancakes";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoStockToBuy, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
@@ -467,6 +467,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: koreanOxtailSoupServeFirst, publishedOn: "2026-12-13" },
       { entry: koreanOxtailSoupStaged, publishedOn: "2026-12-20" },
       { entry: koreanOxtailSoupWithDayTotal, publishedOn: "2026-12-20" },
+      { entry: koreanOxtailSoupWithBatchChoice, publishedOn: "2026-12-23" },
     ],
   },
   {
