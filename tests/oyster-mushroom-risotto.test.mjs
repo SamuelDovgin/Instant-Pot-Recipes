@@ -4,13 +4,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
 import { planBatches } from "../lib/batch-plan.ts";
-import { cardScaler } from "../lib/card-scalers.ts";
+import { cardPot, potFit, suggestCardPot } from "../lib/card-pots.ts";
+import { cardScaler, openingPlan } from "../lib/card-scalers.ts";
 import {
-  higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, oysterMushroomRisottoId, risottoBatchLimit,
-  risottoMinBatchGrams, risottoReferenceMushroomGrams, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage,
+  higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, oysterMushroomRisottoId, risottoBatchLimit, risottoCookedIn,
+  risottoMinBatchGrams, risottoPotLimit, risottoReferenceMushroomGrams, risottoSmallestBatch, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage,
 } from "../lib/oyster-mushroom-risotto.ts";
 import { ingredientGroups, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { fillRatio, vessels } from "../lib/vessels.ts";
+import { assertPotCard, leadingGrams as weightOf } from "./helpers/pot-card.mjs";
 import { assertStagedCard } from "./helpers/staged-card.mjs";
 
 const id = oysterMushroomRisottoId;
@@ -288,7 +291,7 @@ test("earlier risotto versions keep their scalers and have no batch plan", () =>
     assert.equal(earlier.defaultPlan, undefined, `Version ${number}`);
   }
   assert.equal(cardScaler(id, 2), undefined);
-  assert.equal(cardScaler(id, 14), undefined);
+  assert.equal(cardScaler(id, 15), undefined);
   // Version 11 still gives its own text, with the amounts in the steps.
   const eleven = cardScaler(id, 11).scale(500, "arborio");
   assert.ok(eleven.steps.some((step) => step.includes("Divide the 20 g olive oil")));
@@ -319,7 +322,7 @@ test("the diary shows the stage groups and tappable amounts for Version 12 only"
 });
 
 test("Version 13 counts every line that can be stock when it says how many cartons to buy", () => {
-  const thirteen = latest(recipe());
+  const thirteen = version(13);
   assert.equal(thirteen.number, 13);
   assert.equal(thirteen.publishedOn, "2026-12-20");
   assert.match(thirteen.entry.change, /^December 20, 2026: The stock carton count now includes every line that can be stock\./);
@@ -376,4 +379,263 @@ test("Version 13 counts every line that can be stock when it says how many carto
       if (count > 1) assert.match(note, count === 2 ? / for both batches/ : new RegExp(` for all ${count} batches`), label);
     }
   }
+});
+
+// Version 14 (December 24, 2026) makes the card pot-aware. It is Version 13's card in the 6-quart, and
+// it is worked out for the 8-quart when the cook picks that pot.
+const both = ["pro-6", "pro-8"];
+const potLimits = { "pro-6": limits, "pro-8": { arborio: 1133, jasmine: 933 } };
+const inPot = (vesselId, grams, rice = "arborio", plan = "tested") => ({ ...version(14).entry, ...cardScaler(id, 14).scale(grams, rice, plan, vesselId) });
+const stockOf = (entry) => weightOf(only(entry.ingredients, /low-sodium chicken stock$/));
+const riceOf = (entry) => weightOf(only(entry.ingredients, /rice, unrinsed$/));
+const stepOf = (entry, start) => plainStep(only(entry.steps, new RegExp(`^${start}\\.`)));
+
+test("Version 14 is the latest card and keeps Version 13 in the dropdown", () => {
+  const fourteen = latest(recipe());
+  assert.equal(fourteen.number, 14);
+  assert.equal(fourteen.publishedOn, "2026-12-24");
+  assert.equal(version(13).publishedOn, "2026-12-20");
+  assert.ok(entrySchema.safeParse(fourteen.entry).success);
+  assert.deepEqual({ ...fourteen.entry, change: "" }, { ...version(13).entry, change: "" });
+  assert.deepEqual(risottoCookedIn, ["pro-6"]);
+  assert.ok(cardPot(id, 14));
+  assert.equal(cardPot(id, 13), undefined);
+
+  const [thirteen, scaler14] = [cardScaler(id, 13), cardScaler(id, 14)];
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets", "choice"]) assert.deepEqual(scaler14[key], thirteen[key], key);
+  // Rice has no adjusted plan in any pot, so the card always opens on batches as written.
+  assert.equal(scaler14.defaultPlan, undefined);
+  for (const vesselId of both) assert.equal(openingPlan(scaler14, vesselId), "tested");
+
+  // The version note gives the 8-quart figures the card works out.
+  const { change } = fourteen.entry;
+  const eight = vessels["pro-8"];
+  const written = (grams) => `${grams.toLocaleString("en-US")} g`;
+  const smallest = rices.map((rice) => Math.ceil(risottoSmallestBatch("pro-8", rice)));
+  const largest = rices.map((rice) => risottoPotLimit("pro-8", rice).maxGrams);
+  assert.match(change, /^December 24, 2026: Added the pot choice\. /);
+  assert.ok(change.length <= 500, `${change.length} characters`);
+  assert.ok(change.includes(`The ${eight.quarts}-quart needs at least ${eight.minimumLiquidMl} mL of stock, so the rice and stock stop shrinking below ${written(smallest[0])} of mushrooms (${written(smallest[1])} with jasmine)`), change);
+  assert.ok(change.includes(`one batch holds ${written(largest[0])} (${written(largest[1])} with jasmine)`), change);
+  assert.ok(change.endsWith("In the 6-quart the card is unchanged."), change);
+});
+
+test("in the 6-quart Version 14 reads exactly as Version 13 at every weight, for both rices", () => {
+  const [thirteen, fourteen] = [cardScaler(id, 13), cardScaler(id, 14)];
+  for (const rice of rices) {
+    assert.deepEqual(risottoPotLimit("pro-6", rice), risottoBatchLimit(rice));
+    assert.deepEqual(fourteen.batch(rice, "pro-6"), thirteen.batch(rice));
+    for (let grams = 100; grams <= 9000; grams += 37) {
+      for (const plan of ["tested", "adjusted"]) {
+        const label = `${rice} at ${grams} g, ${plan}`;
+        const { equipment, ...card6 } = fourteen.scale(grams, rice, plan, "pro-6");
+        assert.equal(equipment, version(13).entry.equipment, label);
+        assert.deepEqual(card6, thirteen.scale(grams, rice, plan), label);
+        assert.equal(fourteen.help(grams, rice, plan, "pro-6"), thirteen.help(grams, rice, plan), label);
+      }
+    }
+  }
+  // Without a pot the card is the 6-quart one, and it names no equipment of its own.
+  assert.deepEqual(fourteen.scale(500, "arborio"), thirteen.scale(500, "arborio"));
+  assert.ok(!("equipment" in fourteen.scale(500, "arborio")));
+  assert.deepEqual(risottoPotLimit(), risottoBatchLimit());
+});
+
+test("each pot's largest batch is the 6-quart limit scaled to its own Half Fill line", () => {
+  // Everything in the pot when the lid goes on: the small mushroom pieces, the base, and the liquid.
+  const sealed = (entry) => [only(group(entry, "Mushrooms"), /torn into small pieces/), ...group(entry, "Base"), ...group(entry, "Seasoned liquid")]
+    .reduce((sum, line) => sum + weightOf(line), 0);
+  for (const rice of rices) {
+    const [six, eight] = both.map((vesselId) => risottoPotLimit(vesselId, rice));
+    assert.deepEqual([six.maxGrams, eight.maxGrams], both.map((vesselId) => potLimits[vesselId][rice]));
+    const room = limits[rice] * fillRatio("pro-8", "halfFill");
+    assert.ok(eight.maxGrams <= room && eight.maxGrams + 1 > room, `${eight.maxGrams} g against ${room} g`);
+    // The whole load follows the mushrooms, so at its limit the 8-quart is as full against its line
+    // as the 6-quart is at its own (within the rounding of the lines).
+    const [fullSix, fullEight] = both.map((vesselId) => sealed(inPot(vesselId, potLimits[vesselId][rice], rice)) / vessels[vesselId].halfFillMl);
+    assert.ok(Math.abs(fullEight / fullSix - 1) < 0.002, `${rice}: ${fullEight} against ${fullSix}`);
+
+    assert.equal(eight.adjusted, undefined);
+    assert.equal(eight.reason, rice === "jasmine"
+      ? "Past 933 g (2.1 lb) of mushrooms, the jasmine rice, its extra stock, and water as written rise past the 8-quart pot’s Half Fill line, the limit for rice and other foods that expand."
+      : "Past 1,133 g (2.5 lb) of mushrooms, the rice, stock, and water as written rise past the 8-quart pot’s Half Fill line, the limit for rice and other foods that expand.");
+    assert.deepEqual(cardScaler(id, 14).batch(rice, "pro-8"), eight);
+
+    // The card splits where the plan does, into batches as written.
+    const at = (grams) => planBatches(grams, eight, "adjusted");
+    assert.deepEqual([at(eight.maxGrams).count, at(eight.maxGrams + 1).count, at(eight.maxGrams + 1).plan], [1, 2, "tested"]);
+    assert.doesNotMatch(inPot("pro-8", eight.maxGrams, rice).yield, /batches/);
+    const split = inPot("pro-8", eight.maxGrams + 1, rice);
+    assert.match(split.yield, /per batch · 2 batches$/);
+    assert.match(stepOf(split, "Plan two batches"), /cook the whole recipe once per batch/);
+    assert.match(split.notes, new RegExp(`Above ${eight.maxGrams.toLocaleString("en-US")} g mushrooms, split into equal batches, each made as written, so the rice stays below the 8-quart Pro’s Half Fill line with the extra water\\.`));
+  }
+  assert.equal(inPot("pro-8", 1133).yield, "9 servings");
+  assert.equal(inPot("pro-8", 933, "jasmine").yield, "7½ servings");
+});
+
+test("the 8-quart's smallest batch is the one whose stock reaches its 500 mL minimum", () => {
+  const minimum = vessels["pro-8"].minimumLiquidMl;
+  // The 6-quart's is the 2-serving batch for both rices. Its Arborio stock is exactly that pot's minimum.
+  for (const rice of rices) assert.equal(risottoSmallestBatch("pro-6", rice), risottoMinBatchGrams);
+  assert.equal(stockOf(inPot("pro-6", 250)), vessels["pro-6"].minimumLiquidMl);
+  // The stock is 750 g per 500 g of mushrooms with Arborio and 990 g with jasmine.
+  assert.deepEqual([stockOf(inPot("pro-8", 500)), stockOf(inPot("pro-8", 500, "jasmine"))], [750, 990]);
+  assert.ok(Math.abs(risottoSmallestBatch("pro-8", "arborio") - minimum * 500 / 750) < 1e-9);
+  assert.ok(Math.abs(risottoSmallestBatch("pro-8", "jasmine") - minimum * 500 / 990) < 1e-9);
+
+  const cases = { arborio: { smallest: 334, servings: "2½", rice: 200 }, jasmine: { smallest: 253, servings: "2", rice: 152 } };
+  for (const rice of rices) {
+    const { smallest, servings, rice: smallestRice } = cases[rice];
+    assert.equal(Math.ceil(risottoSmallestBatch("pro-8", rice)), smallest);
+    const perGram = stockOf(inPot("pro-8", 500, rice)) / 500;
+    assert.ok(smallest * perGram >= minimum && (smallest - 1) * perGram < minimum, rice);
+    for (const grams of [100, 150, 200, 230, smallest - 1]) {
+      const label = `${rice} at ${grams} g`;
+      const entry = inPot("pro-8", grams, rice);
+      // The rice and liquid stop shrinking, and the mushrooms and their browning still follow the harvest.
+      assert.equal(stockOf(entry), minimum, label);
+      assert.equal(riceOf(entry), smallestRice, label);
+      assert.equal(entry.yield, `${servings} servings`, label);
+      assert.deepEqual(group(entry, "Mushrooms"), group(inPot("pro-6", grams, rice), "Mushrooms"), label);
+      assert.ok(cardScaler(id, 14).help(grams, rice, "tested", "pro-8").endsWith(` Under ${smallest} g, the rice and stock stay at ${servings} servings to keep the 500 mL of stock the 8-quart Pro needs, so the risotto is milder.`), label);
+      assert.ok(entry.notes.includes(`Scaling: below ${smallest} g mushrooms, use the ${servings}-serving rice and liquid amounts, so the stock reaches the 500 mL the 8-quart Pro needs. `), label);
+    }
+    for (const grams of [smallest, 400, 500, limits[rice]]) {
+      const entry = inPot("pro-8", grams, rice);
+      assert.ok(Math.abs(stockOf(entry) - grams * perGram) <= 0.5, `${rice} at ${grams} g`);
+      assert.doesNotMatch(cardScaler(id, 14).help(grams, rice, "tested", "pro-8"), /Under \d+ g/);
+      assert.doesNotMatch(entry.notes, /than the mushrooms call for/);
+    }
+  }
+  // A small harvest hears how much more rice and stock that is: 200 g calls for 120 g and 300 g.
+  assert.match(inPot("pro-8", 200).notes, / At this weight that is about 80 g more rice and 200 g more stock than the mushrooms call for, so the risotto is milder\. Above 1,133 g/);
+  assert.match(inPot("pro-8", 200, "jasmine").notes, / At this weight that is about 32 g more rice and 104 g more stock than the mushrooms call for, so the risotto is milder\. Above 933 g/);
+  assert.doesNotMatch(inPot("pro-6", 150).notes, /than the mushrooms call for|the stock reaches/);
+});
+
+test("a batch that fits both pots has the same food and directions in each", () => {
+  for (const rice of rices) {
+    for (let grams = Math.ceil(risottoSmallestBatch("pro-8", rice)); grams <= limits[rice]; grams += 13) {
+      const [six, eight] = both.map((vesselId) => inPot(vesselId, grams, rice));
+      for (const key of ["ingredients", "steps", "yield", "minutes", "program", "pressure", "release", "finish"]) assert.deepEqual(eight[key], six[key], `${rice} at ${grams} g: ${key}`);
+    }
+  }
+  // Browning batches stay at about 200–225 g each. In a batch no 6-quart holds, the small pieces
+  // alone can be more than one of them.
+  assert.match(stepOf(inPot("pro-8", 850), "Brown the mushrooms"), /Brown the mushrooms in 3–5 batches, keeping the small pieces together in one batch\./);
+  assert.match(stepOf(inPot("pro-8", 1133), "Brown the mushrooms"), /Brown the mushrooms in 5–6 batches, keeping the small pieces together in 1–2 of them\./);
+  assert.match(stepOf(inPot("pro-8", 1800), "Brown the mushrooms"), /Brown the mushrooms in 4–5 rounds, keeping the small pieces together in 1–2 of them\./);
+  assert.equal(weightOf(only(inPot("pro-8", 1133).ingredients, /torn into small pieces/)), 380);
+});
+
+test("time estimates widen at the top in the 8-quart and the check-in stays", () => {
+  const timing = (vesselId, grams, rice) => inPot(vesselId, grams, rice).notes.split("\n\n")[0];
+  const facts = (vesselId, grams, rice) => {
+    const [, pressurize, total, checkIn, fullRelease] = timing(vesselId, grams, rice)
+      .match(/about (\d+–\d+) min to pressurize, \d+ min on High, and 1–3 min to quick-release, or roughly (\d+–\d+) min\..*The (\d+)-minute phone timer.*would add an estimated (\d+–\d+) min/);
+    assert.ok(stepOf(inPot(vesselId, grams, rice), "Pressure cook").includes(`set a ${checkIn}-minute phone check-in`), `${rice} at ${grams} g`);
+    return [pressurize, total, fullRelease, checkIn];
+  };
+  assert.deepEqual(facts("pro-6", 500, "arborio"), ["9–14", "15–22", "10–20", "10"]);
+  assert.deepEqual(facts("pro-8", 500, "arborio"), ["9–19", "15–27", "10–25", "10"]);
+  assert.deepEqual(facts("pro-6", 850, "arborio"), ["13–20", "19–28", "10–20", "15"]);
+  assert.deepEqual(facts("pro-8", 850, "arborio"), ["13–25", "19–33", "10–25", "15"]);
+  // A batch bigger than the 6-quart holds has no times of its own yet, so the top widens again.
+  assert.deepEqual(facts("pro-8", 851, "arborio"), ["13–30", "19–38", "10–30", "15"]);
+  assert.deepEqual(facts("pro-6", 500, "jasmine"), ["11–16", "22–29", "15–25", "15"]);
+  assert.deepEqual(facts("pro-8", 500, "jasmine"), ["11–21", "22–34", "15–30", "15"]);
+  assert.deepEqual(facts("pro-8", 701, "jasmine"), ["15–32", "26–45", "15–35", "20"]);
+  // A 200 g harvest cooks the 2½-serving batch, which is still a small load.
+  assert.deepEqual(facts("pro-8", 200, "arborio"), ["7–17", "13–25", "10–25", "10"]);
+
+  // The whole cook widens with the time to pressure.
+  const allow = (vesselId, grams, rice) => inPot(vesselId, grams, rice).description.match(/Allow about .*$/)[0];
+  assert.equal(allow("pro-6", 500, "arborio"), "Allow about 50–60 minutes, or about 45 if you brown the mushrooms in a skillet while the base cooks.");
+  assert.equal(allow("pro-8", 500, "arborio"), "Allow about 50–65 minutes, or about 45–50 if you brown the mushrooms in a skillet while the base cooks.");
+  assert.equal(allow("pro-8", 500, "jasmine"), "Allow about 55–75 minutes, or about 50–55 if you brown the mushrooms in a skillet while the base cooks.");
+  assert.equal(allow("pro-8", 850, "arborio"), "Allow about 65–85 minutes, mostly for browning in batches.");
+  assert.equal(allow("pro-8", 1133, "arborio"), "Allow about 65–90 minutes, mostly for browning in batches.");
+  assert.equal(allow("pro-8", 933, "jasmine"), "Allow about 70–100 minutes, mostly for browning in batches.");
+});
+
+test("Version 14 is a complete card in both pots, at every size and for both rices", () => {
+  const scaler14 = cardScaler(id, 14);
+  for (const vesselId of both) {
+    for (const rice of rices) {
+      const listed = [...sizes, 200, 333, 334, 1100, 1133, 1134, 933, 934];
+      for (const plan of ["tested", "adjusted"]) {
+        for (const grams of listed) {
+          const label = `risotto v14 ${rice} at ${grams} g, ${plan}, ${vesselId}`;
+          const entry = inPot(vesselId, grams, rice, plan);
+          assertStagedCard(entry, label);
+          assertPotCard(entry, vesselId, cardPot(id, 14), label);
+          assert.equal(entry.equipment, `${vessels[vesselId].name} and kitchen scale. A large skillet is optional for browning the mushrooms.`, label);
+        }
+      }
+      for (let grams = 100; grams <= 12000; grams += 41) {
+        const label = `risotto v14 ${rice} at ${grams} g, ${vesselId}`;
+        const entry = inPot(vesselId, grams, rice);
+        assertPotCard(entry, vesselId, cardPot(id, 14), label);
+        for (const words of [...entry.ingredients, ...entry.steps, entry.notes, entry.yield, entry.description, scaler14.help(grams, rice, "tested", vesselId)]) {
+          assert.doesNotMatch(words, /NaN|undefined|Infinity/, label);
+        }
+        for (const step of entry.steps) assert.doesNotMatch(plainStep(step), /\d g\b|\b(?:tsp|tbsp|oz)\b|\bUS cups?\b|\bclove/, `${label}: ${plainStep(step)}`);
+        // Inside a pot's limit the pot is never past its own largest batch.
+        const { count, grams: perBatch } = planBatches(grams, scaler14.batch(rice, vesselId));
+        assert.ok(perBatch <= potLimits[vesselId][rice] && perBatch * count > (count - 1) * potLimits[vesselId][rice], label);
+        assert.ok(entry.yield.includes("batches") === count > 1, label);
+      }
+    }
+  }
+});
+
+test("the card suggests the pot that takes the fewest batches", () => {
+  const suggest = (grams, rice = "arborio", owned = both) => suggestCardPot(id, 14, owned, grams, rice);
+  const cookedIn6 = (batches) => ({ id: "pro-6", reason: `Both pots take ${batches} as written, and this card has been cooked in the 6-quart Pro.` });
+  assert.deepEqual(suggestCardPot(id, 14, both), cookedIn6("one batch"));
+  assert.deepEqual(suggest(500), cookedIn6("one batch"));
+  assert.deepEqual(suggest(850), cookedIn6("one batch"));
+  assert.deepEqual(suggest(900), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches." });
+  // Jasmine fills the pot sooner, so the 8-quart helps from a smaller harvest.
+  assert.deepEqual(suggest(700, "jasmine"), cookedIn6("one batch"));
+  assert.equal(suggest(800).id, "pro-6");
+  assert.equal(suggest(800, "jasmine").id, "pro-8");
+  assert.deepEqual(suggest(1200), cookedIn6("two batches"));
+  assert.equal(suggest(1800).id, "pro-8");
+  assert.equal(suggest(900, "arborio", ["pro-6"]).id, "pro-6");
+  assert.equal(suggest(500, "arborio", ["pro-8"]).id, "pro-8");
+  assert.deepEqual(potFit(id, 14, "pro-6", 1800, "arborio"), { count: 3, adjusted: false, cooked: true });
+  assert.deepEqual(potFit(id, 14, "pro-8", 1800, "arborio"), { count: 2, adjusted: false, cooked: false });
+});
+
+test("the diary shows the pot row with both pots and works the card out for the 8-quart alone", () => {
+  const markup = (number, pots) => renderToStaticMarkup(createElement(RecipeCard, {
+    recipe: recipe(), version: version(number), canSave: true, onVersion: () => {}, onEdit: () => {}, ...pots ? { pots } : {},
+  }));
+  // One 6-quart pot: the card opens as Version 13 did, with no pot row.
+  const six = markup(14);
+  assert.doesNotMatch(six, /id="pot-title"/);
+  assert.ok(six.includes("<strong>Equipment</strong> 6-quart Instant Pot Pro and kitchen scale."));
+
+  // Both pots at the 500 g default: the 6-quart is suggested, because the card has been cooked there.
+  const two = markup(14, both);
+  assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
+  assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
+  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.doesNotMatch(two, /Not yet cooked in/);
+  assert.match(two, /aria-pressed="true">Arborio rice<\/button>/);
+
+  // Only the 8-quart: the same amounts at this size, its own limits, and the notes about estimates.
+  const eight = markup(14, ["pro-8"]);
+  assert.ok(eight.includes("About 750 g (3⅛ US cups) low-sodium chicken stock"));
+  assert.ok(eight.includes("<strong>Equipment</strong> 8-quart Instant Pot Pro and kitchen scale."));
+  assert.ok(eight.includes("Above 1,133 g mushrooms, split into equal batches"));
+  assert.ok(eight.includes("This card is worked out for the 8-quart Pro, the pot you have."));
+  assert.ok(eight.includes("Not yet cooked in the 8-quart Pro. The amounts are worked out from the 6-quart Pro card with the 8-quart’s 500 mL minimum and its fill lines"));
+  assert.ok(eight.includes("This is a short cook, so treat the first one in the 8-quart Pro as a trial"));
+  assert.doesNotMatch(eight, /pot-suggested/);
+
+  // Earlier versions never show the row.
+  assert.doesNotMatch(markup(13, both), /id="pot-title"/);
 });

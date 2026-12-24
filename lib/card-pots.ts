@@ -14,6 +14,7 @@ import { planBatches, type BatchLimit } from "./batch-plan";
 import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
+import { risottoCookedIn } from "./oyster-mushroom-risotto";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
 import { potRoastCookedIn } from "./pot-roast";
 import type { Entry } from "./recipes";
@@ -59,7 +60,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   "korean-sesame-garlic-greens:7": { cooked: greensCookedIn, samples: greensPotSamples },
 
-  // pot-card: oyster-mushroom-risotto
+  "oyster-mushroom-risotto:14": { cooked: risottoCookedIn, thinLiquid: /low-sodium chicken stock$/ },
 
   // pot-card: korean-oxtail-soup
 

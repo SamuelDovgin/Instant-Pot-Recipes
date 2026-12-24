@@ -2,6 +2,7 @@ import { planBatches, type BatchLimit } from "./batch-plan";
 import { aboutGrams, butterMeasure, cloveCount, cupMeasure, gramNumber, gramsWithSpoons, gramText, kitchenNumber, spoonMeasure } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
+import { defaultVesselId, minuteRange, potEquipment, potMinutes, scaleFill, vessels, type MinuteRange, type VesselId } from "./vessels";
 import { gramsPerPound } from "./weight";
 
 const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -1027,48 +1028,105 @@ export const oysterMushroomRisottoHigherLiquid: Entry = {
 // timing are Version 11's. Rice has no adjusted plan, because the Half Fill line is a hard limit,
 // so past one pot the card only splits into equal batches as written.
 
+// Version 14 (December 24, 2026) works Version 13's card out for the pot it is cooked in. Two weights
+// come from the pot: the largest batch, at its Half Fill line, and the smallest one, where the stock
+// reaches its minimum thin liquid. A weight between them that fits both pots has the same food and
+// directions in each, and only the time estimates differ.
+
+/** The pots this card has a recorded cook in. */
+export const risottoCookedIn: readonly VesselId[] = ["pro-6"];
+
 /**
  * The single-batch limit as Version 11 wrote the recipe, with its extra pressure water: 850 g of
  * mushrooms with Arborio, or 700 g with jasmine's extra stock, before the contents reach the
- * 6-quart Pro's Half Fill line, which rice and other foods that expand must stay below.
+ * 6-quart Pro's Half Fill line, which rice and other foods that expand must stay below. The whole
+ * load follows the mushrooms at that size, so another pot's limit is as much more as its line holds.
  */
-export function risottoBatchLimit(rice: RisottoRice = "arborio"): BatchLimit {
+export function risottoPotLimit(vesselId: VesselId = defaultVesselId, rice: RisottoRice = "arborio"): BatchLimit {
   const jasmine = rice === "jasmine";
-  const maxGrams = jasmine ? higherLiquidJasmineOnePotGrams : higherLiquidArborioOnePotGrams;
+  const maxGrams = Math.floor(scaleFill(jasmine ? higherLiquidJasmineOnePotGrams : higherLiquidArborioOnePotGrams, vesselId, "halfFill"));
   return {
     maxGrams,
-    reason: `Past ${gramText(maxGrams)} (${oneDecimal.format(maxGrams / gramsPerPound)} lb) of mushrooms, the ${jasmine ? "jasmine rice, its extra stock, " : "rice, stock, "}and water as written rise past the 6-quart pot’s Half Fill line, the limit for rice and other foods that expand.`,
+    reason: `Past ${gramText(maxGrams)} (${oneDecimal.format(maxGrams / gramsPerPound)} lb) of mushrooms, the ${jasmine ? "jasmine rice, its extra stock, " : "rice, stock, "}and water as written rise past the ${vessels[vesselId].pot}’s Half Fill line, the limit for rice and other foods that expand.`,
   };
+}
+
+/** The 6-quart pot's limit, which Versions 12 and 13 use. */
+export const risottoBatchLimit = (rice: RisottoRice = "arborio"): BatchLimit => risottoPotLimit(defaultVesselId, rice);
+
+/** The stock for the 500 g reference batch. */
+const referenceStockGrams = (rice: RisottoRice) => rice === "jasmine" ? 300 * jasmineStockPerRiceGram : 750;
+
+/**
+ * The smallest batch in this pot, in grams of mushrooms: the 2-serving batch, or the one whose stock
+ * just reaches the pot's minimum thin liquid when that is bigger. Only the chicken stock counts
+ * toward the minimum, as it did when 375 g of it set the 2-serving batch. The extra pressure water
+ * is there against scorching and follows the rice.
+ */
+export const risottoSmallestBatch = (vesselId: VesselId = defaultVesselId, rice: RisottoRice = "arborio") =>
+  Math.max(risottoMinBatchGrams, vessels[vesselId].minimumLiquidMl * risottoReferenceMushroomGrams / referenceStockGrams(rice));
+
+/** The smallest batch as the card writes it: the first whole gram that reaches it, and its servings. */
+const smallestBatchText = (smallestGrams: number) => ({
+  weight: gramText(Math.ceil(smallestGrams)),
+  servings: kitchenNumber(4 * smallestGrams / risottoReferenceMushroomGrams, 2),
+});
+
+/** The help for a harvest below the pot's smallest batch, with a leading space, and "" from there up. */
+export function risottoSmallBatchHelp(mushroomGrams: number, rice: RisottoRice = "arborio", vesselId: VesselId = defaultVesselId) {
+  const smallestGrams = risottoSmallestBatch(vesselId, rice);
+  if (mushroomGrams >= smallestGrams) return "";
+  const { weight, servings } = smallestBatchText(smallestGrams);
+  const { short, minimumLiquidMl } = vessels[vesselId];
+  return ` Under ${weight}, the rice and stock stay at ${servings} servings${vesselId === defaultVesselId ? "" : ` to keep the ${minimumLiquidMl} mL of stock the ${short} needs`}, so the risotto is milder.`;
 }
 
 const batchWords = ["", "one", "two", "three", "four", "five", "six"];
 
+/** The fewest and most browning rounds for this many grams of mushrooms, at about 200–225 g each. */
+function browningSplit(grams: number) {
+  const fewest = Math.max(1, Math.floor(grams / 225));
+  return { fewest, most: Math.max(fewest, Math.ceil(grams / 200)) };
+}
+
 /** Version 12 counts the stock cartons as Version 3 did. Version 13 counts every line that can be stock. */
 export type StagedRisottoVersion = 12 | 13;
 
-export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceType: RisottoRice = "arborio", version: StagedRisottoVersion = 12) {
+/**
+ * Versions 12–14. Versions 12 and 13 never pass a pot, so they stay the 6-quart cards they were,
+ * without an equipment line of their own. Version 14 is Version 13's card with the pot the cook
+ * chose, and in the 6-quart it reads the same as Version 13.
+ */
+export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceType: RisottoRice = "arborio", version: StagedRisottoVersion = 12, chosenVessel?: VesselId) {
+  const vesselId = chosenVessel ?? defaultVesselId;
+  const pot = vessels[vesselId];
   const jasmine = riceType === "jasmine";
-  const limit = risottoBatchLimit(riceType);
+  const limit = risottoPotLimit(vesselId, riceType);
   const { count, grams } = planBatches(mushroomGrams, limit);
   const several = count > 1;
-  // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the
-  // 2-serving batch, so a small harvest makes a milder risotto instead of a soupy one.
+  // The mushrooms and their browning follow the harvest. Rice, stock and the rest stop at the pot's
+  // smallest batch, so a small harvest makes a milder risotto instead of a soupy one.
   const harvest = grams / risottoReferenceMushroomGrams;
-  const factor = Math.max(harvest, risottoMinBatchGrams / risottoReferenceMushroomGrams);
+  const smallestGrams = risottoSmallestBatch(vesselId, riceType);
+  const factor = Math.max(harvest, smallestGrams / risottoReferenceMushroomGrams);
   const reference = factor === 1 && harvest === 1;
   const load = factor < 0.7 ? "small" : factor > 1.4 ? "large" : "standard";
+  // Only a bigger pot takes a batch past the 6-quart's limit, and the card has no times for one yet.
+  const biggerLoad = grams > risottoBatchLimit(riceType).maxGrams;
   // The onion, pressure water, and finishing amounts were set for the 200 g batch, which uses
   // the minimum rice, so they scale with the rice from there.
   const finishFactor = factor / (risottoMinBatchGrams / risottoReferenceMushroomGrams);
 
   const smallPieces = Math.round(grams / 3 / 5) * 5 || 1;
-  const fewest = Math.max(1, Math.floor(grams / 225));
-  const most = Math.max(fewest, Math.ceil(grams / 200));
+  const { fewest, most } = browningSplit(grams);
   // With several batches of the whole recipe, the browning passes inside each one are "rounds",
   // so they aren't mistaken for the batch plan.
   const round = several ? "round" : "batch";
   const rounds = several ? "rounds" : "batches";
   const browningRounds = fewest === most ? `${most} ${most === 1 ? round : rounds}` : `${fewest}–${most} ${rounds}`;
+  // In those bigger batches the small pieces alone can be more than one round of browning.
+  const smallSplit = browningSplit(smallPieces);
+  const smallPieceRounds = biggerLoad && smallSplit.most > 1 ? `${smallSplit.fewest}–${smallSplit.most} of them` : `one ${round}`;
   const browningLow = Math.max(5, Math.round((10 * harvest) / 5) * 5);
   const browningHigh = Math.max(browningLow + 5, Math.round((15 * harvest) / 5) * 5);
 
@@ -1076,7 +1134,7 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
   const browningButter = 15 * harvest;
   const mushroomSalt = 1.5 * harvest;
   const rice = 300 * factor;
-  const stock = (jasmine ? 300 * jasmineStockPerRiceGram : 750) * factor;
+  const stock = referenceStockGrams(riceType) * factor;
   const wine = 120 * factor;
   const garlic = 12 * factor;
   const baseOil = 15 * factor;
@@ -1102,10 +1160,12 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
   const [basePressurizeLow, basePressurizeHigh] = (jasmine
     ? { small: [8, 12], standard: [10, 14], large: [14, 20] }
     : { small: [6, 10], standard: [8, 12], large: [12, 18] })[load];
-  const pressurizeLow = basePressurizeLow + 1;
-  const pressurizeHigh = basePressurizeHigh + 2;
-  const pressurize = `${pressurizeLow}–${pressurizeHigh}`;
-  const total = `${pressurizeLow + minutes + 1}–${pressurizeHigh + minutes + 3}`;
+  // In a pot the card hasn't been cooked in, each range keeps its low end and widens at the top.
+  const inPot = (range: MinuteRange) => potMinutes(range, vesselId, risottoCookedIn, biggerLoad);
+  const [pressurizeLow, pressurizeHigh] = inPot([basePressurizeLow + 1, basePressurizeHigh + 2]);
+  const pressurize = minuteRange([pressurizeLow, pressurizeHigh]);
+  const total = minuteRange([pressurizeLow + minutes + 1, pressurizeHigh + minutes + 3]);
+  const fullRelease = minuteRange(inPot(jasmine ? [15, 25] : [10, 20]));
   const prep = { small: "25–30", standard: "30–35", large: "40–50" }[load];
   const checkIn = (jasmine ? 5 : 0) + (load === "large" ? 15 : 10);
 
@@ -1155,7 +1215,7 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
     `Prepare the mushrooms. Cut off the tough cluster base and any attached growing substrate, then weigh ${mention("the trimmed mushrooms", [mushroomsLine])}. Tear the mushrooms lengthwise into strips rather than chopping them. Tear ${mention("about one-third", [smallPiecesLine])} into smaller pieces to cook with the rice and leave the rest in larger strips.`,
     most === 1
       ? `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown them in one batch: add ${mention("the olive oil", [browningOilLine])} and let the mushrooms’ moisture cook off before they brown. Add ${mention("the butter", [browningButterLine])} toward the end and season lightly with ${mention("the salt", [browningSaltLine])}. Lift them out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes, or brown them in a skillet while you start the base.`
-      : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningRounds}, keeping the small pieces together in one ${round}. Divide ${mention("the olive oil", [browningOilLine])} between the ${rounds} and let the mushrooms’ moisture cook off before they brown. Add a share of ${mention("the butter", [browningButterLine])} toward the end of each ${round} and season lightly with ${mention("the salt", [browningSaltLine])}. Lift each ${round} out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
+      : `Brown the mushrooms. Select Sauté on High and wait for the display to show Hot. Brown the mushrooms in ${browningRounds}, keeping the small pieces together in ${smallPieceRounds}. Divide ${mention("the olive oil", [browningOilLine])} between the ${rounds} and let the mushrooms’ moisture cook off before they brown. Add a share of ${mention("the butter", [browningButterLine])} toward the end of each ${round} and season lightly with ${mention("the salt", [browningSaltLine])}. Lift each ${round} out once golden brown and fully cooked. Allow about ${browningLow}–${browningHigh} minutes in total, or brown them in a large skillet while you start the base.`,
     `Build the base. Set Sauté · Custom to level 3. Add ${mention("the olive oil and butter", [baseOilLine, baseButterLine])}. Cook ${mention("the yellow onion", [onionLine])} for about 4–5 minutes, until soft, then add ${mention("the garlic", [garlicLine])} for 30 seconds. ${jasmine
       ? `Add ${mention("the rice", [riceLine])} without rinsing it, even if you usually rinse rice, since its surface starch helps make the risotto creamy. Stir`
       : `Add ${mention("the rice", [riceLine])} and stir`} for 2–3 minutes, until the edges of the grains turn translucent.`,
@@ -1187,12 +1247,23 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
   const stockToBuy = cartonsFor(allStock) === cartonsFor(stockOnly)
     ? `Stock to buy: ${cover(cartonsFor(stockOnly))} the ${gramText(stockOnly)} of stock${forBatches}, even if stock also replaces the wine, pressure water, and finishing water (about ${gramText(allStock)}).`
     : `Stock to buy: ${cover(cartonsFor(stockOnly))} the ${gramText(stockOnly)} of stock${forBatches}. Using stock for the wine, pressure water, and finishing water too takes about ${gramText(allStock)}, or ${cartonsFor(allStock)} cartons.`;
-  const allow = jasmine
-    ? load === "large" ? `Allow about 70–90 minutes${each}, mostly for browning in batches.` : `Allow about 55–70 minutes${each}, or about 50 if you brown the mushrooms in a skillet while the base cooks.`
-    : load === "large" ? `Allow about 65–80 minutes${each}, mostly for browning in batches.` : `Allow about 50–60 minutes${each}, or about 45 if you brown the mushrooms in a skillet while the base cooks.`;
+  // The whole cook includes the time to reach pressure, so it widens with it.
+  const wholeCook = (range: MinuteRange) => minuteRange(inPot(range));
+  const allow = load === "large"
+    ? `Allow about ${wholeCook(jasmine ? [70, 90] : [65, 80])} minutes${each}, mostly for browning in batches.`
+    : `Allow about ${wholeCook(jasmine ? [55, 70] : [50, 60])} minutes${each}, or about ${wholeCook(jasmine ? [50, 50] : [45, 45])} if you brown the mushrooms in a skillet while the base cooks.`;
   const eachBatch = several ? " Times are for one batch. Each further batch repeats browning, the base, the pressure cycle, and the finish, plus a few minutes to wash the inner pot." : "";
+  // In another pot the card says what sets its smallest batch and, for a smaller harvest, how much
+  // more rice and stock that is. A split batch is never that small, and the 6-quart card reads as
+  // Version 13 did.
+  const smallest = smallestBatchText(smallestGrams);
+  const potMinimum = several || vesselId === defaultVesselId ? ""
+    : `, so the stock reaches the ${pot.minimumLiquidMl} mL the ${pot.short} needs${harvest < 0.95 * factor
+      ? `. At this weight that is about ${gramText(Math.round(rice - 300 * harvest))} more rice and ${gramText(Math.round(stock - referenceStockGrams(riceType) * harvest))} more stock than the mushrooms call for, so the risotto is milder`
+      : ""}`;
 
   return {
+    ...chosenVessel ? { equipment: potEquipment(oysterMushroomRisotto.equipment!, chosenVessel) } : {},
     description: `Creamy Parmesan risotto built around ${gramText(grams * count)} of homegrown oyster mushrooms${several ? `, cooked in ${count} batches` : ""}${jasmine ? ", made with jasmine rice and yellow onion" : ""}. The mushrooms are browned first: one-third cooks with the rice and the rest is folded in or scattered on top. Soy sauce, lemon, and a cold-butter finish round it out.${jasmine ? " Jasmine cooks up softer and less creamy than Arborio." : ""} ${allow}`,
     yield: several ? `${servings} per batch · ${count} batches` : servings,
     ingredients: [
@@ -1206,9 +1277,9 @@ export function scaleOysterMushroomRisottoByStage(mushroomGrams: number, riceTyp
     steps,
     notes: [
       jasmine
-        ? `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated 15–25 min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base.${eachBatch}`
-        : `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock, such as the mushroom stock below, comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated 10–20 min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base, then about 5 min to finish.${eachBatch}`,
-      `Scaling: below ${gramText(risottoMinBatchGrams)} mushrooms, use the 2-serving rice and liquid amounts. Above ${gramText(limit.maxGrams)} mushrooms, split into equal batches, each made as written, so the rice stays below the 6-quart Pro’s Half Fill line with the extra water. The extra water goes in before pressure cooking. Keep the finishing liquid on hand for adjusting the texture after cooking.${several ? ` Every amount on this card is for one batch, so shop for ${count} batches, ${gramText(grams * count)} of trimmed mushrooms in all.` : ""}`,
+        ? `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated ${fullRelease} min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base.${eachBatch}`
+        : `Timing from Start (estimates): about ${pressurize} min to pressurize, ${minutes} min on High, and 1–3 min to quick-release, or roughly ${total} min. Hot stock, such as the mushroom stock below, comes to pressure sooner. The ${checkIn}-minute phone timer is a check-in, not the release signal. Vent as soon as the display shows End, and open only after the float valve drops. A full natural release would add an estimated ${fullRelease} min and overcook the rice. Before Start, allow about ${prep} min to prep, brown the mushrooms, and build the base, then about 5 min to finish.${eachBatch}`,
+      `Scaling: below ${smallest.weight} mushrooms, use the ${smallest.servings}-serving rice and liquid amounts${potMinimum}. Above ${gramText(limit.maxGrams)} mushrooms, split into equal batches, each made as written, so the rice stays below the ${pot.short}’s Half Fill line with the extra water. The extra water goes in before pressure cooking. Keep the finishing liquid on hand for adjusting the texture after cooking.${several ? ` Every amount on this card is for one batch, so shop for ${count} batches, ${gramText(grams * count)} of trimmed mushrooms in all.` : ""}`,
       ...version === 13 ? [stockToBuy] : [],
       `Mushroom stock (optional): simmer clean, substrate-free stem trimmings in extra stock for 15–20 min, strain, and weigh out ${gramText(stock)}${each}.${version === 13 ? "" : ` ${cartonNote}`}`,
       "Wine substitute: use 1 tsp unseasoned rice vinegar per ½ US cup stock (1:24 by volume). This adapts America’s Test Kitchen’s broth-and-wine-vinegar ratio. Use the stock to loosen the browned bits, then add the vinegar to taste at the finish. Skip cream and truffle oil, which can mute or overpower the oyster mushrooms.",
@@ -1230,4 +1301,11 @@ export const oysterMushroomRisottoStockToBuy: Entry = {
   ...stagedOysterMushroomRisotto,
   ...scaleOysterMushroomRisottoByStage(risottoReferenceMushroomGrams, "arborio", 13),
   change: "December 20, 2026: The stock carton count now includes every line that can be stock. The 750 g of stock still fits one 32 oz carton, but using stock for the wine, the water for pressure cooking, and the finishing water too takes about 1,264 g, or 2 cartons. The food and the method are unchanged.",
+};
+
+/** Version 14: the same card in the 6-quart, and worked out for the 8-quart when the cook picks it. */
+export const potAwareOysterMushroomRisotto: Entry = {
+  ...oysterMushroomRisottoStockToBuy,
+  ...scaleOysterMushroomRisottoByStage(risottoReferenceMushroomGrams, "arborio", 13, defaultVesselId),
+  change: "December 24, 2026: Added the pot choice. The card works out its smallest batch, one-pot limit, batches, and time estimates for the 6-quart or the 8-quart Instant Pot Pro. Browning batches keep their size. The 8-quart needs at least 500 mL of stock, so the rice and stock stop shrinking below 334 g of mushrooms (253 g with jasmine), and one batch holds 1,133 g (933 g with jasmine). Its figures are calculated and stay estimates until a cook in it is recorded. In the 6-quart the card is unchanged.",
 };

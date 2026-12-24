@@ -6,7 +6,7 @@ import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenAdjustedCookedIn, butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenPotLimit, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
-import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
+import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoPotLimit, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, risottoSmallBatchHelp, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastPotLimit, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
@@ -298,6 +298,14 @@ const scalers: Record<string, CardScaler | undefined> = {
     help: (grams) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${grams < risottoMinBatchGrams
       ? " Under 250 g, the rice and stock stay at 2 servings, so the risotto is milder."
       : ""}`,
+  },
+  // Version 14: Version 13's card worked out for the pot it is given (lib/card-pots.ts). Rice has no
+  // adjusted plan in any pot, so past the pot's Half Fill line the card still only splits.
+  [`${oysterMushroomRisottoId}:14`]: {
+    ...risottoWithYellowOnion,
+    batch: (rice, vessel) => risottoPotLimit(vessel, rice === "jasmine" ? "jasmine" : "arborio"),
+    scale: (grams, rice, _plan, vessel) => scaleOysterMushroomRisottoByStage(grams, rice === "jasmine" ? "jasmine" : "arborio", 13, vessel),
+    help: (grams, rice, _plan, vessel) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${risottoSmallBatchHelp(grams, rice === "jasmine" ? "jasmine" : "arborio", vessel)}`,
   },
   "classic-instant-pot-butter-chicken:4": butterChicken,
   "classic-instant-pot-butter-chicken:5": butterChickenWithChoice,
