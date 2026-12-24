@@ -793,14 +793,14 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
       {greensReady && <div className="recipe-instructions">
         <section>
           <h3 className="section-title"><ListChecks size={20} aria-hidden="true" />Ingredients</h3>
-          <IngredientChecklist key={potCard && vessel !== defaultVesselId ? `${vessel}-${entry.yield}-${entry.ingredients.length}-${scalerChoice ?? ""}`
-            : greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
+          <IngredientChecklist key={`${potCard && vessel !== defaultVesselId ? `${vessel}-` : ""}${
+            greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
             : batches ? `batch-${batches.plan}-${batches.count}-${scalerChoice ?? ""}`
             : scalerChoice ? `choice-${scalerChoice}`
             : carcassChoice ? `carcasses-${carcasses}`
             : glassesChoice ? `glasses-${glasses}`
             : loavesChoice ? `loaves-${loaves}`
-            : oxtailBatch && `oxtail-${oxtailBatch.count}-${entry.ingredients.length}`} ingredients={entry.ingredients} />
+            : oxtailBatch ? `oxtail-${oxtailBatch.count}-${entry.ingredients.length}` : ""}`} ingredients={entry.ingredients} />
           {entry.optionalIngredients && <>
             {cremaBadge
               ? <div className="optional-heading">
