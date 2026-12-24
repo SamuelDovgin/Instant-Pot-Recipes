@@ -7,7 +7,7 @@ import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamB
 import { hardBoiledEggsWithTimeline, potAwareHardBoiledEggs, stagedHardBoiledEggs } from "./hard-boiled-eggs";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithBatchChoice, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakes, koreanSeafoodPancakesId } from "./korean-seafood-pancakes";
-import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
+import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansPotAware, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoStockToBuy, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, potAwareOysterMushroomRisotto, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import { potAwarePlainChicken, stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
@@ -305,6 +305,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: mexicanPintoBeansLessBroth, publishedOn: "2026-12-10" },
       { entry: mexicanPintoBeansFourCups, publishedOn: "2026-12-10" },
       { entry: mexicanPintoBeansStaged, publishedOn: "2026-12-20" },
+      { entry: mexicanPintoBeansPotAware, publishedOn: "2026-12-24" },
     ],
   },
   {

@@ -144,6 +144,17 @@ test("the suggestion takes the fewest batches, then as written, then a cooked po
   });
   assert.equal(suggestVessel(["pro-6"], fixed({ past: true }, {})).reason, "The 6-quart Pro is the pot you have.");
 
+  // An amount below the smallest batch a card makes: a pot that still makes it, or the pot that needs the least.
+  assert.deepEqual(suggestVessel(both, fits({}, { short: true })), {
+    id: "pro-6", reason: "This is below the smallest batch the card makes in the 8-quart Pro.",
+  });
+  assert.deepEqual(suggestVessel(both, fits({ short: true, count: 1 }, { count: 2 })), {
+    id: "pro-8", reason: "This is below the smallest batch the card makes in the 6-quart Pro.",
+  });
+  assert.deepEqual(suggestVessel(both, fits({ short: true }, { short: true })), {
+    id: "pro-6", reason: "This is below the smallest batch the card makes in either pot, so the card suggests the 6-quart Pro, which needs the least.",
+  });
+
   // One pot is no choice, and the order the pots are listed in doesn't matter.
   assert.equal(suggestVessel(["pro-8"], fits({}, { count: 3 })).id, "pro-8");
   assert.equal(suggestVessel([], fits({}, {})).id, "pro-6");

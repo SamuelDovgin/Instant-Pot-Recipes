@@ -20,7 +20,7 @@ import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, salmonWeightHelp, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
 import { hamBroccoliQuicheId, isQuicheChoiceVersion, quicheChoiceHelp, scaleQuiche, type QuicheCount } from "../lib/ham-broccoli-quiche";
 import { koreanOxtailSoupId, oxtailBatches, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup } from "../lib/korean-oxtail-soup";
-import { beanBowlCapacity, beanBowlDefaultMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
+import { beanBowlCapacity, beanBowlDefaultMl, beanStorageBowlMl, beanWaterPlans, defaultBeanGrams, maxBeanGrams, mexicanPintoBeansId, scaleBeansByWeight, scaleMexicanPintoBeans } from "../lib/mexican-pinto-beans";
 import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion, potRoastBrothVersion, potRoastId, potRoastReferenceGrams, potRoastSteamerVersion, scalePotRoast } from "../lib/pot-roast";
 import { carcassChoiceHelp, isCarcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
 import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
@@ -499,7 +499,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
   const grams = weightInGrams(weight.input, weight.unit);
   const weightInput = grams !== undefined && weight.unit !== unit ? weightInputValue(grams, unit) : weight.input;
   const beanVersion = recipe.id === mexicanPintoBeansId && !version.savedAt &&
-    (version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5) ? version.number : undefined;
+    (version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5 || version.number === 6) ? version.number : undefined;
   const weightVersion = beanVersion === 2 ? undefined : beanVersion;
   const beanKey = beanVersion ? `${recipe.id}:${beanVersion}` : undefined;
   const [beanMethod, setBeanMethod, resetBeanMethod] = useRecipeSetting<"inner-pot" | "pot-in-pot">(
@@ -513,8 +513,9 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
     beanKey && `${beanKey}:pot-in-pot-capacity`, String(beanBowlDefaultMl),
     (value): value is string => typeof value === "string" && beanBowlCapacity(value) !== undefined,
   );
-  const [storageCapacity, setStorageCapacity, resetStorageCapacity] = useRecipeSetting(
-    beanKey && `${beanKey}:storage-capacity`, "2300",
+  // Left unset until the cook enters a bowl, because the size it opens at depends on the pot.
+  const [storageCapacity, setStorageCapacity, resetStorageCapacity] = useRecipeSetting<string | undefined>(
+    beanKey && `${beanKey}:storage-capacity`, undefined,
     (value): value is string => {
       const capacity = typeof value === "string" ? beanBowlCapacity(value) : undefined;
       return capacity !== undefined && (!weightVersion || capacity >= beanWaterPlans[weightVersion].minStorageBowlMl);
@@ -525,9 +526,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
     (value): value is string => {
       const grams = typeof value === "string" ? Number(value) : NaN;
       return Boolean(weightVersion && Number.isInteger(grams) &&
-        grams >= beanWaterPlans[weightVersion].minBeanGrams && (weightVersion === 5 || grams <= maxBeanGrams));
+        grams >= beanWaterPlans[weightVersion].minBeanGrams && (weightVersion >= 5 || grams <= maxBeanGrams));
     },
   );
+  const useBowl = beanMethod === "pot-in-pot" || scaleBeansForStorage;
 
   function resetBeans() {
     resetBeanMethod();
@@ -535,6 +537,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
     resetBeanCapacity();
     resetStorageCapacity();
     resetBeanWeight();
+    resetPotChoice();
   }
 
   // The pot. A pot-aware card (lib/card-pots.ts) suggests one from the amount and the pots the
@@ -547,21 +550,20 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
     potCard && scaler?.batch ? `${recipe.id}:pot-batch-plans` : undefined, noPotPlans, isPotPlans,
   );
   // The amount the suggestion goes by: the scaler's weight. A card with its own controls adds its amount here.
-  const potAmount = scaler ? grams ?? scaler.defaultGrams : undefined;
+  const potAmount = scaler ? grams ?? scaler.defaultGrams : weightVersion && !useBowl ? weightInGrams(beanWeight, "g") : undefined;
   const suggestion = potCard ? suggestCardPot(recipe.id, version.number, pots, potAmount, scalerChoice) : undefined;
   const vessel: VesselId = !suggestion ? defaultVesselId
     : potChoice !== "suggested" && pots.includes(potChoice) ? potChoice : suggestion.id;
   const plan = vessel === defaultVesselId ? batchPlan : potPlans[vessel] ?? openingPlan(scaler, vessel);
   const setPlan = (next: BatchPlanId) => vessel === defaultVesselId ? setBatchPlan(next) : setPotPlans({ ...potPlans, [vessel]: next });
 
-  const useBowl = beanMethod === "pot-in-pot" || scaleBeansForStorage;
   const storageBowl = weightVersion && beanMethod === "inner-pot";
-  const capacity = storageBowl ? storageCapacity : beanCapacity;
+  const capacity = storageBowl ? storageCapacity ?? String(beanStorageBowlMl(weightVersion, vessel)) : beanCapacity;
   const capacityMl = beanBowlCapacity(capacity);
   const bowlBatch = beanVersion && useBowl && capacityMl !== undefined
-    ? scaleMexicanPintoBeans(capacityMl, beanMethod === "pot-in-pot" ? beanMethod : "storage", beanVersion)
+    ? scaleMexicanPintoBeans(capacityMl, beanMethod === "pot-in-pot" ? beanMethod : "storage", beanVersion, vessel)
     : undefined;
-  const beanBatch = weightVersion && !useBowl ? scaleBeansByWeight(beanWeight, weightVersion) : bowlBatch;
+  const beanBatch = weightVersion && !useBowl ? scaleBeansByWeight(beanWeight, weightVersion, vessel) : bowlBatch;
   const recipeReady = !beanVersion || (beanVersion === 2 && !useBowl) || beanBatch !== undefined;
   const greensVersion = recipe.id === sesameGarlicGreensId && !version.savedAt &&
     (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5 || version.number === 6 || version.number === 7)
@@ -732,7 +734,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
       {recipe.id === berryKefirSmoothieId && <SeedPremixCalculator />}
       {beanVersion && <BeanBowlControls method={beanMethod} onMethod={setBeanMethod} scaleForStorage={scaleBeansForStorage}
         onScaleForStorage={setScaleBeansForStorage} capacity={capacity} onCapacity={storageBowl ? setStorageCapacity : setBeanCapacity}
-        batch={bowlBatch} weightVersion={weightVersion} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater}
+        batch={bowlBatch} weightVersion={weightVersion} vessel={vessel} weight={beanWeight} onWeight={setBeanWeight} waterGrams={beanBatch?.cookingWater}
         batches={beanBatch && !useBowl ? { count: beanBatch.count, grams: beanBatch.beansGrams } : undefined} onReset={resetBeans} />}
       {scaler?.choice && scalerChoice && <section className="weight-scaler recipe-choice" aria-labelledby="scaler-choice-title">
         <h3 id="scaler-choice-title">{scaler.choice.title}</h3>

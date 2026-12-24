@@ -14,6 +14,7 @@ import { planBatches, type BatchLimit } from "./batch-plan";
 import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
+import { beanPotLimit, beanPotPlan, beanThinLiquid, mexicanPintoBeansCookedIn, mexicanPintoBeansPotSamples } from "./mexican-pinto-beans";
 import { risottoCookedIn } from "./oyster-mushroom-risotto";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
 import { potRoastCookedIn } from "./pot-roast";
@@ -45,6 +46,12 @@ export type PotCard = {
    */
   largest?: (vessel: VesselId, choice?: string) => number;
   /**
+   * A card that won't make less than its smallest batch: that batch in grams in this pot. Below it,
+   * the card suggests a pot that still makes the amount. A card that holds its liquid at the pot's
+   * minimum and says so needs none.
+   */
+  smallest?: (vessel: VesselId, choice?: string) => number;
+  /**
    * A card with its own controls: the card at a spread of sizes and choices in this pot, for the
    * tests, each with the help text its controls show at that setting when there is any.
    */
@@ -56,7 +63,13 @@ export type PotCard = {
 const potCards: Record<string, PotCard | undefined> = {
   "classic-instant-pot-butter-chicken:9": { cooked: butterChickenCookedIn, thinLiquid: /unsalted chicken stock$/ },
 
-  // pot-card: mexican-pinto-beans
+  "mexican-pinto-beans:6": {
+    cooked: mexicanPintoBeansCookedIn,
+    thinLiquid: beanThinLiquid,
+    samples: mexicanPintoBeansPotSamples,
+    limit: beanPotLimit,
+    smallest: (vessel) => beanPotPlan(6, vessel).minBeanGrams,
+  },
 
   "hard-boiled-eggs-4-5-5:5": { cooked: hardBoiledEggsCookedIn, thinLiquid: /cold tap water$/, entry: hardBoiledEggsInPot },
 
@@ -100,6 +113,7 @@ export function potFit(recipeId: string, version: number, vessel: VesselId, gram
     ...planned?.plan === "tested" && planned.adjusted ? { stretched: planned.adjusted.count } : {},
     ...limit ? {} : { fixed: true },
     ...amount !== undefined && amount > (card?.largest?.(vessel, choice) ?? Infinity) ? { past: true } : {},
+    ...amount !== undefined && amount < (card?.smallest?.(vessel, choice) ?? 0) ? { short: true } : {},
   };
 }
 

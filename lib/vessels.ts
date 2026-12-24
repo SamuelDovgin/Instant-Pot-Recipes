@@ -200,6 +200,8 @@ export type PotFit = {
    * can't be split, such as a whole bird.
    */
   past?: boolean;
+  /** True when the amount is below the smallest batch the card makes in this pot and the card won't make less there. */
+  short?: boolean;
 };
 
 export type PotSuggestion = { id: VesselId; reason: string };
@@ -210,19 +212,29 @@ const batchCount = (count: number) => `${countWords[count] ?? count} ${count ===
 /**
  * The pot a card suggests. In order: the fewest batches, then the recipe as written before an
  * adjusted one, then a pot the card is written for or has been cooked in, then the smaller pot.
- * A food that can't be split and is past the largest size the card is written for goes to a pot
- * that still holds it as written, or to the pot with the most room when none does.
+ * A pot the amount is outside the card's range for comes after one it is inside. That is an amount
+ * past the largest size of a food that can't be split, or below the smallest batch the card makes.
+ * When every pot is outside, the card suggests the roomiest for too much and the smallest for too little.
  */
 export function suggestVessel(owned: readonly VesselId[], fit: (id: VesselId) => PotFit): PotSuggestion {
   const fits = ownedVessels(owned).map((id) => ({ id, ...fit(id) }));
+  const everyPot = fits.length === 2 ? "either pot" : "any of these pots";
   if (fits.length > 1 && fits.every(({ past }) => past)) {
     const roomiest = fits.reduce((most, next) => vessels[next.id].quarts > vessels[most.id].quarts ? next : most);
     return {
       id: roomiest.id,
-      reason: `This is past the largest size the card is written for in ${fits.length === 2 ? "either pot" : "any of these pots"}, so the card suggests the ${vessels[roomiest.id].short}, which has the most room.`,
+      reason: `This is past the largest size the card is written for in ${everyPot}, so the card suggests the ${vessels[roomiest.id].short}, which has the most room.`,
     };
   }
-  const ranked = fits.sort((a, b) => Number(Boolean(a.past)) - Number(Boolean(b.past)) || a.count - b.count ||
+  if (fits.length > 1 && fits.every(({ short }) => short)) {
+    const smallest = fits.reduce((least, next) => vessels[next.id].quarts < vessels[least.id].quarts ? next : least);
+    return {
+      id: smallest.id,
+      reason: `This is below the smallest batch the card makes in ${everyPot}, so the card suggests the ${vessels[smallest.id].short}, which needs the least.`,
+    };
+  }
+  const outside = ({ past, short }: PotFit) => Number(Boolean(past || short));
+  const ranked = fits.sort((a, b) => outside(a) - outside(b) || a.count - b.count ||
     Number(a.adjusted) - Number(b.adjusted) || Number(b.cooked) - Number(a.cooked) || vessels[a.id].quarts - vessels[b.id].quarts);
   const [first, second] = ranked;
   const pot = vessels[first.id];
@@ -234,8 +246,10 @@ export function suggestVessel(owned: readonly VesselId[], fit: (id: VesselId) =>
   const same = ranked.every(({ fixed }) => fixed)
     ? "The pot doesn’t change the batches on this card"
     : `${both} ${batchCount(first.count)} ${how(first.adjusted)}`;
-  const why = Boolean(first.past) !== Boolean(second.past)
-    ? `This is past the largest size the card is written for in the ${other.short}.`
+  const why = outside(first) !== outside(second)
+    ? second.past
+      ? `This is past the largest size the card is written for in the ${other.short}.`
+      : `This is below the smallest batch the card makes in the ${other.short}.`
     : first.count < second.count
     ? `The ${pot.short} takes this in ${batchCount(first.count)} ${how(first.adjusted)}. The ${other.short} would take ${batchCount(second.count)}.`
     : first.adjusted !== second.adjusted

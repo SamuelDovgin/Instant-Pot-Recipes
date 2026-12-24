@@ -1,16 +1,20 @@
 import {
-  beanBatchLimit,
+  beanBatchPlanHelp,
+  beanBowlHelp,
   beanBowlMaxMl,
   beanBowlMinMl,
-  beanOnePot,
+  beanPotPlan,
+  beanWeightError,
+  beanWeightHelp,
   creamyBeanMinutes,
   defaultBeanGrams,
   leftoverCare,
   maxBeanGrams,
-  beanWaterPlans,
   pyrexCare,
+  type beanWaterPlans,
   type scaleMexicanPintoBeans,
 } from "../lib/mexican-pinto-beans";
+import { defaultVesselId, type VesselId } from "../lib/vessels";
 import { ResetButton } from "./reset-button";
 
 type Method = "inner-pot" | "pot-in-pot";
@@ -22,7 +26,7 @@ const presets = [
   { grams: 567, label: "1¼ lb" },
 ];
 
-export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch, weightVersion, weight, onWeight, waterGrams, batches, onReset }: {
+export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleForStorage, capacity, onCapacity, batch, weightVersion, vessel = defaultVesselId, weight, onWeight, waterGrams, batches, onReset }: {
   method: Method;
   onMethod: (method: Method) => void;
   scaleForStorage: boolean;
@@ -31,15 +35,18 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
   onCapacity: (capacity: string) => void;
   batch?: ReturnType<typeof scaleMexicanPintoBeans>;
   weightVersion?: keyof typeof beanWaterPlans;
+  /** The pot the card is worked out for. Before Version 6 it is always the 6-quart. */
+  vessel?: VesselId;
   weight: string;
   onWeight: (weight: string) => void;
   waterGrams?: number;
-  /** Version 5 only: the equal batches a weight past the Half Fill limit splits into, with the dry beans in each. */
+  /** From Version 5: the equal batches a weight past the Half Fill limit splits into, with the dry beans in each. */
   batches?: { count: number; grams: number };
   onReset: () => void;
 }) {
   const potInPot = method === "pot-in-pot";
-  const plan = weightVersion && beanWaterPlans[weightVersion];
+  const plan = weightVersion && beanPotPlan(weightVersion, vessel);
+  const splits = weightVersion !== undefined && weightVersion >= 5;
   const storageMinimum = plan && !potInPot;
   const minMl = storageMinimum ? plan.minStorageBowlMl : beanBowlMinMl;
   return <section className="bean-bowl-controls" aria-labelledby="bean-bowl-title">
@@ -58,23 +65,23 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
       <div className="greens-weight">
         <label htmlFor="bean-weight">Dry pinto beans</label>
         <div className="greens-weight-input">
-          <input id="bean-weight" type="number" inputMode="numeric" min={plan.minBeanGrams} max={weightVersion === 5 ? undefined : maxBeanGrams} step={1}
+          <input id="bean-weight" type="number" inputMode="numeric" min={plan.minBeanGrams} max={splits ? undefined : maxBeanGrams} step={1}
             value={weight} aria-describedby="bean-weight-unit bean-weight-help bean-weight-result" aria-invalid={waterGrams === undefined}
             onChange={(event) => onWeight(event.target.value)} />
           <span id="bean-weight-unit">grams</span>
         </div>
       </div>
       <div className="greens-presets" role="group" aria-label="Dry bean weights">
-        {[{ grams: plan.minBeanGrams, label: "Minimum" }, ...presets, ...weightVersion === 5 ? [{ grams: 907, label: "2 lb" }] : []].map(({ grams, label }) => <button key={grams} type="button" className="button secondary"
+        {[{ grams: plan.minBeanGrams, label: "Minimum" }, ...presets.filter(({ grams }) => grams >= plan.minBeanGrams), ...splits ? [{ grams: 907, label: "2 lb" }] : []].map(({ grams, label }) => <button key={grams} type="button" className="button secondary"
           aria-pressed={Number(weight) === grams} onClick={() => onWeight(String(grams))}>{label}</button>)}
       </div>
       <p id="bean-weight-result" role="status">{waterGrams === undefined
-        ? weightVersion === 5 ? `Enter a whole number of ${plan.minBeanGrams} g or more.` : `Enter a whole number from ${plan.minBeanGrams} to ${maxBeanGrams} g.`
+        ? beanWeightError(weightVersion, vessel)
         : <><strong>{waterGrams.toLocaleString("en-US")} g water{batches && batches.count > 1 ? " per batch" : ""}</strong> at {plan.label} US cups per pound. Cook {creamyBeanMinutes} minutes on High at any batch size.</>}</p>
-      <p className="greens-help" id="bean-weight-help">The 6-quart Pro needs at least 375 mL of water. That takes {plan.minBeanGrams} g of beans at this ratio. For smaller batches, use pot-in-pot with separate water under the trivet.{weightVersion === 5 && ` One pot holds up to ${beanOnePot} of dry beans. More is split into equal batches.`}</p>
-      {weightVersion === 5 && batches && batches.count > 1 && <div className="batch-plan">
+      <p className="greens-help" id="bean-weight-help">{beanWeightHelp(weightVersion, vessel)}</p>
+      {splits && batches && batches.count > 1 && <div className="batch-plan">
         <h4 id="bean-batch-plan-title">Batch plan</h4>
-        <p className="greens-help" role="status">{beanBatchLimit.reason} This weight makes {batches.count} batches of {batches.grams.toLocaleString("en-US")} g. Each batch follows the recipe as written, and the amounts below are per batch.</p>
+        <p className="greens-help" role="status">{beanBatchPlanHelp(batches, vessel)}</p>
       </div>}
     </>}
     {(potInPot || scaleForStorage) && <>
@@ -87,7 +94,7 @@ export function BeanBowlControls({ method, onMethod, scaleForStorage, onScaleFor
           <span>mL</span>
         </div>
       </div>
-      <p className="greens-help" id="bean-bowl-measure">Measure how much water the empty bowl holds to the brim.</p>
+      <p className="greens-help" id="bean-bowl-measure">{beanBowlHelp(vessel)}</p>
       <p id="bean-bowl-result" role="status">{batch
         ? <><strong>{batch.beansGrams} g dry beans.</strong> {potInPot
           ? <>Start at or below <strong>{batch.halfFillMl} mL</strong> in the steel bowl, or the insert’s lower fill limit, to leave room for expansion.</>
