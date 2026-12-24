@@ -14,6 +14,7 @@ import { planBatches, type BatchLimit } from "./batch-plan";
 import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
+import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
 import type { Entry } from "./recipes";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
 
@@ -48,7 +49,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   // pot-card: ultimate-instant-pot-pot-roast
 
-  // pot-card: plain-boiled-chicken
+  "plain-boiled-chicken:6": { cooked: plainChickenCookedIn, thinLiquid: /cold water$/, entry: plainChickenInPot },
 
   // pot-card: garlic-herb-whole-chicken-and-stock
 

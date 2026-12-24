@@ -9,7 +9,7 @@ import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, kore
 import { koreanSeafoodPancakes, koreanSeafoodPancakesId } from "./korean-seafood-pancakes";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoStockToBuy, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
-import { stagedPlainBoiledChicken } from "./plain-boiled-chicken";
+import { potAwarePlainChicken, stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
 import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
 import { potRoastDraft } from "./pot-roast-draft";
@@ -347,6 +347,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: minimumWaterPlainChicken, publishedOn: "2026-11-30" },
       { entry: plainChickenAnyAmount, publishedOn: "2026-12-17" },
       { entry: stagedPlainBoiledChicken(plainChickenAnyAmount), publishedOn: "2026-12-20" },
+      { entry: potAwarePlainChicken, publishedOn: "2026-12-24" },
     ],
   },
   {
