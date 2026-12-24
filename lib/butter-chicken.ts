@@ -446,7 +446,7 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
       `${several ? `Every amount on this card is for one batch, so shop for ${count} batches. Each batch uses` : "Butter in all:"} ${gramText(113 * factor)} (${butterMeasure(113 * factor)})${several ? " of butter" : ""}, split between the sauce and the finish. Cook the rice separately.`,
       !adjusted
         ? `Tomatoes round to whole 28 oz cans within 15%. Everything else follows the raw thigh weight, weighed before trimming, and the stock never drops below the ${pot.minimumLiquidMl} mL the ${pot.short} needs.${extraStockForPot
-          ? ` At this weight that minimum is about ${gramText(extraStockForPot)} more stock than the thighs call for, so the sauce starts thinner and takes longer to reduce.`
+          ? ` ${several ? "In each batch" : "At this weight"} that minimum is about ${gramText(extraStockForPot)} more stock than the thighs call for, so the sauce starts thinner and takes longer to reduce.`
           : ""}`
         : butterChickenAdjustedCookedIn.includes(vesselId)
         ? `December 19, 2026 cooking note: ${cookNote} This is an observed fit, not a guaranteed capacity, so check the loaded pot and hold back more tomato or split the chicken if needed.`
