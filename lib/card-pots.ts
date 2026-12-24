@@ -19,6 +19,7 @@ import type { Entry } from "./recipes";
 import { rotisserieChickenStockCookedIn, rotisserieChickenStockPotSamples } from "./rotisserie-chicken-stock";
 import { greensCookedIn, greensPotSamples } from "./sesame-garlic-greens";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
+import { wholeChickenCookedIn } from "./whole-chicken";
 
 export type PotCard = {
   /** The pots this card has a recorded cook in. A new cook in another pot is added here in a new version. */
@@ -53,7 +54,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   "plain-boiled-chicken:6": { cooked: plainChickenCookedIn, thinLiquid: /cold water$/, entry: plainChickenInPot },
 
-  // pot-card: garlic-herb-whole-chicken-and-stock
+  "garlic-herb-whole-chicken-and-stock:5": { cooked: wholeChickenCookedIn, thinLiquid: /\) (?:water$|cooking liquid from the chicken|additional water)/ },
 
   "korean-sesame-garlic-greens:7": { cooked: greensCookedIn, samples: greensPotSamples },
 

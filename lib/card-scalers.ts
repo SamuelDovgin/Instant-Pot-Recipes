@@ -13,7 +13,7 @@ import { defaultVesselId, type VesselId } from "./vessels";
 import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseBatchChoice, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, bologneseRounds, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
-import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams } from "./whole-chicken";
+import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenInPot, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams, wholeChickenSizeHelp } from "./whole-chicken";
 import { pancakeBlenderLimit, pancakeReferenceGrams, pancakeWeightHelp, scaleWholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
@@ -395,6 +395,13 @@ const scalers: Record<string, CardScaler | undefined> = {
         ? " A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird."
         : pounds < 3.995 ? " This is below the card’s 4 lb chart, so check the temperature early." : ""} ${measures}`;
     },
+  },
+  // Version 5: the same card worked out for the pot it is given (lib/card-pots.ts). One bird is one
+  // batch in every pot, so there is still no batch limit. The help says what the 6 lb size means there.
+  "garlic-herb-whole-chicken-and-stock:5": {
+    ...wholeChicken,
+    scale: (grams, _choice, _plan, vessel) => scaleWholeChickenInPot(grams, vessel),
+    help: (grams, _choice, _plan, vessel) => `Set ${wholeChickenMinutes(grams)} minutes on High. Salt, spices, and directions update as you type, and the stock ingredients stay the same. Tap a highlighted ingredient in the directions to see its amounts. ${wholeChickenSizeHelp(grams, vessel)} ${measures}`,
   },
   "air-fryer-burgers:4": burgers,
   // Version 5: the same input with the list grouped by stage. Loads share one prep, so there is no batch limit.

@@ -3,14 +3,17 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
+import { cardPot, potFit, suggestCardPot } from "../lib/card-pots.ts";
 import { cardScaler } from "../lib/card-scalers.ts";
 import { headingTitle, ingredientGroups, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { scaleFill, vesselIds, vessels } from "../lib/vessels.ts";
 import { gramsPerPound } from "../lib/weight.ts";
 import {
-  scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes,
-  wholeChickenReferenceGrams,
+  scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrispingFat, wholeChickenCookedIn, wholeChickenLargeGrams, wholeChickenLargePounds,
+  wholeChickenLiquid, wholeChickenMinutes, wholeChickenReferenceGrams, wholeChickenWaits,
 } from "../lib/whole-chicken.ts";
+import { assertPotCard, assertPotWording, leadingGrams } from "./helpers/pot-card.mjs";
 import { assertStagedCard, gramWeight } from "./helpers/staged-card.mjs";
 import { weightVaries, withCarcassWeight } from "./helpers/weight-varies.mjs";
 
@@ -20,8 +23,11 @@ const version = (number) => recipe().versions.find((item) => item.number === num
 const grams = (pounds) => pounds * gramsPerPound;
 /** Version 3 for a bird of this many pounds. */
 const staged = (pounds) => ({ ...version(3).entry, ...scaleWholeChickenByStage(grams(pounds)) });
-const markup = (item) => renderToStaticMarkup(createElement(RecipeCard, {
-  recipe: recipe(), version: item, canSave: true, onVersion: () => {}, onEdit: () => {},
+/** Version 5 for a bird of this many pounds in this pot, as the diary shows it. */
+const inPot = (pounds, vesselId) => ({ ...version(5).entry, ...cardScaler(id, 5).scale(grams(pounds), undefined, undefined, vesselId) });
+const helpInPot = (pounds, vesselId) => cardScaler(id, 5).help(grams(pounds), undefined, undefined, vesselId);
+const markup = (item, pots) => renderToStaticMarkup(createElement(RecipeCard, {
+  recipe: recipe(), version: item, canSave: true, onVersion: () => {}, onEdit: () => {}, ...pots ? { pots } : {},
 }));
 const linesOf = (entry) => ingredientLines(entry.ingredients);
 const headings = (entry) => entry.ingredients.filter((item) => headingTitle(item)).map(headingTitle);
@@ -32,7 +38,7 @@ const checkIn = (minutes) => Math.round((minutes + 35) / 5) * 5;
 const without = (entry, keys) => Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key)));
 
 test("Version 3 is the December 20 card, with Version 2's settings and the same weight input", () => {
-  assert.deepEqual(recipe().versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-11-29"], [2, "2026-12-17"], [3, "2026-12-20"], [4, "2026-12-20"]]);
+  assert.deepEqual(recipe().versions.map(({ number, publishedOn }) => [number, publishedOn]), [[1, "2026-11-29"], [2, "2026-12-17"], [3, "2026-12-20"], [4, "2026-12-20"], [5, "2026-12-24"]]);
   const newest = version(3);
   assert.equal(newest.number, 3);
   assert.match(newest.entry.change, /^December 20, 2026: /);
@@ -201,7 +207,7 @@ test("the diary shows the weight input, stage headings, and tappable amounts on 
 });
 
 test("Version 4 lists the crisping fat and is Version 3 everywhere else", () => {
-  const newest = latest(recipe());
+  const newest = version(4);
   assert.equal(newest.number, 4);
   assert.equal(newest.publishedOn, "2026-12-20");
   const { entry } = newest;
@@ -242,4 +248,223 @@ test("Version 4 lists the crisping fat and is Version 3 everywhere else", () => 
       if (!weightVaries.test(item)) assert.match(item, gramWeight, `${weight} g: ${item}`);
     }
   }
+});
+
+// Version 5 (December 24, 2026) knows its pot. The shared checks are in tests/pot-cards.test.mjs.
+
+test("Version 5 is the latest card and is Version 4 in the 6-quart", () => {
+  const newest = latest(recipe());
+  assert.equal(newest.number, 5);
+  assert.equal(newest.publishedOn, "2026-12-24");
+  const { change } = newest.entry;
+  assert.match(change, /^December 24, 2026: Added the pot choice\. .* In the 6-quart the card is unchanged\.$/);
+  assert.ok(entrySchema.safeParse(newest.entry).success);
+  assert.deepEqual({ ...newest.entry, change: "" }, { ...version(4).entry, change: "" });
+  assert.deepEqual(wholeChickenCookedIn, ["pro-6"]);
+  assert.ok(cardScaler(id, 5) && cardPot(id, 5));
+  for (const number of [1, 2, 3, 4]) assert.equal(cardPot(id, number), undefined, `Version ${number}`);
+  // The note's 8-quart figures are typed, because a saved note doesn't change. They match the ones the card works out.
+  assert.ok(change.includes(`The 8-quart needs at least ${vessels["pro-8"].minimumLiquidMl} mL of water under the bird`));
+  assert.ok(change.includes(`has room for all ${Math.round(wholeChickenLiquid("pro-8").stockWater[0] / 236.588)} US cups of water added to the stock`));
+  assert.ok(change.includes(`The largest bird stays at ${wholeChickenLargePounds} lb, the top of the card’s time chart.`));
+});
+
+test("in the 6-quart Version 5 reads exactly as Version 4 for every bird", () => {
+  const four = cardScaler(id, 4);
+  const five = cardScaler(id, 5);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets"]) assert.deepEqual(five[key], four[key], key);
+  // Both edges of the time chart, to the gram, as well as the sweep.
+  const weights = [1811, 1812, 1813, 1814, 1815, grams(4), grams(6), 2721, 2722, 2723, 2724, 2725];
+  for (let weight = 100; weight <= 9000; weight += 37) weights.push(weight);
+  for (const weight of weights) {
+    const { equipment, ...card } = five.scale(weight, undefined, undefined, "pro-6");
+    const { description, ...rest } = card;
+    assert.deepEqual(rest, four.scale(weight), `${weight} g`);
+    assert.deepEqual([equipment, description], [version(4).entry.equipment, version(4).entry.description]);
+    assert.equal(five.help(weight, undefined, undefined, "pro-6"), four.help(weight), `${weight} g help`);
+    // Without a pot the card answers for the 6-quart and leaves the saved equipment line alone.
+    assert.deepEqual(five.scale(weight), card, `${weight} g, no pot`);
+    assert.equal(five.help(weight), four.help(weight), `${weight} g help, no pot`);
+  }
+});
+
+test("Versions 2 to 4 stay the 6-quart card when the diary passes a pot", () => {
+  for (const number of [2, 3, 4]) {
+    const scaler = cardScaler(id, number);
+    for (const pounds of [3, 5.75, 7]) {
+      assert.deepEqual(scaler.scale(grams(pounds), undefined, "tested", "pro-8"), scaler.scale(grams(pounds)), `Version ${number} at ${pounds} lb`);
+      assert.equal(scaler.help(grams(pounds), undefined, "tested", "pro-8"), scaler.help(grams(pounds)), `Version ${number} help at ${pounds} lb`);
+    }
+  }
+});
+
+test("the water under the bird takes the pot's minimum, and the stock takes the room the pot has", () => {
+  const six = wholeChickenLiquid("pro-6");
+  const eight = wholeChickenLiquid("pro-8");
+  assert.deepEqual(six, { water: 475, extraWater: 0, cookingLiquid: [475, 710], stockWater: [1420, 1890], stock: [1900, 2400] });
+  assert.deepEqual(eight, { water: 500, extraWater: 25, cookingLiquid: [500, 735], stockWater: [1890, 1890], stock: [2395, 2425] });
+  assert.deepEqual(wholeChickenLiquid(), six);
+
+  for (const vesselId of vesselIds) {
+    const liquid = wholeChickenLiquid(vesselId);
+    // Method water: the recipe's 475 g, or the pot's minimum when that is more. The stock starts from it.
+    assert.equal(liquid.water, Math.max(475, vessels[vesselId].minimumLiquidMl), vesselId);
+    assert.equal(liquid.cookingLiquid[0], liquid.water, vesselId);
+    // Fill-capped water: the 6-quart's 6–8 US cups by the pot's PC MAX, and never past the recipe's 8.
+    assert.deepEqual(liquid.stockWater, [1420, 1890].map((amount) => Math.min(1890, Math.round(scaleFill(amount, vesselId)))), vesselId);
+  }
+  assert.ok(scaleFill(1420, "pro-8") >= 1890, "what always fits in the 6-quart, carried to the 8-quart, is the recipe's full 8 cups");
+
+  // The card's own list says the same. With all 8 US cups in, at about 1 mL per gram, everything but the
+  // carcass leaves the 8-quart over 1.6 L below PC MAX and the 6-quart under 0.4 L, too little for the bones.
+  const roomForCarcass = (vesselId) => {
+    const inTheStock = ingredientGroups(inPot(5.75, vesselId).ingredients).filter(({ title }) => title === "Pot" || title === "Stock").flatMap(({ lines }) => lines);
+    const solids = inTheStock.filter((line) => !cardPot(id, 5).thinLiquid.test(line) && !weightVaries.test(line)).map(leadingGrams);
+    return vessels[vesselId].pcMaxMl - solids.reduce((total, amount) => total + amount) - wholeChickenLiquid(vesselId).cookingLiquid[1] - 1890;
+  };
+  assert.ok(roomForCarcass("pro-6") > 0 && roomForCarcass("pro-6") < 400, `${roomForCarcass("pro-6")} mL in the 6-quart`);
+  assert.ok(roomForCarcass("pro-8") > 1600, `${roomForCarcass("pro-8")} mL in the 8-quart`);
+});
+
+test("only the water lines change in the 8-quart, and the notes say why", () => {
+  const { thinLiquid } = cardPot(id, 5);
+  const waterLines = (entry) => linesOf(entry).filter((line) => thinLiquid.test(line));
+  const waterIn = {
+    "pro-6": [
+      "475 g (about 2 US cups) water",
+      "About 475–710 g (2–3 US cups) cooking liquid from the chicken, use all remaining liquid",
+      "Up to about 1,420–1,890 g (6–8 US cups) additional water, as space allows",
+    ],
+    "pro-8": [
+      "500 g (about 2⅛ US cups) water",
+      "About 500–735 g (2⅛–3⅛ US cups) cooking liquid from the chicken, use all remaining liquid",
+      "Up to about 1,890 g (8 US cups) additional water, as space allows",
+    ],
+  };
+  for (const pounds of [3, 4, 5.75, 6, 7]) {
+    const [six, eight] = vesselIds.map((vesselId) => inPot(pounds, vesselId));
+    // The water is the same for any bird, and everything that follows the bird is the same in both pots.
+    assert.deepEqual(waterLines(six), waterIn["pro-6"], `${pounds} lb`);
+    assert.deepEqual(waterLines(eight), waterIn["pro-8"], `${pounds} lb`);
+    const rest = (entry) => entry.ingredients.filter((line) => !thinLiquid.test(line));
+    assert.deepEqual(rest(eight), rest(six), `${pounds} lb`);
+    assert.equal(eight.yield, six.yield.replace("8–10 cups stock", "10 cups stock"), `${pounds} lb`);
+    // Tapping the water in the directions shows this pot's amounts.
+    assert.deepEqual([2, 6, 7].map((index) => mentionedLines(eight.steps[index]).at(-1)), waterIn["pro-8"], `${pounds} lb`);
+  }
+
+  const eight = inPot(5.75, "pro-8");
+  assert.equal(eight.equipment, "8-quart Instant Pot Pro, stainless-steel trivet, thermometer, and fine-mesh strainer");
+  assert.equal(eight.yield, "About 1,130–1,590 g meat and 10 cups stock");
+  assert.match(eight.notes, /The searing oil, the 500 g of water, and the stock ingredients stay the same for any bird\. The water under the bird is the 500 mL the 8-quart Pro needs, about 25 g more than the recipe calls for\. It ends up in the stock, so if the stock tastes weak, simmer it uncovered after straining\./);
+  assert.match(eight.notes, /Stock yield is about 2\.4 L \(10 US cups\), because the 8-quart pot has room below PC MAX for all 8 US cups of the added water\. Freeze in roughly/);
+  assert.doesNotMatch(inPot(5.75, "pro-6").notes, /more than the recipe calls for|has room below PC MAX/);
+});
+
+test("the largest bird stays at 6 lb in the 8-quart, and one bird is one batch in both pots", () => {
+  assert.equal(cardScaler(id, 5).batch, undefined);
+  const planned = "The card plans for a bird up to about 6 lb (2,722 g)";
+  const tested = `${planned}, the top of its time chart. That is the size the card is written for, not the most the 8-quart pot holds.`;
+  for (const pounds of [3, 4, 5.75, 6, 6.5, 8]) {
+    const { notes, yield: servings } = inPot(pounds, "pro-8");
+    assert.doesNotMatch(servings, /batch/, `${pounds} lb`);
+    assert.ok(notes.includes(`One bird is one batch: ${tested[0].toLowerCase()}${tested.slice(1)} A bigger bird may fit, but its time is an estimate past the chart. Check that the loaded pot is below PC MAX and judge doneness with the thermometer, or cook two birds one after the other, each with its own water and time.`), `${pounds} lb`);
+    assert.ok(helpInPot(pounds, "pro-8").includes(tested), `${pounds} lb`);
+    assert.doesNotMatch(notes + helpInPot(pounds, "pro-8"), /may not fit/, `${pounds} lb`);
+  }
+  // Past the chart the 8-quart's help calls the time an estimate, where the 6-quart's says the bird may not fit.
+  assert.match(helpInPot(7, "pro-8"), /^Set 42 minutes on High\..* This bird is past the chart, so its time is an estimate\. Check that the loaded pot is below PC MAX and judge doneness with the thermometer\. Spoon and cup measures are approximate\.$/);
+  assert.match(helpInPot(7, "pro-6"), /A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird\./);
+  for (const pounds of [4, 6]) assert.doesNotMatch(helpInPot(pounds, "pro-8"), /past the chart|below the card/, `${pounds} lb`);
+  for (const vesselId of vesselIds) assert.match(helpInPot(3.5, vesselId), /This is below the card’s 4 lb chart, so check the temperature early\./, vesselId);
+});
+
+test("time estimates widen at the top in the 8-quart, and the cook and check-ins stay", () => {
+  const waits = (pounds, vesselId) => Object.values(wholeChickenWaits(grams(pounds), vesselId));
+  // Chicken to pressure, its full natural release, stock to pressure, and its release.
+  const card = [[10, 20], [20, 35], [15, 30], [30, 60]];
+  for (const pounds of [3, 5.75, 6, 7]) assert.deepEqual(waits(pounds, "pro-6"), card, `${pounds} lb`);
+  for (const pounds of [3, 5.75, 6]) assert.deepEqual(waits(pounds, "pro-8"), card.map(([low, high]) => [low, high + 5]), `${pounds} lb`);
+  // A bird past the chart is bigger than any the card has times for, so the top widens again.
+  assert.deepEqual(waits(7, "pro-8"), card.map(([low, high]) => [low, high + 10]));
+
+  const [timeline] = inPot(5.75, "pro-8").notes.split("\n\n");
+  assert.equal(timeline, "Timing from Start (estimates)\nChicken: 10–25 minutes to pressurize, 35 minutes on High for a 5.75 lb bird, then 15 minutes for the timed natural release. Check in at 70 minutes. Allow roughly 20–40 minutes after cooking for full natural release, potentially longer with Keep Warm on.\nStock: about 15–35 minutes to pressurize, 90 minutes on High, then about 30–65 minutes for full natural release. Check in at 2 hours 20 minutes and wait for the float valve.");
+
+  // The cooking day adds what the pot adds to the three waits in it: 15 minutes, or 30 past the chart.
+  const day = (pounds, vesselId) => inPot(pounds, vesselId).description.match(/Budget about (\S+) hours on cooking day/)[1];
+  assert.deepEqual([day(5.75, "pro-6"), day(7, "pro-6"), day(5.75, "pro-8"), day(6, "pro-8"), day(7, "pro-8")], ["4", "4", "4¼", "4¼", "4½"]);
+
+  for (const pounds of [3, 4, 5, 5.75, 6, 7, 8]) {
+    const [six, eight] = vesselIds.map((vesselId) => inPot(pounds, vesselId));
+    assert.equal(eight.minutes, wholeChickenMinutes(grams(pounds)), `${pounds} lb`);
+    // The directions carry the program, the release, and both check-ins, and read the same in both pots.
+    assert.deepEqual(eight.steps.map(plainStep), six.steps.map(plainStep), `${pounds} lb`);
+    const same = (entry) => without(entry, ["description", "yield", "equipment", "ingredients", "steps", "notes"]);
+    assert.deepEqual(same(eight), same(six), `${pounds} lb`);
+    for (const entry of [six, eight]) {
+      assert.ok(plainStep(entry.steps[3]).endsWith(`set a ${checkIn(entry.minutes)}-minute phone check-in.`), `${pounds} lb`);
+      assert.ok(entry.notes.includes(`Check in at ${checkIn(entry.minutes)} minutes.`), `${pounds} lb`);
+      assert.ok(entry.notes.includes("Check in at 2 hours 20 minutes and wait for the float valve."), `${pounds} lb`);
+    }
+  }
+});
+
+test("Version 5 is a complete staged card in both pots at every size", () => {
+  for (const vesselId of vesselIds) {
+    for (const pounds of [1, 2.5, 3, 4, 5, 5.75, 6, 6.5, 7, 8, 12]) {
+      const entry = inPot(pounds, vesselId);
+      const label = `whole chicken v5 at ${pounds} lb, ${vesselId}`;
+      assertStagedCard(withCarcassWeight(entry), label);
+      assertPotCard(entry, vesselId, cardPot(id, 5), label);
+      assertPotWording(helpInPot(pounds, vesselId), vesselId, `${label}, help`);
+      assert.deepEqual(headings(entry), ["Dry brine", "Rub and sear", "Pot", "Crisp", "Stock"], label);
+      assert.doesNotMatch([...entry.ingredients, ...entry.steps, entry.notes, entry.yield, entry.description].join("\n"), /NaN|undefined|Infinity/, label);
+    }
+  }
+  // assertPotCard holds each thin-liquid line to the pot's minimum, so the water of both cooks has to be among them.
+  const { thinLiquid } = cardPot(id, 5);
+  assert.equal(linesOf(inPot(5.75, "pro-8")).filter((line) => thinLiquid.test(line)).length, 3);
+});
+
+test("a bird on the chart is one batch in either pot, so the card suggests the one it was cooked in", () => {
+  const cookedHere = { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." };
+  assert.deepEqual(suggestCardPot(id, 5, vesselIds), cookedHere);
+  for (const pounds of [3, 4, 5.75, 6]) {
+    assert.deepEqual(suggestCardPot(id, 5, vesselIds, grams(pounds)), cookedHere, `${pounds} lb`);
+    assert.deepEqual(potFit(id, 5, "pro-6", grams(pounds)), { count: 1, adjusted: false, cooked: true }, `${pounds} lb`);
+    assert.deepEqual(potFit(id, 5, "pro-8", grams(pounds)), { count: 1, adjusted: false, cooked: false }, `${pounds} lb`);
+  }
+  // A cook with one pot gets that pot for any bird.
+  for (const vesselId of vesselIds) {
+    for (const pounds of [3, 5.75, 8]) assert.equal(suggestCardPot(id, 5, [vesselId], grams(pounds)).id, vesselId, `${pounds} lb`);
+  }
+});
+
+test("the diary shows the pot row with both pots and works the card out for the 8-quart alone", () => {
+  // One 6-quart pot: the card opens as Version 4 did, with no pot row.
+  const six = markup(version(5));
+  assert.doesNotMatch(six, /id="pot-title"/);
+  assert.ok(six.includes("<strong>Equipment</strong> 6-quart Instant Pot Pro, stainless-steel trivet, thermometer, and fine-mesh strainer"));
+  assert.ok(six.includes("475 g (about 2 US cups) water"));
+
+  // Both pots: the 6-quart is suggested, and the card still opens as it was.
+  const both = markup(version(5), [...vesselIds]);
+  assert.match(both, /<h4 id="pot-title">Pot<\/h4>/);
+  assert.match(both, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
+  assert.match(both, /aria-pressed="false">8-quart Pro<\/button>/);
+  assert.ok(both.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(both.includes("475 g (about 2 US cups) water"));
+  assert.doesNotMatch(both, /Not yet cooked in|Batch plan/);
+
+  // Only the 8-quart: its water, its times, and the note about estimates. 35 minutes is no short cook, so no trial note.
+  const eight = markup(version(5), ["pro-8"]);
+  assert.match(eight, /<h4 id="pot-title">Pot<\/h4>/);
+  assert.ok(eight.includes("This card is worked out for the 8-quart Pro, the pot you have."));
+  assert.ok(eight.includes("Not yet cooked in the 8-quart Pro. The amounts are worked out from the 6-quart Pro card with the 8-quart’s 500 mL minimum and its fill lines"));
+  assert.ok(eight.includes("<strong>Equipment</strong> 8-quart Instant Pot Pro, stainless-steel trivet, thermometer, and fine-mesh strainer"));
+  for (const words of ["500 g (about 2⅛ US cups) water", "Up to about 1,890 g (8 US cups) additional water, as space allows", "About 1,130–1,590 g meat and 10 cups stock", "Budget about 4¼ hours on cooking day", helpInPot(5.75, "pro-8")]) {
+    assert.ok(eight.includes(words), words);
+  }
+  assert.doesNotMatch(eight, /pot-suggested|Batch plan|This is a short cook/);
 });

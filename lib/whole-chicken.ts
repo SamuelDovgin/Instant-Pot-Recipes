@@ -1,6 +1,7 @@
-import { aboutGrams, cloveCount, gramText, gramsWithSpoons, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
+import { aboutGrams, cloveCount, cupMeasure, gramNumber, gramText, gramsWithSpoons, kitchenNumber, poundNumber, spoonMeasure } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
+import { defaultVesselId, minuteRange, potEquipment, potMinutes, scaleFill, vessels, type MinuteRange, type VesselId } from "./vessels";
 import { gramsPerPound } from "./weight";
 import { wholeChickenStockDraft } from "./whole-chicken-stock-draft";
 
@@ -134,12 +135,88 @@ export const wholeChickenStockByWeight: Entry = {
 /** About 6 lb (2,722 g), the top of the card's chart. A bigger bird may not fit below PC MAX with the trivet, aromatics, and water. */
 export const wholeChickenLargeGrams = Math.round(wholeChickenLargePounds * gramsPerPound);
 
-export function scaleWholeChickenByStage(birdGrams: number) {
+// Version 5 (December 24, 2026) works the card out for the pot it is cooked in, so the staged card
+// below takes its water, its waits, and what it says about the largest bird from the pot. Versions 3
+// and 4 always ask for the 6-quart. The bird sets the salt, the spices, and the High time, and one
+// carcass gets the same vegetables, whatever the pot. The water does three jobs:
+// - Under the trivet it only has to build pressure: the card's 475 g, or the pot's minimum when that is more.
+// - Once the bird is out, that water and the bird's juices are the cooking liquid the stock starts from.
+// - Over the carcass the recipe wants up to 8 US cups, "as space allows". In the 6-quart the fill line
+//   decides between 6 and 8, so the amount follows the pot's PC MAX and stops at the recipe's 8,
+//   because more water would only thin the stock from the same bones.
+
+/** The pots this card has a recorded cook in. */
+export const wholeChickenCookedIn: readonly VesselId[] = ["pro-6"];
+
+type GramRange = readonly [low: number, high: number];
+const trivetWaterGrams = 475;
+const cookingLiquidGrams: GramRange = [475, 710];
+const stockWaterGrams: GramRange = [1420, 1890];
+const stockYieldGrams: GramRange = [1900, 2400];
+const gramsPerUsCup = 236.588;
+
+const eachEnd = ([low, high]: GramRange, change: (grams: number, end: 0 | 1) => number): GramRange => [change(low, 0), change(high, 1)];
+
+/** A range as the card writes it, such as "6–8", or one figure when both ends read the same. */
+function rangeText([low, high]: GramRange, write: (grams: number) => string) {
+  const [from, to] = [write(low), write(high)];
+  return from === to ? from : `${from}–${to}`;
+}
+
+/** The water that goes into this pot and the stock that comes out, in grams (1 g is about 1 mL). */
+export function wholeChickenLiquid(vesselId: VesselId = defaultVesselId) {
+  const water = Math.max(trivetWaterGrams, vessels[vesselId].minimumLiquidMl);
+  const extraWater = water - trivetWaterGrams;
+  const stockWater = eachEnd(stockWaterGrams, (grams) => Math.min(Math.round(scaleFill(grams, vesselId)), stockWaterGrams[1]));
+  return {
+    water,
+    /** What the pot's minimum adds to the recipe's 475 g. */
+    extraWater,
+    cookingLiquid: eachEnd(cookingLiquidGrams, (grams) => grams + extraWater),
+    stockWater,
+    /** The strained stock is the liquid that went in, less what the solids keep, so each end moves with that liquid. */
+    stock: eachEnd(stockYieldGrams, (grams, end) => grams + extraWater + stockWater[end] - stockWaterGrams[end]),
+  };
+}
+
+/** Past the top of the card's time chart. A bird entered as 6 lb is still on it. */
+const isPastChart = (birdGrams: number) => birdGrams / gramsPerPound > wholeChickenLargePounds + 0.005;
+
+/** The card's estimated waits, in minutes: from Start to pressure, and a full natural release after the cook. */
+const cardWaits: Record<"chickenToPressure" | "chickenRelease" | "stockToPressure" | "stockRelease", MinuteRange> = {
+  chickenToPressure: [10, 20],
+  chickenRelease: [20, 35],
+  stockToPressure: [15, 30],
+  stockRelease: [30, 60],
+};
+const timedReleaseMinutes = 15;
+
+/** The waits in this pot. A bird past the chart is a bigger batch than the card has times for, in both cooks. */
+export function wholeChickenWaits(birdGrams: number, vesselId: VesselId = defaultVesselId) {
+  const inPot = (range: MinuteRange) => potMinutes(range, vesselId, wholeChickenCookedIn, isPastChart(birdGrams));
+  return {
+    chickenToPressure: inPot(cardWaits.chickenToPressure),
+    chickenRelease: inPot(cardWaits.chickenRelease),
+    stockToPressure: inPot(cardWaits.stockToPressure),
+    stockRelease: inPot(cardWaits.stockRelease),
+  };
+}
+
+const largestBird = `${wholeChickenLargePounds} lb (${wholeNumber.format(wholeChickenLargeGrams)} g)`;
+
+/** Versions 3 to 5: the card for this bird, grouped by stage, in this pot. */
+function stagedCard(birdGrams: number, vesselId: VesselId) {
+  const { minimumLiquidMl, pot, short } = vessels[vesselId];
+  const liquid = wholeChickenLiquid(vesselId);
+  const waits = wholeChickenWaits(birdGrams, vesselId);
   const factor = birdGrams / wholeChickenReferenceGrams;
   const pounds = poundNumber(birdGrams / gramsPerPound);
   const minutes = wholeChickenMinutes(birdGrams);
-  const checkIn = Math.round((minutes + 35) / 5) * 5;
+  // The check-in comes from the card's own range, so it stays put in a pot whose range is wider.
+  const checkIn = Math.round((cardWaits.chickenToPressure[1] + minutes + timedReleaseMinutes) / 5) * 5;
   const meat = (amount: number) => wholeNumber.format(Math.max(10, Math.round((amount * factor) / 10) * 10));
+  const cups = (grams: number) => kitchenNumber(grams / gramsPerUsCup, 8);
+  const stockCups = rangeText(liquid.stock, (grams) => wholeNumber.format(grams / gramsPerUsCup));
 
   const bird = `${gramText(birdGrams)} (${pounds} lb) whole chicken, fully thawed`;
   const salt = `${gramsWithSpoons(15 * factor, 2.5 * factor, true)} iodized granulated salt, less if the chicken is already brined`;
@@ -159,10 +236,10 @@ export function scaleWholeChickenByStage(birdGrams: number) {
 
   const onion = `${gramText(150 * factor)} (about ${kitchenNumber(Math.max(0.25, factor), 4)} medium) yellow onion, roughly chopped`;
   const garlic = `${aboutGrams(18 * factor)} (${cloveCount(6 * factor)}) garlic, crushed`;
-  const water = "475 g (about 2 US cups) water";
+  const water = `${gramText(liquid.water)} (about ${cupMeasure(liquid.water / gramsPerUsCup)}) water`;
 
   const carcass = "All bones, cartilage, skin, and trimmings from 1 cooked chicken (weight varies; weigh them together to record it)";
-  const cookingLiquid = "About 475–710 g (2–3 US cups) cooking liquid from the chicken, use all remaining liquid";
+  const cookingLiquid = `About ${rangeText(liquid.cookingLiquid, gramNumber)} g (${rangeText(liquid.cookingLiquid, cups)} US cups) cooking liquid from the chicken, use all remaining liquid`;
   const stockOnion = "200 g (about 1 large) yellow onion, roughly chopped";
   const carrots = "200 g (about 2–3 medium) carrots, roughly chopped";
   const celery = "160 g (about 4 stalks) celery, roughly chopped";
@@ -170,7 +247,7 @@ export function scaleWholeChickenByStage(birdGrams: number) {
   const bayLeaves = "About 0.3 g (2 dried bay leaves)";
   const peppercorns = "About 2 g (1 tsp) whole black peppercorns";
   const parsley = "15 g (about ½ small bunch) fresh parsley (optional)";
-  const moreWater = "Up to about 1,420–1,890 g (6–8 US cups) additional water, as space allows";
+  const moreWater = `Up to about ${rangeText(liquid.stockWater, gramNumber)} g (${rangeText(liquid.stockWater, cups)} US cups) additional water, as space allows`;
 
   const steps = [
     `Chicken · Dry-brine. Remove the giblets and neck. Reserve the neck, heart, and gizzard for the stock and leave out the liver. Pat ${mention("the bird", [bird])} dry without rinsing. Spread ${mention("the salt", [salt])} across the skin, beneath accessible breast skin, and lightly inside the cavity. Refrigerate the chicken uncovered on a wire rack over a rimmed tray on the bottom shelf for 12–24 hours at 40°F (4°C) or below. For same-day cooking, add the salt with the seasonings.`,
@@ -185,8 +262,13 @@ export function scaleWholeChickenByStage(birdGrams: number) {
     wholeChickenStock.steps[9],
   ];
 
+  // The 6-quart's largest bird is the one that fits. In another pot it is only the size the card is written for: the card records no dated cook at 6 lb.
+  const largest = vesselId === defaultVesselId
+    ? `the card plans for a bird up to about ${largestBird}, the top of its time chart, in the ${pot}. A bigger bird may not fit below PC MAX with the trivet, aromatics, and water, so choose a smaller one, or cook two birds one after the other, each with its own water and time.`
+    : `the card plans for a bird up to about ${largestBird}, the top of its time chart. That is the size the card is written for, not the most the ${pot} holds. A bigger bird may fit, but its time is an estimate past the chart. Check that the loaded pot is below PC MAX and judge doneness with the thermometer, or cook two birds one after the other, each with its own water and time.`;
+
   return {
-    yield: `About ${meat(1130)}–${meat(1590)} g meat and 8–10 cups stock`,
+    yield: `About ${meat(1130)}–${meat(1590)} g meat and ${stockCups} cups stock`,
     minutes,
     ingredients: [
       ingredientHeading("Dry brine"), bird, salt,
@@ -196,11 +278,23 @@ export function scaleWholeChickenByStage(birdGrams: number) {
     ],
     steps,
     notes: [
-      `Timing from Start (estimates)\nChicken: 10–20 minutes to pressurize, ${minutes} minutes on High for a ${pounds} lb bird, then 15 minutes for the timed natural release. Check in at ${checkIn} minutes. Allow roughly 20–35 minutes after cooking for full natural release, potentially longer with Keep Warm on.\nStock: about 15–30 minutes to pressurize, 90 minutes on High, then about 30–60 minutes for full natural release. Check in at 2 hours 20 minutes and wait for the float valve.`,
-      `Scaling: enter the whole bird’s weight. The salt, spices, rubbing oil, and chicken aromatics follow it, and the High time is about 6 minutes per pound. That is a starting time, so judge doneness with the thermometer. The searing oil, the 475 g of water, and the stock ingredients stay the same for any bird. One bird is one batch: the card plans for a bird up to about ${wholeChickenLargePounds} lb (${wholeNumber.format(wholeChickenLargeGrams)} g), the top of its time chart, in the 6-quart pot. A bigger bird may not fit below PC MAX with the trivet, aromatics, and water, so choose a smaller one, or cook two birds one after the other, each with its own water and time.`,
-      "Stock yield is about 1.9–2.4 L (8–10 US cups). Freeze in roughly 240 g and 475 g (1- and 2-cup) portions. You can skim the hardened fat after chilling. For a future batch with more body, try about 450 g (1 lb) of wings, backs, or feet if they fit below PC MAX.",
+      `Timing from Start (estimates)\nChicken: ${minuteRange(waits.chickenToPressure)} minutes to pressurize, ${minutes} minutes on High for a ${pounds} lb bird, then ${timedReleaseMinutes} minutes for the timed natural release. Check in at ${checkIn} minutes. Allow roughly ${minuteRange(waits.chickenRelease)} minutes after cooking for full natural release, potentially longer with Keep Warm on.\nStock: about ${minuteRange(waits.stockToPressure)} minutes to pressurize, 90 minutes on High, then about ${minuteRange(waits.stockRelease)} minutes for full natural release. Check in at 2 hours 20 minutes and wait for the float valve.`,
+      `Scaling: enter the whole bird’s weight. The salt, spices, rubbing oil, and chicken aromatics follow it, and the High time is about 6 minutes per pound. That is a starting time, so judge doneness with the thermometer. The searing oil, the ${gramText(liquid.water)} of water, and the stock ingredients stay the same for any bird. ${liquid.extraWater
+        ? `The water under the bird is the ${minimumLiquidMl} mL the ${short} needs, about ${gramText(liquid.extraWater)} more than the recipe calls for. It ends up in the stock, so if the stock tastes weak, simmer it uncovered after straining. `
+        : ""}One bird is one batch: ${largest}`,
+      `Stock yield is about ${rangeText(liquid.stock, (grams) => (grams / 1000).toFixed(1))} L (${stockCups} US cups)${liquid.stockWater[0] === stockWaterGrams[1]
+        ? `, because the ${pot} has room below PC MAX for all ${cups(liquid.stockWater[1])} US cups of the added water`
+        : ""}. Freeze in roughly 240 g and 475 g (1- and 2-cup) portions. You can skim the hardened fat after chilling. For a future batch with more body, try about 450 g (1 lb) of wings, backs, or feet if they fit below PC MAX.`,
     ].join("\n\n"),
   };
+}
+
+/**
+ * Version 3, always the 6-quart card. The diary calls a registered scale function with a choice, a
+ * plan, and a pot after the weight, so this one and Version 4's take only the weight.
+ */
+export function scaleWholeChickenByStage(birdGrams: number) {
+  return stagedCard(birdGrams, defaultVesselId);
 }
 
 export const stagedWholeChicken: Entry = {
@@ -213,8 +307,8 @@ export const stagedWholeChicken: Entry = {
 // asked for without an amount: about 7 g (1½ tsp) of avocado oil or melted butter for the
 // 5.75 lb bird, half the rubbing oil, following the bird's weight like the rub. Everything
 // else is Version 3's.
-export function scaleWholeChickenWithCrispingFat(birdGrams: number) {
-  const staged = scaleWholeChickenByStage(birdGrams);
+function crispingCard(birdGrams: number, vesselId: VesselId) {
+  const staged = stagedCard(birdGrams, vesselId);
   const factor = birdGrams / wholeChickenReferenceGrams;
   const crispingFat = `${gramsWithSpoons(7 * factor, 1.5 * factor)} avocado oil or melted butter, for brushing (optional)`;
   const brush = "brush lightly with oil or melted butter";
@@ -234,8 +328,51 @@ export function scaleWholeChickenWithCrispingFat(birdGrams: number) {
   };
 }
 
+export function scaleWholeChickenWithCrispingFat(birdGrams: number) {
+  return crispingCard(birdGrams, defaultVesselId);
+}
+
 export const wholeChickenWithCrispingFat: Entry = {
   ...stagedWholeChicken,
   ...scaleWholeChickenWithCrispingFat(wholeChickenReferenceGrams),
   change: "December 20, 2026: Listed the fat for the optional crisping step under a new Crisp heading: about 7 g (1½ tsp) avocado oil or melted butter for this bird, following its weight. Tap it in the crisping step to see the amount. The food, the 6 minutes per pound, and the timeline are unchanged.",
+};
+
+/** The description's "about 4 hours", and the waits it counts. The bird gets the timed release, so its full release isn't one. */
+const cookingDayMinutes = 240;
+const cookingDayWaits = ["chickenToPressure", "stockToPressure", "stockRelease"] as const;
+
+/**
+ * Version 5: Version 4's card worked out for the pot the cook chose. In the 6-quart, and without a
+ * pot, it reads the same as Version 4.
+ */
+export function scaleWholeChickenInPot(birdGrams: number, chosenVessel?: VesselId) {
+  const vesselId = chosenVessel ?? defaultVesselId;
+  const waits = wholeChickenWaits(birdGrams, vesselId);
+  // The day grows by what this pot adds to the top of each wait in it.
+  const cookingDay = cookingDayWaits.reduce((total, wait) => total + waits[wait][1] - cardWaits[wait][1], cookingDayMinutes);
+  return {
+    ...chosenVessel ? { equipment: potEquipment(wholeChickenStock.equipment, chosenVessel) } : {},
+    description: `Cook a seasoned whole chicken first, then use the carcass and drippings for a second pressure cycle. Budget about ${kitchenNumber(cookingDay / 60, 4)} hours on cooking day, plus the optional overnight dry brine.`,
+    ...crispingCard(birdGrams, vesselId),
+  };
+}
+
+/** What Version 5's weight input says about a bird this size in this pot. */
+export function wholeChickenSizeHelp(birdGrams: number, vesselId: VesselId = defaultVesselId) {
+  const { pot } = vessels[vesselId];
+  const plansFor = `The card plans for a bird up to about ${largestBird}`;
+  const small = birdGrams / gramsPerPound < 3.995 ? " This is below the card’s 4 lb chart, so check the temperature early." : "";
+  if (vesselId === defaultVesselId) {
+    return `${plansFor} in the ${pot}.${isPastChart(birdGrams) ? " A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird." : small}`;
+  }
+  return `${plansFor}, the top of its time chart. That is the size the card is written for, not the most the ${pot} holds.${isPastChart(birdGrams)
+    ? " This bird is past the chart, so its time is an estimate. Check that the loaded pot is below PC MAX and judge doneness with the thermometer."
+    : small}`;
+}
+
+export const potAwareWholeChicken: Entry = {
+  ...wholeChickenWithCrispingFat,
+  ...scaleWholeChickenInPot(wholeChickenReferenceGrams, defaultVesselId),
+  change: "December 24, 2026: Added the pot choice. The card works out the water under the bird, the water and yield of the stock, and the time estimates for the 6-quart or the 8-quart Instant Pot Pro. The 8-quart needs at least 500 mL of water under the bird and has room for all 8 US cups of water added to the stock. The largest bird stays at 6 lb, the top of the card’s time chart. The 8-quart figures are calculated and stay estimates until a cook in it is recorded. In the 6-quart the card is unchanged.",
 };
