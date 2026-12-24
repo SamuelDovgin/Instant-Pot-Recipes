@@ -289,7 +289,7 @@ export const butterChickenBatchLimit: BatchLimit = {
 // that number are separate here: the stock follows the thighs and never drops below the pot's own
 // minimum. The one-pot limits come from Version 8's load model with the pot's fill budget.
 
-/** The pots this card has a recorded cook in. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. */
 export const butterChickenCookedIn: readonly VesselId[] = ["pro-6"];
 /** The pots with a recorded cook of the adjusted batch: 5.3 lb in the 6-quart on December 19, 2026. */
 export const butterChickenAdjustedCookedIn: readonly VesselId[] = ["pro-6"];

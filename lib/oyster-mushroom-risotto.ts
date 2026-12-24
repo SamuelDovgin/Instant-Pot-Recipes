@@ -1033,7 +1033,7 @@ export const oysterMushroomRisottoHigherLiquid: Entry = {
 // reaches its minimum thin liquid. A weight between them that fits both pots has the same food and
 // directions in each, and only the time estimates differ.
 
-/** The pots this card has a recorded cook in. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. */
 export const risottoCookedIn: readonly VesselId[] = ["pro-6"];
 
 /**

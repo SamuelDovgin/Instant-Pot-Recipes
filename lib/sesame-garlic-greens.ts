@@ -351,7 +351,7 @@ export function greensRoundsSummary(rawGrams: number) {
 // size, so they stay as cooked in the 6-quart, and another pot's card differs only where it names
 // the pot.
 
-/** The pots this card has been cooked in. Its versions carry no dated cook, so add a pot here only with one. */
+/** The pots whose figures are this card's own: the 6-quart it is written for. Its versions carry no dated cook, so add a pot here only with one. */
 export const greensCookedIn: readonly VesselId[] = ["pro-6"];
 
 /** Versions 6 and 7. Version 6 never passes a pot, and in the 6-quart Version 7 reads the same. */

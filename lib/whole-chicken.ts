@@ -145,7 +145,7 @@ export const wholeChickenLargeGrams = Math.round(wholeChickenLargePounds * grams
 //   decides between 6 and 8, so the amount follows the pot's PC MAX and stops at the recipe's 8,
 //   because more water would only thin the stock from the same bones.
 
-/** The pots this card has a recorded cook in. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. */
 export const wholeChickenCookedIn: readonly VesselId[] = ["pro-6"];
 
 type GramRange = readonly [low: number, high: number];

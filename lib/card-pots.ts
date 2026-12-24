@@ -14,6 +14,7 @@ import { planBatches, type BatchLimit } from "./batch-plan";
 import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
+import { koreanOxtailSoupCookedIn } from "./korean-oxtail-soup";
 import { beanPotLimit, beanPotPlan, beanThinLiquid, mexicanPintoBeansCookedIn, mexicanPintoBeansPotSamples } from "./mexican-pinto-beans";
 import { risottoCookedIn } from "./oyster-mushroom-risotto";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
@@ -87,7 +88,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   "oyster-mushroom-risotto:14": { cooked: risottoCookedIn, thinLiquid: /low-sodium chicken stock$/ },
 
-  // pot-card: korean-oxtail-soup
+  "korean-oxtail-soup:10": { cooked: koreanOxtailSoupCookedIn, thinLiquid: /(?:cold|fresh) water(?!, enough to cover)/ },
 
   "rotisserie-chicken-carcass-stock:3": { cooked: rotisserieChickenStockCookedIn, thinLiquid: /cold water$/, samples: rotisserieChickenStockPotSamples },
 };

@@ -4,12 +4,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
 import { batchPlanHelp, batchPlanLabel, planBatches } from "../lib/batch-plan.ts";
-import { cardScaler } from "../lib/card-scalers.ts";
+import { cardPot, potFit, suggestCardPot } from "../lib/card-pots.ts";
+import { cardScaler, openingPlan } from "../lib/card-scalers.ts";
 import { koreanOxtailSoupDraft, koreanOxtailSoupRedRadishDraft, koreanOxtailSoupServeFirstDraft } from "../lib/korean-oxtail-soup-draft.ts";
-import { koreanOxtailSoupId, oxtailAdjustedPotGrams, oxtailBatchChoice, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "../lib/korean-oxtail-soup.ts";
+import { koreanOxtailSoupCookedIn, koreanOxtailSoupId, oxtailAdjustedPotGrams, oxtailBatchChoice, oxtailBatches, oxtailBatchLimit, oxtailOnePotGrams, oxtailPotLimit, oxtailReferenceGrams, oxtailScalerVersion, scaleKoreanOxtailSoup, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "../lib/korean-oxtail-soup.ts";
 import { ingredientGroups, ingredientHeading, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { vessels } from "../lib/vessels.ts";
 import { gramsPerPound } from "../lib/weight.ts";
+import { assertPotCard } from "./helpers/pot-card.mjs";
 import { assertStagedCard } from "./helpers/staged-card.mjs";
 
 const oxtailSoup = () => starterRecipes.find(({ id }) => id === koreanOxtailSoupId);
@@ -72,16 +75,17 @@ test("the oxtail card opens on the scaled whole-package recipe and keeps the ear
     [7, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [8, "2026-12-20", "Korean oxtail soup with red radishes (kkori gomtang)"],
     [9, "2026-12-23", "Korean oxtail soup with red radishes (kkori gomtang)"],
+    [10, "2026-12-24", "Korean oxtail soup with red radishes (kkori gomtang)"],
   ]);
-  assert.equal(latest(recipe).number, 9);
-  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft, 8: koreanOxtailSoupServeFirstDraft, 9: koreanOxtailSoupServeFirstDraft };
+  assert.equal(latest(recipe).number, 10);
+  const redRadishDrafts = { 5: koreanOxtailSoupRedRadishDraft, 6: koreanOxtailSoupServeFirstDraft, 7: koreanOxtailSoupServeFirstDraft, 8: koreanOxtailSoupServeFirstDraft, 9: koreanOxtailSoupServeFirstDraft, 10: koreanOxtailSoupServeFirstDraft };
   for (const { number, entry } of recipe.versions) {
     assert.equal(entry.draft, redRadishDrafts[number] ?? koreanOxtailSoupDraft, `Version ${number}`);
     assert.ok(entry.change.length > 0);
   }
-  // The older weight input is wired in the diary for Versions 4–6 only. Versions 7–9 have their own CardScalers.
-  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined, undefined, undefined]);
-  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true, true, true]);
+  // The older weight input is wired in the diary for Versions 4–6 only. Versions 7–10 have their own CardScalers.
+  assert.deepEqual(recipe.versions.map(({ number }) => oxtailScalerVersion(number)), [undefined, undefined, undefined, 4, 5, 6, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(recipe.versions.map(({ number }) => Boolean(cardScaler(koreanOxtailSoupId, number))), [false, false, false, false, false, false, true, true, true, true]);
 });
 
 test("each oxtail version's settings, directions, and timing notes agree", () => {
@@ -781,4 +785,270 @@ test("Version 9 stays staged and in agreement in both plans, and the split is Ve
     }
   }
   assert.deepEqual(scaleKoreanOxtailSoupWithBatchChoice(2300.0000001, "adjusted"), scaleKoreanOxtailSoupWithBatchChoice(2300, "adjusted"));
+});
+
+// Version 10 (December 24, 2026): Version 9 worked out for the pot the cook picks.
+const bothPots = ["pro-6", "pro-8"];
+const bothPlans = ["tested", "adjusted"];
+const inPot = (grams, vesselId, plan = "tested") => ({ ...versionEntry(10), ...cardScaler(koreanOxtailSoupId, 10).scale(grams, undefined, plan, vesselId) });
+const firstWater = (card) => ingredientLines(card.ingredients).find((text) => /cold water(?!, enough to cover)/.test(text));
+const secondWater = (card) => line(card, "fresh water");
+/** The fill the card plans for: the 1,955 g package at 1.1 mL per gram with 1,800 mL of water in the 6-quart, scaled to the pot's PC MAX line. */
+const potFill = (vesselId) => (1.1 * oxtailReferenceGrams + 1800) * vessels[vesselId].pcMaxMl / vessels["pro-6"].pcMaxMl;
+// From a very small batch to many, with both sides of each size where the 8-quart card changes.
+const potWeights = [50, 200, 349, 350, 454, 543, 544, 800, 978, 1361, 1700, 1733, 1734, 1955, 1982, 1983, 2000, 2001, packGrams, 2300, 2301, 2420, 2421, 2666, 2667, 2900, 3000, 3001, 4000, 5000, 5332, 5333, 6000, 8000, 9000, 25000];
+
+test("Version 10 is the latest oxtail card, and in the 6-quart it reads exactly as Version 9", () => {
+  const ten = latest(oxtailSoup());
+  const nine = cardScaler(koreanOxtailSoupId, 9);
+  const scaler = cardScaler(koreanOxtailSoupId, 10);
+  assert.deepEqual([ten.number, ten.publishedOn], [10, "2026-12-24"]);
+  assert.deepEqual({ ...ten.entry, change: "" }, { ...versionEntry(9), change: "" });
+  assert.deepEqual(koreanOxtailSoupCookedIn, ["pro-6"]);
+  assert.deepEqual([cardPot(koreanOxtailSoupId, 10).cooked, cardPot(koreanOxtailSoupId, 9)], [["pro-6"], undefined]);
+
+  assert.deepEqual(oxtailPotLimit("pro-6"), oxtailBatchChoice);
+  assert.deepEqual([scaler.batch(), scaler.batch(undefined, "pro-6")], [nine.batch(), nine.batch()]);
+  for (const key of ["ingredient", "label", "defaultGrams", "defaultUnit", "fallback", "presets", "help"]) assert.deepEqual(scaler[key], nine[key], key);
+  // No adjusted cook has been recorded in any pot, so the card opens on the split in all of them.
+  for (const vesselId of bothPots) assert.equal(openingPlan(scaler, vesselId), "tested", vesselId);
+
+  const weights = [...potWeights, 2000.0000001, 2300.0000001];
+  for (let grams = 100; grams <= 9000; grams += 37) weights.push(grams);
+  for (const grams of weights) {
+    for (const plan of [undefined, ...bothPlans]) {
+      const before = nine.scale(grams, undefined, plan);
+      assert.deepEqual(scaler.scale(grams, undefined, plan, "pro-6"), before, `${grams} g, ${plan}`);
+      assert.deepEqual(scaler.scale(grams, undefined, plan), before, `${grams} g, ${plan}, no pot given`);
+      // The earlier version stays a 6-quart card even when the diary hands it another pot.
+      assert.deepEqual(nine.scale(grams, undefined, plan, "pro-8"), before, `${grams} g, ${plan}, Version 9`);
+    }
+  }
+});
+
+test("Version 10's note gives the 8-quart figures the card works out", () => {
+  const { change } = versionEntry(10);
+  const eight = oxtailPotLimit("pro-8");
+  const pounds = (grams) => Math.floor(grams / gramsPerPound * 10) / 10;
+  assert.match(change, /^December 24, 2026: Added the pot choice\. .* The 8-quart figures are calculated and stay estimates until a cook in it is recorded\. In the 6-quart the card is unchanged\.$/);
+  assert.ok(change.includes(`The 8-quart needs at least ${vessels["pro-8"].minimumLiquidMl} mL of water in each cook and holds about ${pounds(eight.maxGrams)} lb of oxtail as written, or ${pounds(eight.adjusted.maxGrams)} lb adjusted.`));
+  assert.ok(change.length <= 500, String(change.length));
+});
+
+test("the 8-quart holds what the card's own fill estimate allows at its PC MAX line", () => {
+  const { maxGrams, reason, adjusted } = oxtailPotLimit("pro-8");
+  assert.deepEqual([maxGrams, adjusted.maxGrams], [2666, 3000]);
+  // As written, the oxtail and its water grow together, so the limit is the 6-quart's 2 kg times the ratio of the fill lines.
+  assert.equal(maxGrams, Math.floor(oxtailOnePotGrams * potFill("pro-8") / potFill("pro-6")));
+  // Adjusted, a gram of oxtail takes 1.1 mL plus its share of the 1,200 mL the notes aim for at least. The limit is rounded down to 100 g.
+  const load = (grams, vesselId) => 1.1 * grams + Math.max(vessels[vesselId].minimumLiquidMl, 1200 * grams / oxtailReferenceGrams);
+  for (const vesselId of bothPots) {
+    const most = oxtailPotLimit(vesselId).adjusted.maxGrams;
+    assert.ok(load(most, vesselId) <= potFill(vesselId), vesselId);
+    assert.ok(load(most + 100, vesselId) > potFill(vesselId), vesselId);
+  }
+
+  assert.equal(reason, "Past about 2.6 kg (5.8 lb) of oxtail, the pieces and all their first-cook water are estimated to fill the 8-quart pot past PC MAX, so splitting is recommended.");
+  assert.match(adjusted.summary, /^Don’t fill the pot past the PC MAX line, .* One pot holds up to about 6\.6 lb \(3 kg\) this way, an estimate until it has been cooked\.$/);
+  // The weights the card names are rounded down, so typing one in still gives one batch.
+  assert.ok(2600 <= maxGrams && 5.8 * gramsPerPound <= maxGrams && 6.6 * gramsPerPound <= adjusted.maxGrams);
+
+  const at = (grams, plan) => {
+    const { choice, plan: chosen, count } = planBatches(grams, oxtailPotLimit("pro-8"), plan);
+    return [choice, chosen, count];
+  };
+  // A 4.61 lb pack is two batches in the 6-quart and one in the 8-quart.
+  for (const grams of [oxtailReferenceGrams, packGrams, 2666]) assert.deepEqual(at(grams, "adjusted"), [false, "tested", 1], String(grams));
+  for (const grams of [2667, 3000]) {
+    assert.deepEqual(at(grams), [true, "tested", 2], String(grams));
+    assert.deepEqual(at(grams, "adjusted"), [true, "adjusted", 1], String(grams));
+  }
+  assert.deepEqual([at(3001, "adjusted"), at(5000, "adjusted"), at(5500, "adjusted")], [[false, "tested", 2], [false, "tested", 2], [true, "adjusted", 2]]);
+});
+
+test("each cook's water is the recipe's share, between the pot's minimum and its PC MAX line", () => {
+  const share = (grams, ofPackage) => Math.max(50, Math.round(ofPackage * grams / oxtailReferenceGrams / 50) * 50);
+  for (const vesselId of bothPots) {
+    const minimum = vessels[vesselId].minimumLiquidMl;
+    for (const grams of potWeights) {
+      const { grams: batchGrams } = planBatches(grams, oxtailPotLimit(vesselId));
+      const card = inPot(grams, vesselId);
+      const room = Math.round((potFill(vesselId) - 1.1 * batchGrams) / 50) * 50;
+      assert.equal(leadingGrams(firstWater(card)), Math.max(minimum, Math.min(share(batchGrams, 1800), room)), `${grams} g in ${vesselId}: ${firstWater(card)}`);
+      assert.equal(leadingGrams(secondWater(card)), Math.max(minimum, share(batchGrams, 1000)), `${grams} g in ${vesselId}: ${secondWater(card)}`);
+    }
+  }
+
+  // The first cook's share reaches the pot's minimum at 408 g of oxtail in the 6-quart and 544 g in the 8-quart.
+  for (const [vesselId, smallest] of [["pro-6", 408], ["pro-8", 544]]) {
+    assert.match(firstWater(inPot(smallest - 1, vesselId)), /cold water, the minimum for the pot$/, vesselId);
+    assert.doesNotMatch(firstWater(inPot(smallest, vesselId)), /the minimum for the pot/, vesselId);
+  }
+  // From 1,300 g of oxtail the 6-quart is full enough to watch the PC MAX line. The 8-quart gets there at 4/3 of that.
+  for (const [vesselId, fills] of [["pro-6", 1300], ["pro-8", 1734]]) {
+    assert.match(firstWater(inPot(fills - 1, vesselId)), /^About [\d,]+ g \(about \S+ US cups\) cold water$/, vesselId);
+    assert.match(firstWater(inPot(fills, vesselId)), /^Up to about [\d,]+ g \(about \S+ US cups\) cold water, stopping at the PC MAX line$/, vesselId);
+  }
+  // Under the minimum, the 8-quart card says how much more water that takes and gives the card's own remedy.
+  const extra = (grams, vesselId) => scalingNote(inPot(grams, vesselId)).match(/needs at least 500 mL of water\. At this weight that’s about ([\d,]+) g more water over the two cooks than the oxtail calls for, so the soup starts thinner\. Simmer it down after cooking if you like\. One pot/)?.[1];
+  assert.deepEqual([200, 454, 800, 978, oxtailReferenceGrams].map((grams) => extra(grams, "pro-8")), ["700", "350", "100", undefined, undefined]);
+  // The 6-quart card doesn't say so, and it stays as it was.
+  for (const grams of [200, 454, 700]) assert.match(scalingNote(inPot(grams, "pro-6")), /needs at least 375 mL of water\. One pot holds about 2 kg /, `${grams} g`);
+  assert.match(stepStarting(inPot(200, "pro-8"), "Load the pot."), /Pour in the cold water, the minimum for the pot\. The broth starts thinner than usual, so simmer it down after cooking if you like\.$/);
+
+  // The food is the same in both pots. The seasoning follows the water only while a pot's minimum is more than all the oxtail's share.
+  for (let grams = 350; grams <= 2000; grams += 30) {
+    const [six, eight] = bothPots.map((vesselId) => {
+      const card = inPot(grams, vesselId);
+      return [card.yield, ...card.ingredients.filter((text) => ![firstWater(card), secondWater(card)].includes(text)), ...card.optionalIngredients];
+    });
+    assert.deepEqual(eight, six, `${grams} g`);
+  }
+});
+
+test("the 8-quart card at the whole package lists the same food and states its own pot", () => {
+  const card = inPot(oxtailReferenceGrams, "pro-8");
+  assert.equal(card.equipment, "8-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional), colander, tongs, fine-mesh strainer, ladle, vegetable peeler, and food thermometer");
+  assert.equal(card.release, "Full natural release, about 30–50 min after the first cook and 20–45 min after the second. Keep the switch on Seal until the float valve drops.");
+  for (const key of ["description", "yield", "finish", "ingredients", "optionalIngredients"]) assert.deepEqual(card[key], versionEntry(9)[key], key);
+  assert.equal(firstWater(card), "Up to about 1,800 g (about 7½ US cups) cold water, stopping at the PC MAX line");
+  assert.equal(secondWater(card), "1,000 g (about 4¼ US cups) fresh water");
+  assert.match(stepStarting(card, "Check the meat."), /make sure the pot holds at least 500 mL of liquid, /);
+  assert.match(scalingNote(card), /each pressure cook needs at least 500 mL of water\. One pot holds about 2\.6 kg \(5\.8 lb\) of oxtail, an estimate, .* Past 2\.6 kg, the batch plan also offers fuller pots of up to about 6\.6 lb \(3 kg\), which move/);
+
+  // The 4.61 lb pack is one batch as written, with the recipe's full share of water.
+  const pack = inPot(packGrams, "pro-8");
+  assert.equal(pack.yield, "6–9 servings");
+  assert.equal(firstWater(pack), "Up to about 1,950 g (about 8¼ US cups) cold water, stopping at the PC MAX line");
+  assert.equal(secondWater(pack), "1,050 g (about 4½ US cups) fresh water");
+  assert.match(pack.description, / Allow about 6–9½ hours, mostly hands-off, with the first bowl after about 4–6½\.$/);
+
+  // Two batches name the 8-quart's own limit and its fuller batch.
+  assert.match(plainStep(inPot(2900, "pro-8").steps[0]), /^Plan the batches\. Two batches cook back to back, since one pot holds about 2\.6 kg \(5\.8 lb\) of oxtail as written\. To cook one fuller batch instead, choose “One batch, adjusted” under Batch plan\./);
+});
+
+test("an adjusted 8-quart batch moves the water that doesn't fit into the second cook and stays an estimate", () => {
+  for (const grams of [2667, 2800, 2900, 3000, 5333, 5500, 6000, 8001, 9000]) {
+    const { count, grams: batchGrams, plan, tested } = planBatches(grams, oxtailPotLimit("pro-8"), "adjusted");
+    assert.equal(plan, "adjusted", String(grams));
+    const card = inPot(grams, "pro-8", "adjusted");
+    const factor = batchGrams / oxtailReferenceGrams;
+    const [first, second] = [firstWater(card), secondWater(card)].map(leadingGrams);
+    // Water is listed to the nearest 50 g.
+    assert.ok(1.1 * batchGrams + first <= potFill("pro-8") + 25, `${grams} g: ${first} g`);
+    assert.ok(first >= 1200 * factor - 25, `${grams} g: ${first} g is less than the notes aim for`);
+    assert.ok(Math.abs(first + second - 2800 * factor) <= 25, `${grams} g: ${first} + ${second} g`);
+    assert.match(secondWater(card), / fresh water, plus any first-cook water that didn’t fit$/);
+    assert.equal(Number(card.yield.match(/ · (\d+) batches$/)?.[1] ?? 1), count, `${grams} g`);
+    // If the raw pieces don't fit, the card points back to this pot's own split.
+    assert.ok(stepStarting(card, "Thaw").endsWith(` If they don’t, choose “${batchPlanLabel("tested", tested)}” under Batch plan instead.`), `${grams} g`);
+    // A batch this size is always a bigger load than the 6-quart card has times for.
+    assert.ok(batchGrams > oxtailAdjustedPotGrams, `${grams} g`);
+    assert.match(scalingNote(card), /This adjusted plan is an estimate that hasn’t been cooked yet\. It’s a bigger load than the card has times for, so the estimates above allow longer to reach pressure and to release\.$/);
+  }
+  const card = inPot(3000, "pro-8", "adjusted");
+  assert.equal(firstWater(card), "Up to about 1,950 g (about 8¼ US cups) cold water, stopping at the PC MAX line");
+  assert.equal(secondWater(card), "2,350 g (about 10 US cups) fresh water, plus any first-cook water that didn’t fit");
+  assert.match(stepStarting(card, "Load the pot."), /Don’t fill past the line, counting the oxtail as well as the water\. Use at least 500 mL, and save any that’s left for the second pressure cook\.$/);
+});
+
+test("the 8-quart's time estimates grow at the top, and the phone check-ins don't move", () => {
+  const times = (grams, vesselId, plan) => inPot(grams, vesselId, plan).notes.split("\n\n").slice(0, 2)
+    .map((paragraph) => range(paragraph, /about (\d+)–(\d+) min to reach pressure.* about (\d+)–(\d+) min of natural release/));
+  assert.deepEqual(times(oxtailReferenceGrams, "pro-6"), [[20, 35, 30, 45], [15, 25, 20, 40]]);
+  assert.deepEqual(times(oxtailReferenceGrams, "pro-8"), [[20, 40, 30, 50], [15, 30, 20, 45]]);
+  assert.deepEqual(times(454, "pro-8"), [[10, 25, 15, 30], [10, 25, 15, 30]]);
+  // More first-cook water than the 6-quart ever takes, from 1,983 g, is a bigger load than the card has times for. So is more oxtail.
+  assert.deepEqual(times(1982, "pro-8"), times(oxtailReferenceGrams, "pro-8"));
+  for (const [grams, plan] of [[1983, "tested"], [packGrams, "tested"], [2666, "tested"], [3000, "adjusted"]]) assert.deepEqual(times(grams, "pro-8", plan), [[20, 45, 30, 55], [15, 35, 20, 50]], `${grams} g`);
+
+  const checkIns = (grams, vesselId) => inPot(grams, vesselId).steps.flatMap((step) => [...step.matchAll(/(?:check-in for|, or) (\d hours? \d+ minutes)/g)].map((match) => match[1]));
+  assert.deepEqual(checkIns(oxtailReferenceGrams, "pro-8"), ["1 hour 50 minutes", "2 hours 5 minutes", "1 hour 35 minutes"]);
+  for (let grams = 100; grams <= 2000; grams += 19) assert.deepEqual(checkIns(grams, "pro-8"), checkIns(grams, "pro-6"), `${grams} g`);
+
+  // The totals are rebuilt from the wider ranges, for each cook and for the day.
+  const add = (...ranges) => ranges.reduce(([low, high], [a, b]) => [low + a, high + b], [0, 0]);
+  const clock = (text) => [...text.match(/roughly ([^.]+)\./)[1].matchAll(/(\d+) hr(?: (\d+) min)?/g)].map(([, hr, min = 0]) => 60 * Number(hr) + Number(min));
+  for (const grams of [200, 700, 1361, oxtailReferenceGrams, packGrams, 2666]) {
+    const { notes, description } = inPot(grams, "pro-8");
+    const [first, second] = times(grams, "pro-8").map(([reachLow, reachHigh, releaseLow, releaseHigh]) => [reachLow + releaseLow, reachHigh + releaseHigh]);
+    const cooks = [add(first, [60, 70]), add(second, [60, 60])];
+    assert.deepEqual(notes.split("\n\n").slice(0, 2).map(clock), cooks, `${grams} g`);
+    const [thaw, parboil, load, afterFirst] = [/(\d+)–(\d+) min to thaw/, /(\d+)–(\d+) min to parboil and clean up/, /(\d+)–(\d+) min to load/, /After the first release, allow roughly (\d+)–(\d+) min/].map((pattern) => range(notes, pattern));
+    const firstBowl = add(thaw, parboil, load, cooks[0], afterFirst);
+    // 5–10 minutes to reload with the bones, then 10–20 to strain and combine and up to 20 more to boil.
+    const all = add(firstBowl, [5, 10], cooks[1], [10, 40]);
+    assert.ok(description.endsWith(` Allow about ${hours(all)} hours, mostly hands-off, with the first bowl after about ${hours(firstBowl)}.`), `${grams} g: ${description}`);
+  }
+});
+
+test("Version 10 stays staged and in agreement in both pots and both plans", () => {
+  const { thinLiquid } = cardPot(koreanOxtailSoupId, 10);
+  for (const vesselId of bothPots) {
+    for (const grams of potWeights) {
+      for (const plan of bothPlans) {
+        const card = inPot(grams, vesselId, plan);
+        const label = `Version 10 at ${grams} g, ${plan}, ${vesselId}`;
+        const planned = planBatches(grams, oxtailPotLimit(vesselId), plan);
+        assertStagedCard(card, label);
+        assertPotCard(card, vesselId, cardPot(koreanOxtailSoupId, 10), label);
+        assertTimingAgrees(card, label);
+        assertSecondCookAgrees(card, label);
+        assert.deepEqual(ingredientGroups(card.ingredients).map(({ title }) => title), stageHeadings, label);
+        assert.deepEqual(ingredientLines(card.ingredients).filter((text) => thinLiquid.test(text)), [firstWater(card), secondWater(card)], label);
+        assert.equal(card.steps.some((step) => step.startsWith("Plan the batches.")), planned.count > 1, label);
+        assert.equal(card.steps.some((step) => step.includes("under Batch plan")), planned.choice, label);
+        if (vesselId === "pro-8") assert.doesNotMatch([...card.steps.map(plainStep), card.notes].join(" "), /(?<![\d,])375\b/, label);
+
+        // The parboiling stockpot is no more than ¾ full, at 0.9 mL per gram of oxtail. In the 6-quart that is always 8 quarts.
+        const parboil = stepStarting(card, "Parboil");
+        const quarts = Number(parboil.match(/in a stockpot of (\d+) quarts or more/)[1]);
+        assert.ok(leadingGrams(line(card, "enough to cover; discarded").replace(/–[\d,]+/, "")) + 0.9 * planned.grams <= 0.75 * 946.353 * quarts, `${label}: ${quarts} quarts`);
+        assert.ok(Number(card.equipment.match(/(\d+)-quart or larger stockpot/)[1]) >= quarts, label);
+        if (vesselId === "pro-6") assert.equal(quarts, 8, label);
+        // Parboiling in the inner pot stays at about 1 kg a round in every pot.
+        assert.equal(parboil.match(/ in (\w+) rounds in the Instant Pot with the lid off/)?.[1] ?? "one", ["one", "two", "three"][Math.ceil(planned.grams / 1000) - 1], `${label}: ${parboil}`);
+      }
+    }
+  }
+});
+
+test("the oxtail card suggests the pot that takes the fewest batches as written", () => {
+  const suggest = (grams, owned = bothPots) => suggestCardPot(koreanOxtailSoupId, 10, owned, grams);
+  assert.deepEqual(suggest(oxtailReferenceGrams), { id: "pro-6", reason: "Both pots take one batch as written, and this card is written for the 6-quart Pro." });
+  assert.deepEqual(suggest(), suggest(oxtailReferenceGrams));
+  // The 6-quart's adjusted batch would match the 8-quart here, but it hasn't been cooked, so the reason only says so.
+  assert.deepEqual(suggest(packGrams), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
+  assert.deepEqual(suggest(2500), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches." });
+  assert.deepEqual(suggest(2800), { id: "pro-6", reason: "Both pots take two batches as written, and this card is written for the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
+  assert.deepEqual(suggest(5000), { id: "pro-8", reason: "The 8-quart Pro takes this in two batches as written. The 6-quart Pro would take three batches." });
+  assert.deepEqual([suggest(packGrams, ["pro-6"]).id, suggest(oxtailReferenceGrams, ["pro-8"]).id], ["pro-6", "pro-8"]);
+  // The 6-quart's adjusted batch hasn't been cooked either, so neither pot counts on one.
+  assert.deepEqual(potFit(koreanOxtailSoupId, 10, "pro-6", packGrams), { count: 2, adjusted: false, cooked: true, stretched: 1 });
+  assert.deepEqual(potFit(koreanOxtailSoupId, 10, "pro-8", packGrams), { count: 1, adjusted: false, cooked: false });
+});
+
+test("the diary shows the oxtail card's pot row and works the card out for the 8-quart alone", () => {
+  const recipe = oxtailSoup();
+  const markup = (pots) => renderToStaticMarkup(createElement(RecipeCard, { recipe, version: latest(recipe), canSave: true, onVersion: () => {}, onEdit: () => {}, ...pots ? { pots } : {} }));
+  // One 6-quart pot: no pot row, as in Version 9.
+  const six = markup();
+  assert.doesNotMatch(six, /id="pot-title"/);
+  assert.ok(six.includes("<strong>Equipment</strong> 6-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional)"));
+
+  // Both pots at the 1,955 g default: one batch either way, so the pot the card is written for is suggested.
+  const two = markup(bothPots);
+  assert.match(two, /<h4 id="pot-title">Pot<\/h4>/);
+  assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
+  assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
+  assert.ok(two.includes("Both pots take one batch as written, and this card is written for the 6-quart Pro."));
+  assert.doesNotMatch(two, /Not yet cooked in|Batch plan/);
+
+  // Only the 8-quart: its own minimum and times, and the note that they are estimates. A 60-minute cook gets no trial note.
+  const eight = markup(["pro-8"]);
+  assert.ok(eight.includes("This card is worked out for the 8-quart Pro, the pot you have."));
+  assert.ok(eight.includes("Not yet cooked in the 8-quart Pro. The amounts are worked out from the 6-quart Pro card with the 8-quart’s 500 mL minimum and its fill lines"));
+  assert.ok(eight.includes("<strong>Equipment</strong> 8-quart Instant Pot Pro, 8-quart or larger stockpot for parboiling (optional)"));
+  assert.ok(eight.includes("Full natural release, about 30–50 min after the first cook and 20–45 min after the second."));
+  assert.doesNotMatch(eight, /6-quart Instant Pot Pro, |pot-suggested|treat the first one in|375 mL/);
 });

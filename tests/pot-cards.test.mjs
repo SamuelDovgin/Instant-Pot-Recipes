@@ -12,20 +12,6 @@ import { latest, starterRecipes } from "../lib/recipes.ts";
 import { defaultVesselId, untestedPotNote, vesselIds, vessels } from "../lib/vessels.ts";
 import { assertPotCard, assertPotWording, potCardSamples } from "./helpers/pot-card.mjs";
 
-// Cards still to convert. A card leaves this list when it is listed in lib/card-pots.ts, and a card
-// that is listed there gets every check below whether or not it is still named here.
-const pending = new Set([
-  "mexican-pinto-beans",
-  "hard-boiled-eggs-4-5-5",
-  "ultimate-instant-pot-pot-roast",
-  "plain-boiled-chicken",
-  "garlic-herb-whole-chicken-and-stock",
-  "korean-sesame-garlic-greens",
-  "oyster-mushroom-risotto",
-  "korean-oxtail-soup",
-  "rotisserie-chicken-carcass-stock",
-]);
-
 const usesInstantPot = ({ cookingMethod }) => !cookingMethod || cookingMethod === "Instant Pot";
 const instantPotCards = starterRecipes.filter((recipe) => usesInstantPot(latest(recipe).entry));
 const potAware = instantPotCards.filter((recipe) => cardPot(recipe.id, latest(recipe).number));
@@ -37,12 +23,10 @@ test("every Instant Pot card is pot-aware in its latest version", () => {
   assert.ok(instantPotCards.length >= 10);
   for (const recipe of instantPotCards) {
     const { number, entry } = latest(recipe);
-    assert.ok(entry.equipment?.includes(vessels[defaultVesselId].name), `${recipe.id}: the equipment line names the pot it was written in`);
-    if (cardPot(recipe.id, number)) continue;
-    assert.ok(pending.has(recipe.id),
+    assert.ok(entry.equipment?.includes(vessels[defaultVesselId].name), `${recipe.id}: the equipment line names the pot it is written for`);
+    assert.ok(cardPot(recipe.id, number),
       `${recipe.id} Version ${number} cooks in the Instant Pot but isn't pot-aware. List it in lib/card-pots.ts and follow "Fit the pot" in $protein-first-recipe-scaling.`);
   }
-  for (const id of pending) assert.ok(instantPotCards.some((recipe) => recipe.id === id), `${id} is not an Instant Pot card`);
   // Cards that don't cook in the Instant Pot stay out of the list.
   for (const recipe of starterRecipes) {
     if (!usesInstantPot(latest(recipe).entry)) assert.equal(cardPot(recipe.id, latest(recipe).number), undefined, recipe.id);
@@ -54,7 +38,7 @@ test("a pot-aware card reads right in every pot, at every size, choice, and plan
   for (const recipe of potAware) {
     const version = latest(recipe);
     const potCard = cardPot(recipe.id, version.number);
-    assert.ok(potCard.cooked.length && potCard.cooked.every((id) => vesselIds.includes(id)), `${recipe.id}: cooked lists the pots with a recorded cook`);
+    assert.ok(potCard.cooked.length && potCard.cooked.every((id) => vesselIds.includes(id)), `${recipe.id}: cooked lists the pots whose figures are the card's own`);
     const scaler = cardScaler(recipe.id, version.number);
     for (const vesselId of vesselIds) {
       for (const { label, entry, help } of potCardSamples(recipe, version, vesselId)) {

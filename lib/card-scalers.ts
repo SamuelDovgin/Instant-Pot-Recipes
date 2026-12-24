@@ -4,7 +4,7 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenAdjustedCookedIn, butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenPotLimit, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
-import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
+import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailPotLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoPotLimit, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, risottoSmallBatchHelp, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastPotLimit, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
@@ -393,6 +393,13 @@ const scalers: Record<string, CardScaler | undefined> = {
     ...oxtail,
     batch: () => oxtailBatchChoice,
     scale: (grams, _choice, plan) => scaleKoreanOxtailSoupWithBatchChoice(grams, plan),
+  },
+  // Version 10: the same card worked out for the pot it is given (lib/card-pots.ts). It opens on the
+  // split in every pot, because no adjusted cook has been recorded in any.
+  [`${koreanOxtailSoupId}:10`]: {
+    ...oxtail,
+    batch: (_choice, vessel) => oxtailPotLimit(vessel),
+    scale: (grams, _choice, plan, vessel) => scaleKoreanOxtailSoupWithBatchChoice(grams, plan, vessel),
   },
   "garlic-herb-whole-chicken-and-stock:2": wholeChicken,
   // Version 3: the same weight input with the stage groups and tappable amounts. One bird is one batch,

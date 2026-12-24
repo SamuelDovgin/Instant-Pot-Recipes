@@ -137,7 +137,7 @@ export function scalePotRoast(
 // own minimum. The one-pot limits come from Version 8's load model with the pot's fill budget.
 // Without a pot, everything below answers for the 6-quart as it did for Version 8.
 
-/** The pots this card has a recorded cook in. No adjusted batch has been cooked in any pot yet. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. No adjusted batch has been cooked in any pot yet. */
 export const potRoastCookedIn: readonly VesselId[] = ["pro-6"];
 /** The 6-quart card's equipment, as Versions 5 to 8 list it in lib/recipes.ts. */
 const equipmentLine = "6-quart Instant Pot Pro, wire rack, rimmed tray, slotted spoon, and food thermometer";

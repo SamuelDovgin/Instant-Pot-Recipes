@@ -107,7 +107,7 @@ const finish = "Remove the bay leaf, stir, and check that the beans are tender t
 /** The water under the pot-in-pot trivet, which only makes the steam: the card's 375 g, or the pot's minimum when that is more. */
 const trivetWaterGrams = (vesselId: VesselId) => Math.max(375, vessels[vesselId].minimumLiquidMl);
 
-/** The pots this card has a recorded cook in. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. */
 export const mexicanPintoBeansCookedIn: readonly VesselId[] = ["pro-6"];
 const pressurizeMinutes: MinuteRange = [10, 20];
 const naturalReleaseMinutes: MinuteRange = [15, 30];

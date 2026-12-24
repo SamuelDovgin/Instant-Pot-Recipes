@@ -103,7 +103,7 @@ export const hardBoiledEggsWithTimeline = (previous: Entry): Entry => {
 // read Version 4 from recipes.ts, which loads this module first. The card's test holds the 6-quart
 // card equal to Version 4.
 
-/** The pots this card has a recorded cook in. */
+/** The pots whose figures are this card's own: the 6-quart it is written for, plus any pot a version records a cook in. */
 export const hardBoiledEggsCookedIn: readonly VesselId[] = ["pro-6"];
 
 /** The card's own estimate of the minutes to reach pressure, with cold water and cold eggs. */

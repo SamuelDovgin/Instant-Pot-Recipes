@@ -15,7 +15,7 @@ export const isCarcassChoiceVersion = (version: number) =>
   version === carcassChoiceVersion || version === stagedCarcassVersion || version === potCarcassVersion;
 export const stockMinutes = 90;
 
-/** The pots Version 3 has a recorded cook in. A later version that records a cook in another gets its own list. */
+/** The pots whose figures are Version 3's own: the 6-quart it is written for. A later version that records a cook in another pot gets its own list. */
 export const rotisserieChickenStockCookedIn: readonly VesselId[] = ["pro-6"];
 
 type Times = {
