@@ -370,11 +370,11 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
                 onChange={() => setSavedPots(owned ? pots.filter((item) => item !== id) : ownedVessels([...pots, id]))} />
               <span><strong>{pot.name}</strong><small>Needs at least {pot.minimumLiquidMl} mL of thin liquid to pressure cook.{pot.fillIsEstimate
                 ? " Its fill volumes are worked out from the 6-quart’s until they are measured."
-                : " Every card was written and cooked in this pot."}</small></span>
+                : " Every card was written for this pot."}</small></span>
             </label></li>;
           })}
         </ul>
-        <p>A card stays an estimate in a pot until a cook in it is recorded in a new version.</p>
+        <p>In a pot a card wasn’t written for, its figures stay estimates until a cook there is recorded in a new version.</p>
       </div>
     </Modal>}
   </>;
@@ -775,7 +775,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
         </div>
         <p className="greens-help" role="status">{loafChoiceHelp(loaves, version.number)}</p>
       </section>}
-      {!scaler && potRow && <section className="weight-scaler" aria-labelledby="pot-title">
+      {!scaler && potRow && <section className="weight-scaler pot-only" aria-labelledby="pot-title">
         <h3 id="pot-title">Pot</h3>
         {potRow}
       </section>}
