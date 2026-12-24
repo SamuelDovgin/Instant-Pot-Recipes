@@ -193,14 +193,14 @@ test("Version 6 passes the staged and pot checks in both pots", () => {
 
 test("the card suggests the 6-quart it was cooked in", () => {
   // With no weight input and the same 5 lb batch in both pots, the amount never decides it.
-  const suggestion = { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." };
+  const suggestion = { id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro." };
   for (const grams of [undefined, gramsPerPound, plainChickenBatchLimitGrams]) {
     assert.deepEqual(suggestCardPot(id, 6, both, grams), suggestion, String(grams));
   }
   assert.equal(suggestCardPot(id, 6, ["pro-6"]).id, "pro-6");
   assert.equal(suggestCardPot(id, 6, ["pro-8"]).id, "pro-8");
-  assert.deepEqual(potFit(id, 6, "pro-6"), { count: 1, adjusted: false, cooked: true });
-  assert.deepEqual(potFit(id, 6, "pro-8"), { count: 1, adjusted: false, cooked: false });
+  assert.deepEqual(potFit(id, 6, "pro-6"), { count: 1, adjusted: false, cooked: true, fixed: true });
+  assert.deepEqual(potFit(id, 6, "pro-8"), { count: 1, adjusted: false, cooked: false, fixed: true });
   assert.equal(suggestCardPot(id, 5, both), undefined);
 });
 
@@ -216,7 +216,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   assert.match(two, /<h3 id="pot-title">Pot<\/h3>/);
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(two.includes("The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro."));
   assert.ok(two.includes("<span>375 g (about 1⅝ US cups) cold water</span>"));
   assert.doesNotMatch(two, /Not yet cooked in|recipe-weight|Batch plan/);
 

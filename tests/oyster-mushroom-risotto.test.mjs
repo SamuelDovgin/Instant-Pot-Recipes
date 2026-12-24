@@ -592,7 +592,7 @@ test("Version 14 is a complete card in both pots, at every size and for both ric
 
 test("the card suggests the pot that takes the fewest batches", () => {
   const suggest = (grams, rice = "arborio", owned = both) => suggestCardPot(id, 14, owned, grams, rice);
-  const cookedIn6 = (batches) => ({ id: "pro-6", reason: `Both pots take ${batches} as written, and this card has been cooked in the 6-quart Pro.` });
+  const cookedIn6 = (batches) => ({ id: "pro-6", reason: `Both pots take ${batches} as written, and this card is written for the 6-quart Pro.` });
   assert.deepEqual(suggestCardPot(id, 14, both), cookedIn6("one batch"));
   assert.deepEqual(suggest(500), cookedIn6("one batch"));
   assert.deepEqual(suggest(850), cookedIn6("one batch"));
@@ -622,7 +622,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   const two = markup(14, both);
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(two.includes("Both pots take one batch as written, and this card is written for the 6-quart Pro."));
   assert.doesNotMatch(two, /Not yet cooked in/);
   assert.match(two, /aria-pressed="true">Arborio rice<\/button>/);
 

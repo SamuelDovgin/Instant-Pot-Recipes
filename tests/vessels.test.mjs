@@ -102,9 +102,9 @@ test("the suggestion takes the fewest batches, then as written, then a cooked po
     id: "pro-8", reason: "Both pots take one batch. The 8-quart Pro holds it as written, and the 6-quart Pro needs the adjusted recipe.",
   });
 
-  // 3. Then a pot the card has been cooked in.
+  // 3. Then the pot the card is written for, or one it has been cooked in.
   assert.deepEqual(suggestVessel(both, fits({}, {})), {
-    id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro.",
+    id: "pro-6", reason: "Both pots take one batch as written, and this card is written for the 6-quart Pro.",
   });
   assert.equal(suggestVessel(both, fits({ cooked: false }, { cooked: true })).id, "pro-8");
 
@@ -115,12 +115,34 @@ test("the suggestion takes the fewest batches, then as written, then a cooked po
 
   // An adjusted recipe nobody has cooked in a pot doesn't change the suggestion, but the reason mentions it.
   assert.deepEqual(suggestVessel(both, fits({ count: 2 }, { count: 2, stretched: 1 })), {
-    id: "pro-6", reason: "Both pots take two batches as written, and this card has been cooked in the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot.",
+    id: "pro-6", reason: "Both pots take two batches as written, and this card is written for the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot.",
   });
   assert.equal(suggestVessel(both, fits({ count: 3 }, { count: 2, stretched: 1 })).reason,
     "The 8-quart Pro takes this in two batches as written. The 6-quart Pro would take three batches. It could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot.");
   assert.equal(suggestVessel(both, fits({ count: 1 }, { count: 2, stretched: 1 })).reason,
     "The 6-quart Pro takes this in one batch as written. The 8-quart Pro would take two batches.");
+
+  // A card with no limit that follows the pot says so and gives no count.
+  const fixed = (six, eight) => fits({ fixed: true, ...six }, { fixed: true, ...eight });
+  assert.deepEqual(suggestVessel(both, fixed({}, {})), {
+    id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro.",
+  });
+  assert.deepEqual(suggestVessel(both, fixed({}, { cooked: true })), {
+    id: "pro-6", reason: "The pot doesn’t change the batches on this card, so the card suggests the smaller one.",
+  });
+
+  // A food that can't be split, past the largest size the card is written for: a pot that still
+  // holds it as written, or the pot with the most room when none does.
+  assert.deepEqual(suggestVessel(both, fixed({ past: true }, { past: true })), {
+    id: "pro-8", reason: "This is past the largest size the card is written for in either pot, so the card suggests the 8-quart Pro, which has the most room.",
+  });
+  assert.deepEqual(suggestVessel(both, fixed({ past: true }, {})), {
+    id: "pro-8", reason: "This is past the largest size the card is written for in the 6-quart Pro.",
+  });
+  assert.deepEqual(suggestVessel(both, fixed({}, { past: true, cooked: true })), {
+    id: "pro-6", reason: "This is past the largest size the card is written for in the 8-quart Pro.",
+  });
+  assert.equal(suggestVessel(["pro-6"], fixed({ past: true }, {})).reason, "The 6-quart Pro is the pot you have.");
 
   // One pot is no choice, and the order the pots are listed in doesn't matter.
   assert.equal(suggestVessel(["pro-8"], fits({}, { count: 3 })).id, "pro-8");

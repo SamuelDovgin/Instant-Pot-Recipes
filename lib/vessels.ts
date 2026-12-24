@@ -65,7 +65,7 @@ export const vessels: Record<VesselId, Vessel> = {
 /** Every pot, smallest first. */
 export const vesselIds: readonly VesselId[] = ["pro-6", "pro-8"];
 
-/** The pot every card was written and cooked in, and the one a card shows when no pot is chosen. */
+/** The pot every card was written for, and the one a card shows when no pot is chosen. */
 export const defaultVesselId: VesselId = "pro-6";
 
 export const isVesselId = (value: unknown): value is VesselId =>
@@ -186,13 +186,20 @@ export type PotFit = {
   count: number;
   /** True when that plan is the adjusted one. A card opens on it only where it records an adjusted cook. */
   adjusted: boolean;
-  /** True when the card records a cook in this pot. */
+  /** True when the card's figures for this pot are its own: the pot it was written for, or one it records a cook in. */
   cooked: boolean;
   /**
    * Batches under an adjusted recipe the card offers in this pot but has no recorded cook of, when
    * that saves a batch. It never decides the suggestion. The reason mentions it, so the cook knows.
    */
   stretched?: number;
+  /** True when the card has no limit that follows the pot, so no pot changes how it splits. */
+  fixed?: boolean;
+  /**
+   * True when the amount is past the largest size the card is written for in this pot and the food
+   * can't be split, such as a whole bird.
+   */
+  past?: boolean;
 };
 
 export type PotSuggestion = { id: VesselId; reason: string };
@@ -202,26 +209,40 @@ const batchCount = (count: number) => `${countWords[count] ?? count} ${count ===
 
 /**
  * The pot a card suggests. In order: the fewest batches, then the recipe as written before an
- * adjusted one, then a pot the card has been cooked in, then the smaller pot.
+ * adjusted one, then a pot the card is written for or has been cooked in, then the smaller pot.
+ * A food that can't be split and is past the largest size the card is written for goes to a pot
+ * that still holds it as written, or to the pot with the most room when none does.
  */
 export function suggestVessel(owned: readonly VesselId[], fit: (id: VesselId) => PotFit): PotSuggestion {
-  const ranked = ownedVessels(owned)
-    .map((id) => ({ id, ...fit(id) }))
-    .sort((a, b) => a.count - b.count || Number(a.adjusted) - Number(b.adjusted) || Number(b.cooked) - Number(a.cooked) ||
-      vessels[a.id].quarts - vessels[b.id].quarts);
+  const fits = ownedVessels(owned).map((id) => ({ id, ...fit(id) }));
+  if (fits.length > 1 && fits.every(({ past }) => past)) {
+    const roomiest = fits.reduce((most, next) => vessels[next.id].quarts > vessels[most.id].quarts ? next : most);
+    return {
+      id: roomiest.id,
+      reason: `This is past the largest size the card is written for in ${fits.length === 2 ? "either pot" : "any of these pots"}, so the card suggests the ${vessels[roomiest.id].short}, which has the most room.`,
+    };
+  }
+  const ranked = fits.sort((a, b) => Number(Boolean(a.past)) - Number(Boolean(b.past)) || a.count - b.count ||
+    Number(a.adjusted) - Number(b.adjusted) || Number(b.cooked) - Number(a.cooked) || vessels[a.id].quarts - vessels[b.id].quarts);
   const [first, second] = ranked;
   const pot = vessels[first.id];
   if (!second) return { id: first.id, reason: `The ${pot.short} is the pot you have.` };
   const other = vessels[second.id];
   const both = ranked.length === 2 ? "Both pots take" : "These pots take";
   const how = (adjusted: boolean) => adjusted ? "with the adjusted recipe" : "as written";
-  const why = first.count < second.count
+  // A card with no limit that follows the pot splits the same way in every pot, so no count is given.
+  const same = ranked.every(({ fixed }) => fixed)
+    ? "The pot doesn’t change the batches on this card"
+    : `${both} ${batchCount(first.count)} ${how(first.adjusted)}`;
+  const why = Boolean(first.past) !== Boolean(second.past)
+    ? `This is past the largest size the card is written for in the ${other.short}.`
+    : first.count < second.count
     ? `The ${pot.short} takes this in ${batchCount(first.count)} ${how(first.adjusted)}. The ${other.short} would take ${batchCount(second.count)}.`
     : first.adjusted !== second.adjusted
     ? `${both} ${batchCount(first.count)}. The ${pot.short} holds it as written, and the ${other.short} needs the adjusted recipe.`
     : first.cooked !== second.cooked
-    ? `${both} ${batchCount(first.count)} ${how(first.adjusted)}, and this card has been cooked in the ${pot.short}.`
-    : `${both} ${batchCount(first.count)} ${how(first.adjusted)}, so the card suggests the smaller one.`;
+    ? `${same}, and ${ranked.every(({ fixed }) => fixed) ? "it" : "this card"} is written for the ${pot.short}.`
+    : `${same}, so the card suggests the smaller one.`;
   // An adjusted recipe nobody has cooked in that pot never decides the suggestion, but it is worth knowing about.
   const fewer = ranked.filter(({ stretched }) => stretched !== undefined && stretched < first.count)
     .sort((a, b) => a.stretched! - b.stretched!)[0];

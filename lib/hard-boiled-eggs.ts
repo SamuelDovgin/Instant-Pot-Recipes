@@ -147,10 +147,10 @@ export function hardBoiledEggsInPot(vesselId: VesselId): Entry {
       `${anyNumberNote(waterGrams)}${extraWaterGrams
         ? ` The ${pot.short} needs at least ${pot.minimumLiquidMl} mL of water to build pressure, ${gramText(extraWaterGrams)} more than the recipe was written with. The water stays under the trivet and only makes steam, so there is nothing else to adjust.`
         : ""}`,
-      oneBatchNote(waterGrams, inAll, vesselId === defaultVesselId ? "" : ` That is the tested size, not the most the ${pot.pot} holds.`),
+      oneBatchNote(waterGrams, inAll, vesselId === defaultVesselId ? "" : ` That isn’t the most the ${pot.pot} holds.`),
       storageNote,
     ].join("\n\n"),
-    change: `December 24, 2026: Added the pot choice. The card works out the water and the time estimates for the 6-quart or the 8-quart Instant Pot Pro. The 8-quart needs at least ${vessels["pro-8"].minimumLiquidMl} mL of water and about 20–30 minutes in all. One batch stays at 6–${eggBatchLimit} eggs in either pot, because that is the tested size, not what the pot holds. The 8-quart figures are calculated and stay estimates until a cook in it is recorded. In the 6-quart the card is unchanged.`,
+    change: `December 24, 2026: Added the pot choice. The card works out the water and the time estimates for the 6-quart or the 8-quart Instant Pot Pro. The 8-quart needs at least ${vessels["pro-8"].minimumLiquidMl} mL of water and about 20–30 minutes in all. One batch stays at 6–${eggBatchLimit} eggs in either pot, because that is the range the card is written for, not what the pot holds. The 8-quart figures are calculated and stay estimates until a cook in it is recorded. In the 6-quart the card is unchanged.`,
     source: "",
     draft: "",
   };

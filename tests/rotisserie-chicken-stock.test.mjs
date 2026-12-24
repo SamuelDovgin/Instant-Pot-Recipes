@@ -315,11 +315,11 @@ test("Version 3 is a complete card in both pots at both sizes", () => {
 
 test("the card suggests the 6-quart it was cooked in, and the 8-quart when that is the pot the cook has", () => {
   const suggest = (owned, number = potCarcassVersion) => suggestCardPot(rotisserieChickenStockId, number, owned);
-  assert.deepEqual(suggest(both), { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." });
+  assert.deepEqual(suggest(both), { id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro." });
   assert.equal(suggest(["pro-6"]).id, "pro-6");
   assert.deepEqual(suggest(["pro-8"]), { id: "pro-8", reason: "The 8-quart Pro is the pot you have." });
   assert.deepEqual(both.map((id) => potFit(rotisserieChickenStockId, potCarcassVersion, id)), [
-    { count: 1, adjusted: false, cooked: true }, { count: 1, adjusted: false, cooked: false },
+    { count: 1, adjusted: false, cooked: true, fixed: true }, { count: 1, adjusted: false, cooked: false, fixed: true },
   ]);
   assert.equal(suggest(both, stagedCarcassVersion), undefined);
 });
@@ -335,7 +335,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   assert.match(two, /<h3 id="pot-title">Pot<\/h3>/);
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(two.includes("The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro."));
   assert.ok(two.includes(carcassChoiceHelp(1, potCarcassVersion, "pro-6")));
   assert.doesNotMatch(two, /Not yet cooked in/);
   assert.ok(two.indexOf('id="carcass-count-title"') < two.indexOf('id="pot-title"'));

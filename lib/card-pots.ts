@@ -21,10 +21,13 @@ import type { Entry } from "./recipes";
 import { rotisserieChickenStockCookedIn, rotisserieChickenStockPotSamples } from "./rotisserie-chicken-stock";
 import { greensCookedIn, greensPotSamples } from "./sesame-garlic-greens";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
-import { wholeChickenCookedIn } from "./whole-chicken";
+import { wholeChickenCookedIn, wholeChickenLargeGrams } from "./whole-chicken";
 
 export type PotCard = {
-  /** The pots this card has a recorded cook in. A new cook in another pot is added here in a new version. */
+  /**
+   * The pots whose figures are the card's own: the pot it is written for, and any pot a version
+   * records a cook in. A new cook in another pot is added in a new version, with its own list.
+   */
   cooked: readonly VesselId[];
   /**
    * Matches the ingredient lines that are the thin liquid of a pressure cook, such as
@@ -36,6 +39,11 @@ export type PotCard = {
   entry?: (vessel: VesselId) => Entry;
   /** A card with its own controls that splits a weight into batches: what one pot holds. */
   limit?: (vessel: VesselId, choice?: string) => BatchLimit;
+  /**
+   * A food that can't be split, such as a whole bird: the largest amount in grams the card is
+   * written for in this pot. Past it in every pot, the card suggests the pot with the most room.
+   */
+  largest?: (vessel: VesselId, choice?: string) => number;
   /**
    * A card with its own controls: the card at a spread of sizes and choices in this pot, for the
    * tests, each with the help text its controls show at that setting when there is any.
@@ -56,7 +64,11 @@ const potCards: Record<string, PotCard | undefined> = {
 
   "plain-boiled-chicken:6": { cooked: plainChickenCookedIn, thinLiquid: /cold water$/, entry: plainChickenInPot },
 
-  "garlic-herb-whole-chicken-and-stock:5": { cooked: wholeChickenCookedIn, thinLiquid: /\) (?:water$|cooking liquid from the chicken|additional water)/ },
+  "garlic-herb-whole-chicken-and-stock:5": {
+    cooked: wholeChickenCookedIn,
+    thinLiquid: /\) (?:water$|cooking liquid from the chicken|additional water)/,
+    largest: () => wholeChickenLargeGrams,
+  },
 
   "korean-sesame-garlic-greens:7": { cooked: greensCookedIn, samples: greensPotSamples },
 
@@ -86,6 +98,8 @@ export function potFit(recipeId: string, version: number, vessel: VesselId, gram
     cooked: Boolean(card?.cooked.includes(vessel)),
     // The adjusted recipe is on offer here but isn't the plan the card opens on.
     ...planned?.plan === "tested" && planned.adjusted ? { stretched: planned.adjusted.count } : {},
+    ...limit ? {} : { fixed: true },
+    ...amount !== undefined && amount > (card?.largest?.(vessel, choice) ?? Infinity) ? { past: true } : {},
   };
 }
 

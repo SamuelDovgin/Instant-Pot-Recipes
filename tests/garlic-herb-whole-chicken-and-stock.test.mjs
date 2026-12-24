@@ -427,18 +427,38 @@ test("Version 5 is a complete staged card in both pots at every size", () => {
   assert.equal(linesOf(inPot(5.75, "pro-8")).filter((line) => thinLiquid.test(line)).length, 3);
 });
 
-test("a bird on the chart is one batch in either pot, so the card suggests the one it was cooked in", () => {
-  const cookedHere = { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." };
+test("a bird on the chart is one batch in either pot, so the card suggests the pot it is written for", () => {
+  const cookedHere = { id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro." };
   assert.deepEqual(suggestCardPot(id, 5, vesselIds), cookedHere);
   for (const pounds of [3, 4, 5.75, 6]) {
     assert.deepEqual(suggestCardPot(id, 5, vesselIds, grams(pounds)), cookedHere, `${pounds} lb`);
-    assert.deepEqual(potFit(id, 5, "pro-6", grams(pounds)), { count: 1, adjusted: false, cooked: true }, `${pounds} lb`);
-    assert.deepEqual(potFit(id, 5, "pro-8", grams(pounds)), { count: 1, adjusted: false, cooked: false }, `${pounds} lb`);
+    assert.deepEqual(potFit(id, 5, "pro-6", grams(pounds)), { count: 1, adjusted: false, cooked: true, fixed: true }, `${pounds} lb`);
+    assert.deepEqual(potFit(id, 5, "pro-8", grams(pounds)), { count: 1, adjusted: false, cooked: false, fixed: true }, `${pounds} lb`);
   }
   // A cook with one pot gets that pot for any bird.
   for (const vesselId of vesselIds) {
     for (const pounds of [3, 5.75, 8]) assert.equal(suggestCardPot(id, 5, [vesselId], grams(pounds)).id, vesselId, `${pounds} lb`);
   }
+});
+
+test("a bird past the chart can't be split, so the card suggests the pot with the most room", () => {
+  // 6 lb is the largest bird the card is written for in either pot, and nothing bigger is recorded in one.
+  assert.equal(cardPot(id, 5).largest("pro-6"), wholeChickenLargeGrams);
+  assert.equal(cardPot(id, 5).largest("pro-8"), wholeChickenLargeGrams);
+  for (const pounds of [6.1, 7.5, 9]) {
+    assert.deepEqual(suggestCardPot(id, 5, vesselIds, grams(pounds)), {
+      id: "pro-8",
+      reason: "This is past the largest size the card is written for in either pot, so the card suggests the 8-quart Pro, which has the most room.",
+    }, `${pounds} lb`);
+    for (const vesselId of vesselIds) {
+      assert.deepEqual(potFit(id, 5, vesselId, grams(pounds)),
+        { count: 1, adjusted: false, cooked: vesselId === "pro-6", fixed: true, past: true }, `${pounds} lb in ${vesselId}`);
+    }
+  }
+  // Each pot's help agrees with that: the 6-quart may not hold the bird, and in the 8-quart the time is an estimate.
+  const help = (vesselId) => cardScaler(id, 5).help(grams(7.5), undefined, "tested", vesselId);
+  assert.match(help("pro-6"), /A bird this large may not fit below PC MAX, so check the loaded pot or choose a smaller bird\./);
+  assert.match(help("pro-8"), /This bird is past the chart, so its time is an estimate\. Check that the loaded pot is below PC MAX/);
 });
 
 test("the diary shows the pot row with both pots and works the card out for the 8-quart alone", () => {
@@ -453,7 +473,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   assert.match(both, /<h4 id="pot-title">Pot<\/h4>/);
   assert.match(both, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(both, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(both.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(both.includes("The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro."));
   assert.ok(both.includes("475 g (about 2 US cups) water"));
   assert.doesNotMatch(both, /Not yet cooked in|Batch plan/);
 

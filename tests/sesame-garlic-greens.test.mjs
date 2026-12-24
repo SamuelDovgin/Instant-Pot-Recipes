@@ -333,13 +333,13 @@ const cardMarkup = (version, pots) => renderToStaticMarkup(createElement(RecipeC
 const calculator = (version, greens, grams, vessel) => renderToStaticMarkup(createElement(GreensCalculator, {
   version, vessel, greens, setGreens() {}, weight: String(grams), setWeight() {}, onReset() {},
 }));
-const testedRound = " The 250 g round is the tested size, not the most the 8-quart pot holds.";
+const testedRound = " The 250 g round is what the card was developed with, not the most the 8-quart pot holds.";
 
 test("Version 7 is the latest card, keeps Version 6 in the dropdown, and changes only the version note", () => {
   const seven = latest(greensRecipe());
   assert.equal(seven.number, 7);
   assert.equal(seven.publishedOn, "2026-12-24");
-  assert.equal(seven.entry.change, "December 24, 2026: Added the pot choice. The card now covers the 6-quart and the 8-quart Instant Pot Pro. The lid stays off, so no liquid minimum or fill line applies, and the 8-quart keeps the same seasonings, boiling times, 1,420 g of water, and tested 250 g blanching round. Those figures are carried over from the 6-quart and stay estimates until an 8-quart cook is recorded. In the 6-quart the card is unchanged.");
+  assert.equal(seven.entry.change, "December 24, 2026: Added the pot choice. The card now covers the 6-quart and the 8-quart Instant Pot Pro. The lid stays off, so no liquid minimum or fill line applies, and the 8-quart keeps the same seasonings, boiling times, 1,420 g of water, and 250 g blanching round. Those figures are carried over from the 6-quart and stay estimates until an 8-quart cook is recorded. In the 6-quart the card is unchanged.");
   assert.equal(versionOf(6).publishedOn, "2026-12-20");
   assert.deepEqual({ ...seven.entry, change: "" }, { ...versionOf(6).entry, change: "" });
   assert.deepEqual(seven.entry, scaleGreensCard("soybean", 250, 7, "pro-6"));
@@ -395,7 +395,7 @@ test("the 8-quart card changes only where it names the pot, and keeps the tested
   assert.ok(kilo.ingredients.includes("1,420 g (6 US cups) water to start, or enough to cover the greens comfortably"));
   assert.match(plainStep(kilo.steps[4]), /^Divide the sprouts into four equal rounds/);
   assert.match(kilo.notes, /One round is up to 250 g \(8\.8 oz\) of greens, the amount this card was developed with in that water\./);
-  assert.match(kilo.notes, /The 250 g round is the tested size, not the most the 8-quart pot holds\. This amount takes four rounds of about 250 g/);
+  assert.match(kilo.notes, /The 250 g round is what the card was developed with, not the most the 8-quart pot holds\. This amount takes four rounds of about 250 g/);
   assert.deepEqual([kilo.program, kilo.pressure, cookTimeLabel(kilo)], ["Sauté · High", "Not applicable", "4–5 min"]);
 });
 
@@ -413,9 +413,9 @@ test("the pot samples cover every type at a small, the default, and a large weig
 test("Version 7 suggests the 6-quart it was cooked in at any weight, because rounds share one dressing", () => {
   for (const grams of [undefined, 100, 250, 1000]) {
     assert.deepEqual(suggestCardPot(sesameGarlicGreensId, 7, both, grams), {
-      id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro.",
+      id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro.",
     });
-    assert.deepEqual(potFit(sesameGarlicGreensId, 7, "pro-8", grams), { count: 1, adjusted: false, cooked: false });
+    assert.deepEqual(potFit(sesameGarlicGreensId, 7, "pro-8", grams), { count: 1, adjusted: false, cooked: false, fixed: true });
   }
   assert.equal(suggestCardPot(sesameGarlicGreensId, 7, ["pro-8"], 1000).id, "pro-8");
   assert.equal(suggestCardPot(sesameGarlicGreensId, 6, both), undefined);
@@ -433,7 +433,7 @@ test("the diary shows the pot row with both pots and names the 8-quart when it i
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
   assert.ok(two.includes("<strong>Equipment</strong> 6-quart Instant Pot Pro, large bowl"));
-  assert.doesNotMatch(two, /Not yet cooked in|is the tested size/);
+  assert.doesNotMatch(two, /Not yet cooked in|not the most the \d-quart pot holds/);
   assert.ok(two.indexOf('id="pot-title"') < two.indexOf('id="settings-title"'));
   assert.ok(two.indexOf('id="settings-title"') < two.indexOf('id="greens-calculator-title"'));
 

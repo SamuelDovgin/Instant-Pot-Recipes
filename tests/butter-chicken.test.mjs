@@ -137,13 +137,13 @@ test("time estimates widen at the top in the 8-quart and the check-in stays", ()
 
 test("the card suggests the pot that takes the fewest batches as written", () => {
   const suggest = (amount, owned = both) => suggestCardPot(id, 9, owned, pounds(amount));
-  assert.deepEqual(suggest(3), { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." });
+  assert.deepEqual(suggest(3), { id: "pro-6", reason: "Both pots take one batch as written, and this card is written for the 6-quart Pro." });
   assert.deepEqual(suggest(4.5), { id: "pro-8", reason: "Both pots take one batch. The 8-quart Pro holds it as written, and the 6-quart Pro needs the adjusted recipe." });
   // 5.3 lb is the December 19 cook: one adjusted batch in the 6-quart, against two as written in the 8-quart.
   assert.deepEqual(suggestCardPot(id, 9, both), suggest(5.3));
   assert.deepEqual(suggest(5.3), { id: "pro-6", reason: "The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches." });
   // An uncooked adjusted batch is mentioned only when it would beat the suggestion.
-  assert.deepEqual(suggest(7), { id: "pro-6", reason: "Both pots take two batches as written, and this card has been cooked in the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
+  assert.deepEqual(suggest(7), { id: "pro-6", reason: "Both pots take two batches as written, and this card is written for the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
   assert.equal(suggest(8).id, "pro-8");
   assert.equal(suggest(4.5, ["pro-6"]).id, "pro-6");
   assert.equal(suggest(3, ["pro-8"]).id, "pro-8");

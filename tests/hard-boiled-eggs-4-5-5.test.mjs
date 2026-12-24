@@ -154,9 +154,9 @@ test("the 8-quart cooks the same 4-5-5, and one batch stays at the tested 12 egg
   assert.deepEqual(withoutWater(eight), withoutWater(six));
   assert.deepEqual(eight.steps.map(plainStep), six.steps.map((step) => plainStep(step).replace("takes about 5–10 minutes", "takes about 5–15 minutes")));
   assert.equal(eight.yield, `6–${eggBatchLimit} eggs`);
-  assert.match(eight.notes, /One batch is 6–12 large eggs \(about 340–680 g in their shells\), the range this card is written for\. That is the tested size, not the most the 8-quart pot holds\. Past 12, split the eggs/);
+  assert.match(eight.notes, /One batch is 6–12 large eggs \(about 340–680 g in their shells\), the range this card is written for\. That isn’t the most the 8-quart pot holds\. Past 12, split the eggs/);
   assert.match(eight.notes, /18 eggs is two batches of 9, and 30 eggs is three batches of 10/);
-  assert.doesNotMatch(six.notes, /tested size/);
+  assert.doesNotMatch(six.notes, /the most the \d-quart pot holds/);
 });
 
 test("the wait for pressure widens at the top in the 8-quart, and the check-in stays at 9 minutes", () => {
@@ -190,14 +190,14 @@ test("Version 5 reads right in both pots, and its notes leave the estimate cavea
 });
 
 test("a batch is the same in both pots, so the card suggests the 6-quart it was cooked in", () => {
-  const cookedIn = { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." };
+  const cookedIn = { id: "pro-6", reason: "The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro." };
   assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-6", "pro-8"]), cookedIn);
   // The card has no amount to enter, so an amount never changes the suggestion.
   for (const grams of [340, 680, 2000]) assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-6", "pro-8"], grams), cookedIn);
   assert.equal(suggestCardPot(eggs.id, 5, ["pro-6"]).id, "pro-6");
   assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-8"]), { id: "pro-8", reason: "The 8-quart Pro is the pot you have." });
-  assert.deepEqual(potFit(eggs.id, 5, "pro-6"), { count: 1, adjusted: false, cooked: true });
-  assert.deepEqual(potFit(eggs.id, 5, "pro-8"), { count: 1, adjusted: false, cooked: false });
+  assert.deepEqual(potFit(eggs.id, 5, "pro-6"), { count: 1, adjusted: false, cooked: true, fixed: true });
+  assert.deepEqual(potFit(eggs.id, 5, "pro-8"), { count: 1, adjusted: false, cooked: false, fixed: true });
 });
 
 test("the diary shows the pot row with both pots and works the card out for the 8-quart alone", () => {
@@ -212,7 +212,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   assert.match(two, /<h3 id="pot-title">Pot<\/h3>/);
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(two.includes("The pot doesn’t change the batches on this card, and it is written for the 6-quart Pro."));
   assert.ok(two.includes("375 g (about 1⅝ US cups) cold tap water"));
   assert.doesNotMatch(two, /Not yet cooked in|This is a short cook/);
 
