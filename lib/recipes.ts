@@ -4,7 +4,7 @@ import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieBySe
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, potAwareButterChicken, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, salmonWithLeastSheetOil, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
-import { hardBoiledEggsWithTimeline, stagedHardBoiledEggs } from "./hard-boiled-eggs";
+import { hardBoiledEggsWithTimeline, potAwareHardBoiledEggs, stagedHardBoiledEggs } from "./hard-boiled-eggs";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithBatchChoice, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakes, koreanSeafoodPancakesId } from "./korean-seafood-pancakes";
 import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexicanPintoBeansLessBroth, mexicanPintoBeansOriginal, mexicanPintoBeansStaged } from "./mexican-pinto-beans";
@@ -316,6 +316,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: hardBoiledEggsAnyNumber, publishedOn: "2026-12-17" },
       { entry: stagedHardBoiledEggs(hardBoiledEggsAnyNumber), publishedOn: "2026-12-20" },
       { entry: hardBoiledEggsWithTimeline(stagedHardBoiledEggs(hardBoiledEggsAnyNumber)), publishedOn: "2026-12-20" },
+      { entry: potAwareHardBoiledEggs, publishedOn: "2026-12-24" },
     ],
   },
   {

@@ -13,6 +13,7 @@
 import { planBatches, type BatchLimit } from "./batch-plan";
 import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
+import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
 import type { Entry } from "./recipes";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
 
@@ -43,7 +44,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   // pot-card: mexican-pinto-beans
 
-  // pot-card: hard-boiled-eggs-4-5-5
+  "hard-boiled-eggs-4-5-5:5": { cooked: hardBoiledEggsCookedIn, thinLiquid: /cold tap water$/, entry: hardBoiledEggsInPot },
 
   // pot-card: ultimate-instant-pot-pot-roast
 

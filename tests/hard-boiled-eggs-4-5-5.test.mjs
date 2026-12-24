@@ -3,15 +3,18 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RecipeCard } from "../app/diary.tsx";
-import { eggBatchLimit, eggBatches, eggCheckInMinutes } from "../lib/hard-boiled-eggs.ts";
+import { cardPot, potFit, suggestCardPot } from "../lib/card-pots.ts";
+import { eggBatchLimit, eggBatches, eggCheckInMinutes, hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "../lib/hard-boiled-eggs.ts";
 import { ingredientGroups, ingredientLines, mentionedLines, plainStep } from "../lib/recipe-text.ts";
 import { entrySchema, latest, starterRecipes } from "../lib/recipes.ts";
+import { minuteRange, potMinutes, vesselIds, vessels } from "../lib/vessels.ts";
+import { assertPotCard } from "./helpers/pot-card.mjs";
 import { assertStagedCard } from "./helpers/staged-card.mjs";
 
 const eggs = starterRecipes.find(({ id }) => id === "hard-boiled-eggs-4-5-5");
 const versionOf = (number) => eggs.versions.find((version) => version.number === number);
-const markup = (number) => renderToStaticMarkup(createElement(RecipeCard, {
-  recipe: eggs, version: versionOf(number), canSave: true, onVersion: () => {}, onEdit: () => {},
+const markup = (number, pots) => renderToStaticMarkup(createElement(RecipeCard, {
+  recipe: eggs, version: versionOf(number), canSave: true, onVersion: () => {}, onEdit: () => {}, ...pots ? { pots } : {},
 }));
 const leadingGrams = (lines) => ingredientLines(lines).map((line) => line.match(/^(?:About )?([\d,.–]+) g/)[1]);
 
@@ -66,7 +69,7 @@ test("the note gives the one-batch limit and the plan past it", () => {
 });
 
 test("Version 4 adds a check-in from Start and the timeline, and cooks what Version 3 cooks", () => {
-  const { number, publishedOn, entry } = latest(eggs);
+  const { number, publishedOn, entry } = versionOf(4);
   const before = versionOf(3).entry;
   assert.equal(number, 4);
   assert.equal(publishedOn, "2026-12-20");
@@ -104,4 +107,126 @@ test("the diary shows the groups and tappable water, eggs, and ice bath, and kee
   const earlier = markup(2);
   assert.doesNotMatch(earlier, /ingredient-group|class="mention"/);
   assert.match(earlier, /<span>Pour the 375 g of cold tap water into the inner pot/);
+});
+
+// Version 5 (December 24, 2026) works the same card out for the pot it is cooked in.
+const waterLine = (entry) => entry.ingredients.find((line) => line.endsWith("cold tap water"));
+
+test("Version 5 is the latest card, and in the 6-quart it is Version 4 with a new version note", () => {
+  const { number, publishedOn, entry } = latest(eggs);
+  assert.equal(number, 5);
+  assert.equal(publishedOn, "2026-12-24");
+  assert.equal(versionOf(4).publishedOn, "2026-12-20");
+  assert.deepEqual({ ...entry, change: "" }, { ...versionOf(4).entry, change: "" });
+  assert.deepEqual(hardBoiledEggsInPot("pro-6"), entry);
+  assert.match(entry.change, /^December 24, 2026: Added the pot choice\. .*In the 6-quart the card is unchanged\.$/);
+  assert.ok(cardPot(eggs.id, 5));
+  assert.equal(cardPot(eggs.id, 4), undefined);
+  assert.deepEqual(hardBoiledEggsCookedIn, ["pro-6"]);
+});
+
+test("the water is the recipe's 375 g or the pot's minimum, whichever is more", () => {
+  const six = hardBoiledEggsInPot("pro-6");
+  const eight = hardBoiledEggsInPot("pro-8");
+  for (const [vesselId, entry] of [["pro-6", six], ["pro-8", eight]]) {
+    assert.equal(Number(leadingGrams([waterLine(entry)])[0]), Math.max(375, vessels[vesselId].minimumLiquidMl), vesselId);
+    assert.equal(mentionedLines(entry.steps[0])[0], waterLine(entry), vesselId);
+  }
+  assert.equal(waterLine(six), "375 g (about 1⅝ US cups) cold tap water");
+  assert.equal(waterLine(eight), "500 g (about 2⅛ US cups) cold tap water");
+  assert.equal(eight.equipment, "8-quart Instant Pot Pro and stainless steel trivet");
+
+  // The notes give the same water, say how much more it is, and leave nothing to fix.
+  assert.match(eight.notes, /\n\nAny number of eggs: keep the 500 g water and 4-5-5 /);
+  assert.match(eight.notes, /Every batch gets fresh cold tap water in the pot \(500 g\)/);
+  assert.match(eight.notes, /The 8-quart Pro needs at least 500 mL of water to build pressure, 125 g more than the recipe was written with\. The water stays under the trivet and only makes steam, so there is nothing else to adjust\./);
+  assert.doesNotMatch(six.notes, /needs at least|more than the recipe/);
+});
+
+test("the 8-quart cooks the same 4-5-5, and one batch stays at the tested 12 eggs", () => {
+  const six = hardBoiledEggsInPot("pro-6");
+  const eight = hardBoiledEggsInPot("pro-8");
+  for (const key of ["title", "category", "yield", "program", "mode", "pressure", "minutes", "release", "keepWarm", "finish", "change", "source", "draft"]) {
+    assert.deepEqual(eight[key], six[key], key);
+  }
+  // The eggs and the ice bath don't follow the pot, and only the wait for pressure reads differently.
+  const withoutWater = ({ ingredients }) => ingredients.filter((line) => !line.endsWith("cold tap water"));
+  assert.deepEqual(withoutWater(eight), withoutWater(six));
+  assert.deepEqual(eight.steps.map(plainStep), six.steps.map((step) => plainStep(step).replace("takes about 5–10 minutes", "takes about 5–15 minutes")));
+  assert.equal(eight.yield, `6–${eggBatchLimit} eggs`);
+  assert.match(eight.notes, /One batch is 6–12 large eggs \(about 340–680 g in their shells\), the range this card is written for\. That is the tested size, not the most the 8-quart pot holds\. Past 12, split the eggs/);
+  assert.match(eight.notes, /18 eggs is two batches of 9, and 30 eggs is three batches of 10/);
+  assert.doesNotMatch(six.notes, /tested size/);
+});
+
+test("the wait for pressure widens at the top in the 8-quart, and the check-in stays at 9 minutes", () => {
+  for (const [vesselId, toPressure, inAll] of [["pro-6", [5, 10], [20, 25]], ["pro-8", [5, 15], [20, 30]]]) {
+    const { description, steps, notes, minutes } = hardBoiledEggsInPot(vesselId);
+    const [timeline, , oneBatch] = notes.split("\n\n");
+    assert.deepEqual(potMinutes([5, 10], vesselId, hardBoiledEggsCookedIn), toPressure, vesselId);
+    // The total is the wait, 4 minutes on High, the 5-minute release, about a minute to vent, and 5 in ice.
+    assert.deepEqual(toPressure.map((wait) => wait + minutes + 5 + 1 + 5), inAll, vesselId);
+    const wait = minuteRange(toPressure);
+    const total = minuteRange(inAll);
+    assert.ok(plainStep(steps[1]).endsWith(`Press Start and set a 9-minute phone check-in. The pot takes about ${wait} minutes to reach pressure before it counts down the 4 minutes.`), vesselId);
+    assert.ok(timeline.startsWith(`Timeline from pressing Start (estimates): about ${wait} minutes to reach pressure, 4 minutes on High, the 5-minute release on its own timer, about a minute to vent`), vesselId);
+    assert.ok(timeline.includes(`or about ${total} minutes in all. The 9-minute phone check-in`), vesselId);
+    assert.ok(description.endsWith(`about ${total} minutes total.`), vesselId);
+    assert.ok(oneBatch.endsWith(`add about ${total} minutes for each batch.`), vesselId);
+    // The check-in is the earliest the 4 minutes can end, and the low end of the wait doesn't move.
+    assert.equal(eggCheckInMinutes, toPressure[0] + minutes, vesselId);
+  }
+  // The version note gives the figures the 8-quart card shows.
+  assert.ok(latest(eggs).entry.change.includes(`The 8-quart needs at least ${vessels["pro-8"].minimumLiquidMl} mL of water and about 20–30 minutes in all. One batch stays at 6–${eggBatchLimit} eggs in either pot`));
+});
+
+test("Version 5 reads right in both pots, and its notes leave the estimate caveats to the diary", () => {
+  for (const vesselId of vesselIds) {
+    const entry = hardBoiledEggsInPot(vesselId);
+    assertStagedCard(entry, `hard-boiled eggs v5, ${vesselId}`);
+    assertPotCard(entry, vesselId, cardPot(eggs.id, 5), `hard-boiled eggs v5, ${vesselId}`);
+    assert.doesNotMatch(entry.notes, /not yet cooked|trial/i, vesselId);
+  }
+});
+
+test("a batch is the same in both pots, so the card suggests the 6-quart it was cooked in", () => {
+  const cookedIn = { id: "pro-6", reason: "Both pots take one batch as written, and this card has been cooked in the 6-quart Pro." };
+  assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-6", "pro-8"]), cookedIn);
+  // The card has no amount to enter, so an amount never changes the suggestion.
+  for (const grams of [340, 680, 2000]) assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-6", "pro-8"], grams), cookedIn);
+  assert.equal(suggestCardPot(eggs.id, 5, ["pro-6"]).id, "pro-6");
+  assert.deepEqual(suggestCardPot(eggs.id, 5, ["pro-8"]), { id: "pro-8", reason: "The 8-quart Pro is the pot you have." });
+  assert.deepEqual(potFit(eggs.id, 5, "pro-6"), { count: 1, adjusted: false, cooked: true });
+  assert.deepEqual(potFit(eggs.id, 5, "pro-8"), { count: 1, adjusted: false, cooked: false });
+});
+
+test("the diary shows the pot row with both pots and works the card out for the 8-quart alone", () => {
+  // One 6-quart pot: the card reads exactly as Version 4 did, apart from its version note.
+  const card = (html) => html.replace(/<select[\s\S]*?<\/select>/, "").replace(/<div class="version-note">[\s\S]*?<\/div>/, "");
+  assert.equal(card(markup(5)), card(markup(4)));
+  assert.equal(markup(5, ["pro-6"]), markup(5));
+  assert.doesNotMatch(markup(5), /id="pot-title"/);
+
+  // Both pots: the 6-quart is suggested and shown, with nothing to warn about.
+  const two = markup(5, ["pro-6", "pro-8"]);
+  assert.match(two, /<h3 id="pot-title">Pot<\/h3>/);
+  assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
+  assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
+  assert.ok(two.includes("Both pots take one batch as written, and this card has been cooked in the 6-quart Pro."));
+  assert.ok(two.includes("375 g (about 1⅝ US cups) cold tap water"));
+  assert.doesNotMatch(two, /Not yet cooked in|This is a short cook/);
+
+  // Only the 8-quart: its water, times, and equipment, and the diary's notes about estimates.
+  const eight = markup(5, ["pro-8"]);
+  assert.ok(eight.includes("<strong>Equipment</strong> 8-quart Instant Pot Pro and stainless steel trivet"));
+  assert.ok(eight.includes("500 g (about 2⅛ US cups) cold tap water"));
+  assert.ok(eight.includes("The pot takes about 5–15 minutes to reach pressure"));
+  assert.doesNotMatch(eight, /375 g/);
+  assert.ok(eight.includes("This card is worked out for the 8-quart Pro, the pot you have."));
+  assert.ok(eight.includes("Not yet cooked in the 8-quart Pro. The amounts are worked out from the 6-quart Pro card with the 8-quart’s 500 mL minimum"));
+  assert.ok(eight.includes("This is a short cook, so treat the first one in the 8-quart Pro as a trial"));
+  assert.doesNotMatch(eight, /pot-suggested|Batch plan|recipe-weight/);
+
+  // Version 4 stays the 6-quart card, whatever pots the cook has.
+  assert.equal(markup(4, ["pro-8"]), markup(4));
 });
