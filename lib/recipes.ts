@@ -16,7 +16,7 @@ import { potRoastDraft } from "./pot-roast-draft";
 import { type RecipePhoto, recipePhotos } from "./recipe-photos";
 import { rotisserieChickenStock, rotisserieChickenStockId, stagedRotisserieChickenStock } from "./rotisserie-chicken-stock";
 import { sausageBeefMeatballs, sausageBeefMeatballsId, sausageBeefMeatballsQuarterCup, sausageBeefMeatballsWithPasta, stagedSausageBeefMeatballs } from "./sausage-beef-meatballs";
-import { sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar, stagedSesameGarlicGreens } from "./sesame-garlic-greens";
+import { potAwareSesameGarlicGreens, sesameGarlicGreensId, sesameGarlicGreensRecipe, sesameGarlicGreensStandard, sesameGarlicGreensWithGochugaru, sesameGarlicGreensWithSoybeanSprouts, sesameGarlicGreensWithSugarAndVinegar, stagedSesameGarlicGreens } from "./sesame-garlic-greens";
 import { sourdoughWhiteBread, sourdoughWhiteBreadId, sourdoughWhiteBreadLessWater } from "./sourdough-white-bread";
 import { stagedThaiRedCurryBolognese, thaiRedCurryBolognese, thaiRedCurryBologneseId, thaiRedCurryBologneseWithBatchChoice } from "./thai-red-curry-bolognese";
 import { stagedWholeChicken, wholeChickenStock, wholeChickenStockByWeight, wholeChickenWithCrispingFat } from "./whole-chicken";
@@ -387,6 +387,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: sesameGarlicGreensStandard, publishedOn: "2026-12-01" },
       { entry: sesameGarlicGreensWithSoybeanSprouts, publishedOn: "2026-12-11" },
       { entry: stagedSesameGarlicGreens, publishedOn: "2026-12-20" },
+      { entry: potAwareSesameGarlicGreens, publishedOn: "2026-12-24" },
     ],
   },
   {

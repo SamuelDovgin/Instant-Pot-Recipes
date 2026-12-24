@@ -16,6 +16,7 @@ import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
 import type { Entry } from "./recipes";
+import { greensCookedIn, greensPotSamples } from "./sesame-garlic-greens";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
 
 export type PotCard = {
@@ -53,7 +54,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   // pot-card: garlic-herb-whole-chicken-and-stock
 
-  // pot-card: korean-sesame-garlic-greens
+  "korean-sesame-garlic-greens:7": { cooked: greensCookedIn, samples: greensPotSamples },
 
   // pot-card: oyster-mushroom-risotto
 

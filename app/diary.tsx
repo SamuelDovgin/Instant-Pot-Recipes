@@ -564,10 +564,11 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
   const beanBatch = weightVersion && !useBowl ? scaleBeansByWeight(beanWeight, weightVersion) : bowlBatch;
   const recipeReady = !beanVersion || (beanVersion === 2 && !useBowl) || beanBatch !== undefined;
   const greensVersion = recipe.id === sesameGarlicGreensId && !version.savedAt &&
-    (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5 || version.number === 6)
+    (version.number === 1 || version.number === 2 || version.number === 3 || version.number === 4 || version.number === 5 || version.number === 6 || version.number === 7)
     ? version.number : undefined;
-  const soybeanGreens = greensVersion === 5 || greensVersion === 6;
-  const greensKey = greensVersion ? `${recipe.id}:${greensVersion}` : undefined;
+  const soybeanGreens = greensVersion === 5 || greensVersion === 6 || greensVersion === 7;
+  // Version 7 has Version 6's controls, so it opens on the type and weight saved there.
+  const greensKey = greensVersion ? `${recipe.id}:${greensVersion === 7 ? 6 : greensVersion}` : undefined;
   const [greens, setGreens, resetGreens] = useRecipeSetting<Greens>(
     greensKey && `${greensKey}:type`, soybeanGreens ? "soybean" : defaultGreens,
     (value): value is Greens => typeof value === "string" && Object.hasOwn(greensOptions, value) &&
@@ -579,7 +580,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
   );
   const greensGrams = Number(greensWeight);
   const greensReady = !soybeanGreens || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
-  const greensEntry = greensVersion === 5 || greensVersion === 6 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight, greensVersion) : undefined;
+  const greensEntry = soybeanGreens ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight, greensVersion, vessel) : undefined;
   const batchLimit = scaler?.batch?.(scalerChoice, vessel);
   const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, plan);
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, plan, vessel) }
@@ -784,10 +785,11 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
         </dl>
         {entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>}
       </section>}
-      {greensVersion && <GreensCalculator version={greensVersion} greens={greens} setGreens={setGreens}
+      {greensVersion && <GreensCalculator version={greensVersion} vessel={vessel} greens={greens} setGreens={setGreens}
         weight={greensWeight} setWeight={setGreensWeight} onReset={() => {
           resetGreens();
           resetGreensWeight();
+          resetPotChoice();
         }} />}
       {salmonVersion && weightScaler}
       {greensReady && <div className="recipe-instructions">

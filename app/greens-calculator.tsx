@@ -5,13 +5,16 @@ import { Copy } from "lucide-react";
 import { gramText } from "../lib/kitchen-measures";
 import { formatGrams } from "../lib/weight";
 import { formatScaledGreensRecipe, greensOptions, greensRoundsSummary, scaleGreensSeasoning, soybeanCleaning, soybeanCooking, type Greens, type GreensRecipeVersion } from "../lib/sesame-garlic-greens";
+import type { VesselId } from "../lib/vessels";
 import { ResetButton } from "./reset-button";
 
 const presets = [100, 150, 200, 250, 300, 500, 1000];
 const options = Object.keys(greensOptions) as Greens[];
 
-export function GreensCalculator({ version, greens, setGreens, weight, setWeight, onReset }: {
+export function GreensCalculator({ version, vessel, greens, setGreens, weight, setWeight, onReset }: {
   version: GreensRecipeVersion;
+  /** The pot the card is worked out for, so the copied recipe is the card on screen. */
+  vessel?: VesselId;
   greens: Greens;
   setGreens: (greens: Greens) => void;
   weight: string;
@@ -30,7 +33,7 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
 
   async function copyRecipe() {
     try {
-      await navigator.clipboard.writeText(formatScaledGreensRecipe(greens, grams, version));
+      await navigator.clipboard.writeText(formatScaledGreensRecipe(greens, grams, version, vessel));
       setCopyStatus("copied");
     } catch {
       setCopyStatus("manual");
@@ -98,7 +101,7 @@ export function GreensCalculator({ version, greens, setGreens, weight, setWeight
         <span role="status">{copyStatus === "copied" ? "Copied to clipboard." : copyStatus === "manual" ? "Select and copy the recipe below." : ""}</span>
       </div>
       {copyStatus === "manual" && <textarea aria-label="Scaled recipe to copy" readOnly rows={8}
-        value={formatScaledGreensRecipe(greens, grams, version)} onFocus={(event) => event.currentTarget.select()} />}
+        value={formatScaledGreensRecipe(greens, grams, version, vessel)} onFocus={(event) => event.currentTarget.select()} />}
       <details className="greens-rounding">
         <summary>Automatic rounding rules</summary>
         <dl>

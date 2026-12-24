@@ -2,6 +2,7 @@ import { splitBatches } from "./batch-plan";
 import { aboutGrams, cloveCount, gramText, spoonMeasure, waterCups } from "./kitchen-measures";
 import { ingredientGroups, ingredientHeading, mention, plainStep } from "./recipe-text";
 import type { Entry } from "./recipes";
+import { defaultVesselId, potEquipment, vessels, type VesselId } from "./vessels";
 import { formatGrams } from "./weight";
 
 export const sesameGarlicGreensId = "korean-sesame-garlic-greens";
@@ -20,7 +21,7 @@ export const greensOptions = {
 } as const;
 
 export type Greens = keyof typeof greensOptions;
-export type GreensRecipeVersion = 1 | 2 | 3 | 4 | 5 | 6;
+export type GreensRecipeVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const defaultGreens: Greens = "microgreens";
 
 const fractions = ["", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
@@ -298,7 +299,9 @@ function scaledIngredients(greens: Greens, rawGrams: number) {
   ];
 }
 
-export function scaleGreensCard(greens: Greens, rawGrams: number, version: 5 | 6 = 5): Entry {
+/** Versions 5–7. Only Version 7 takes the pot, so the earlier ones stay the 6-quart cards they were. */
+export function scaleGreensCard(greens: Greens, rawGrams: number, version: 5 | 6 | 7 = 5, vesselId: VesselId = defaultVesselId): Entry {
+  if (version === 7) return { ...scaleGreensCardByStage(greens, rawGrams, vesselId), change: potChoiceNote };
   if (version === 6) return scaleGreensCardByStage(greens, rawGrams);
   const { name, minutes, maxMinutes } = greensOptions[greens];
   return {
@@ -343,7 +346,16 @@ export function greensRoundsSummary(rawGrams: number) {
     : `One round, up to ${gramText(greensRoundGrams)} (${packageWeight(greensRoundGrams)})`;
 }
 
-export function scaleGreensCardByStage(greens: Greens, rawGrams: number): Entry {
+// Version 7 (December 24, 2026) is Version 6 in the pot the cook picks. The lid stays off, so no
+// liquid minimum or fill line applies. The water and the 250 g round were never set by the pot's
+// size, so they stay as cooked in the 6-quart, and another pot's card differs only where it names
+// the pot.
+
+/** The pots this card has been cooked in. Its versions carry no dated cook, so add a pot here only with one. */
+export const greensCookedIn: readonly VesselId[] = ["pro-6"];
+
+/** Versions 6 and 7. Version 6 never passes a pot, and in the 6-quart Version 7 reads the same. */
+export function scaleGreensCardByStage(greens: Greens, rawGrams: number, vesselId: VesselId = defaultVesselId): Entry {
   const { name, boil } = greensOptions[greens];
   const soybean = greens === "soybean";
   const seasonings = scaleGreensSeasoning(greens, rawGrams, 6);
@@ -386,9 +398,14 @@ export function scaleGreensCardByStage(greens: Greens, rawGrams: number): Entry 
       ? `${divide} and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. ${nextRound}`
       : `Add ${mention("the greens", [greensLine])} and wait for the water to return to a rolling boil. Start a separate 3-minute timer. The suggested range for these greens is ${boil}. Keep cooking as needed until thoroughly cooked and tender. If the pot is crowded, blanch in smaller rounds and restart the timer after the water returns to a rolling boil for each round.`;
 
+  // In a pot the card hasn't been cooked in, the notes say the round isn't what that pot holds.
+  const testedRound = greensCookedIn.includes(vesselId) ? ""
+    : ` The ${gramText(greensRoundGrams)} round is the tested size, not the most the ${vessels[vesselId].pot} holds.`;
+
   const card = scaleGreensCard(greens, rawGrams);
   return {
     ...card,
+    equipment: potEquipment(card.equipment, vesselId),
     ingredients: [
       ingredientHeading("Blanch"), greensLine, waterLine,
       ingredientHeading("Dressing"), ...dressing, sugar,
@@ -413,7 +430,7 @@ export function scaleGreensCardByStage(greens: Greens, rawGrams: number): Entry 
     ],
     notes: [
       `${heatNotes} Taste the dressed greens before adding the optional rice vinegar.`,
-      `Scaling: the seasonings follow the raw weight of the greens, weighed after rinsing and draining. The water stays at ${gramText(blanchingWaterGrams)} (${waterCups(blanchingWaterGrams)}) at any weight. One round is up to ${gramText(greensRoundGrams)} (${limit}) of greens, the amount this card was developed with in that water. Past that, blanch in equal rounds of that size or less in the same water, restarting the timer when it returns to a rolling boil.${several ? ` This amount takes ${count} rounds of about ${gramText(rounds.grams)} (${packageWeight(rounds.grams)}) each, so allow the return to a boil and the ${boil} boil for every round.` : ""}`,
+      `Scaling: the seasonings follow the raw weight of the greens, weighed after rinsing and draining. The water stays at ${gramText(blanchingWaterGrams)} (${waterCups(blanchingWaterGrams)}) at any weight. One round is up to ${gramText(greensRoundGrams)} (${limit}) of greens, the amount this card was developed with in that water. Past that, blanch in equal rounds of that size or less in the same water, restarting the timer when it returns to a rolling boil.${testedRound}${several ? ` This amount takes ${count} rounds of about ${gramText(rounds.grams)} (${packageWeight(rounds.grams)}) each, so allow the return to a boil and the ${boil} boil for every round.` : ""}`,
     ].join("\n\n"),
     change: "December 20, 2026: Grouped the ingredients by stage (Blanch, Dressing, Finish), gave every line its gram weight with a practical measure, and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. Past about 250 g of greens, the directions count the blanching rounds, and the calculator gives each round’s weight. The seasonings, the type choice, and the timing are unchanged.",
   };
@@ -421,9 +438,22 @@ export function scaleGreensCardByStage(greens: Greens, rawGrams: number): Entry 
 
 export const stagedSesameGarlicGreens = scaleGreensCardByStage("soybean", referenceWeight);
 
-export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1) {
-  if (version === 6) {
-    const card = scaleGreensCardByStage(greens, rawGrams);
+const potChoiceNote = `December 24, 2026: Added the pot choice. The card now covers the 6-quart and the 8-quart Instant Pot Pro. The lid stays off, so no liquid minimum or fill line applies, and the 8-quart keeps the same seasonings, boiling times, ${gramText(blanchingWaterGrams)} of water, and tested ${gramText(greensRoundGrams)} blanching round. Those figures are carried over from the 6-quart and stay estimates until an 8-quart cook is recorded. In the 6-quart the card is unchanged.`;
+
+/** Version 7: the same card in the 6-quart, and for the 8-quart when the cook picks it. */
+export const potAwareSesameGarlicGreens = scaleGreensCard("soybean", referenceWeight, 7, defaultVesselId);
+
+/** For the pot tests: each type at the smallest preset, one full round, the first preset past it, and the largest. */
+export const greensPotSamples = (vesselId: VesselId) => (Object.keys(greensOptions) as Greens[]).flatMap((greens) =>
+  [100, greensRoundGrams, 300, 1000].map((grams) => ({
+    label: `${gramText(grams)} of ${greensOptions[greens].name.toLowerCase()}`,
+    entry: scaleGreensCard(greens, grams, 7, vesselId),
+    help: greensRoundsSummary(grams),
+  })));
+
+export function formatScaledGreensRecipe(greens: Greens, rawGrams: number, version: GreensRecipeVersion = 1, vesselId: VesselId = defaultVesselId) {
+  if (version >= 6) {
+    const card = scaleGreensCardByStage(greens, rawGrams, vesselId);
     return [
       card.title,
       "",
