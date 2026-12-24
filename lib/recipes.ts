@@ -11,7 +11,7 @@ import { mexicanPintoBeans, mexicanPintoBeansFourCups, mexicanPintoBeansId, mexi
 import { oysterMushroomRisotto, oysterMushroomRisottoButterMeasures, oysterMushroomRisottoByWeight, oysterMushroomRisottoFinishByBatch, oysterMushroomRisottoHigherLiquid, oysterMushroomRisottoId, oysterMushroomRisottoOriginal, oysterMushroomRisottoRiceChoice, oysterMushroomRisottoSaltedButter, oysterMushroomRisottoSeasoned, oysterMushroomRisottoStockToBuy, oysterMushroomRisottoWineSubstitute, oysterMushroomRisottoYellowOnion, stagedOysterMushroomRisotto } from "./oyster-mushroom-risotto";
 import { potAwarePlainChicken, stagedPlainBoiledChicken } from "./plain-boiled-chicken";
 import { plainChickenDraft } from "./plain-chicken-draft";
-import { defaultPotRoastGrams, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
+import { defaultPotRoastGrams, potAwarePotRoast, potRoastBrothVersion, potRoastId, potRoastSeasonings, potRoastSteamerVersion, scalePotRoast, stagedPotRoast } from "./pot-roast";
 import { potRoastDraft } from "./pot-roast-draft";
 import { type RecipePhoto, recipePhotos } from "./recipe-photos";
 import { potAwareRotisserieChickenStock, rotisserieChickenStock, rotisserieChickenStockId, stagedRotisserieChickenStock } from "./rotisserie-chicken-stock";
@@ -335,6 +335,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       },
       { entry: potRoastVegetableResult, publishedOn: "2026-12-06" },
       { entry: stagedPotRoast(potRoastVegetableResult), publishedOn: "2026-12-20" },
+      { entry: potAwarePotRoast(stagedPotRoast(potRoastVegetableResult)), publishedOn: "2026-12-24" },
     ],
   },
   {

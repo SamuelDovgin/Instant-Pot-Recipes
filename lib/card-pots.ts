@@ -15,6 +15,7 @@ import { butterChickenCookedIn } from "./butter-chicken";
 import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
+import { potRoastCookedIn } from "./pot-roast";
 import type { Entry } from "./recipes";
 import { rotisserieChickenStockCookedIn, rotisserieChickenStockPotSamples } from "./rotisserie-chicken-stock";
 import { greensCookedIn, greensPotSamples } from "./sesame-garlic-greens";
@@ -50,7 +51,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   "hard-boiled-eggs-4-5-5:5": { cooked: hardBoiledEggsCookedIn, thinLiquid: /cold tap water$/, entry: hardBoiledEggsInPot },
 
-  // pot-card: ultimate-instant-pot-pot-roast
+  "ultimate-instant-pot-pot-roast:9": { cooked: potRoastCookedIn, thinLiquid: /low-sodium beef stock$/ },
 
   "plain-boiled-chicken:6": { cooked: plainChickenCookedIn, thinLiquid: /cold water$/, entry: plainChickenInPot },
 

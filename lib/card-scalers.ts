@@ -7,11 +7,11 @@ import { butterChickenAdjustedCookedIn, butterChickenBatchLimit, butterChickenCa
 import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
-import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
+import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastPotLimit, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
-import { defaultVesselId, type VesselId } from "./vessels";
 import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseBatchChoice, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, bologneseRounds, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
+import { defaultVesselId, type VesselId } from "./vessels";
 import { gramsPerPound, type WeightUnit } from "./weight";
 import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenInPot, scaleWholeChickenWithCrispingFat, wholeChickenLargeGrams, wholeChickenLargePounds, wholeChickenMinutes, wholeChickenReferenceGrams, wholeChickenSizeHelp } from "./whole-chicken";
 import { pancakeBlenderLimit, pancakeReferenceGrams, pancakeWeightHelp, scaleWholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
@@ -363,6 +363,19 @@ const scalers: Record<string, CardScaler | undefined> = {
     batch: () => potRoastBatchLimit,
     scale: (grams, _choice, plan) => scalePotRoastByStage(grams, plan),
     help: (grams, _choice, plan) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan)}`,
+  },
+  // Version 9: the same card worked out for the pot it is given (lib/card-pots.ts). No adjusted cook
+  // has been recorded in any pot, so it opens on the split as written in each of them.
+  [`${potRoastId}:9`]: {
+    ingredient: "chuck roast",
+    label: "Raw boneless chuck roast weight, before trimming",
+    defaultGrams: defaultPotRoastGrams,
+    defaultUnit: "lb",
+    fallback: "5 lb",
+    presets: { g: [potRoastReferenceGrams, Math.round(defaultPotRoastGrams)], lb: [3.84, defaultPotRoastPounds] },
+    batch: (_choice, vessel) => potRoastPotLimit(vessel),
+    scale: (grams, _choice, plan, vessel) => scalePotRoastByStage(grams, plan, vessel),
+    help: (grams, _choice, plan, vessel) => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}${potRoastScalingHelp(grams, plan, vessel)}`,
   },
   [`${koreanOxtailSoupId}:7`]: oxtail,
   [`${koreanOxtailSoupId}:8`]: { ...oxtail, scale: (grams) => scaleKoreanOxtailSoupWithDayTotal(grams) },
