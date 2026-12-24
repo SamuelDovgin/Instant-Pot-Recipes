@@ -16,6 +16,7 @@ import { cardScaler, openingPlan } from "./card-scalers";
 import { hardBoiledEggsCookedIn, hardBoiledEggsInPot } from "./hard-boiled-eggs";
 import { plainChickenCookedIn, plainChickenInPot } from "./plain-boiled-chicken";
 import type { Entry } from "./recipes";
+import { rotisserieChickenStockCookedIn, rotisserieChickenStockPotSamples } from "./rotisserie-chicken-stock";
 import { greensCookedIn, greensPotSamples } from "./sesame-garlic-greens";
 import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
 
@@ -60,7 +61,7 @@ const potCards: Record<string, PotCard | undefined> = {
 
   // pot-card: korean-oxtail-soup
 
-  // pot-card: rotisserie-chicken-carcass-stock
+  "rotisserie-chicken-carcass-stock:3": { cooked: rotisserieChickenStockCookedIn, thinLiquid: /cold water$/, samples: rotisserieChickenStockPotSamples },
 };
 
 export const cardPot = (recipeId: string, version: number): PotCard | undefined =>

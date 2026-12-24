@@ -586,7 +586,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
   const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, plan, vessel) }
     : potCard?.entry ? potCard.entry(vessel)
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches, version.number) }
-    : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number) }
+    : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number, vessel) }
     : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
     : loavesChoice ? { ...version.entry, ...scaleSourdoughWhiteBread(loaves, version.number) }
     : greensEntry ?? beanBatch?.entry ?? (roastScaler && grams !== undefined && grams !== defaultPotRoastGrams
@@ -757,9 +757,12 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots =
         <div className="greens-presets" role="group" aria-label="Number of carcasses">
           {([1, 2] as const).map((count) => <button key={count} type="button" className="button secondary"
             aria-pressed={carcasses === count} onClick={() => setCarcasses(count)}>{count} {count === 1 ? "carcass" : "carcasses"}</button>)}
-          <ResetButton onClick={resetCarcasses} />
+          <ResetButton onClick={() => {
+            resetCarcasses();
+            resetPotChoice();
+          }} />
         </div>
-        <p className="greens-help" role="status">{carcassChoiceHelp(carcasses, version.number)}</p>
+        <p className="greens-help" role="status">{carcassChoiceHelp(carcasses, version.number, vessel)}</p>
       </section>}
       {loavesChoice && <section className="weight-scaler" aria-labelledby="loaf-count-title">
         <h3 id="loaf-count-title">How many loaves</h3>
