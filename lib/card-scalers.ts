@@ -3,12 +3,13 @@
 
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
-import { butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
+import { butterChickenAdjustedCookedIn, butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenPotLimit, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
 import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
 import { defaultPotRoastGrams, defaultPotRoastPounds, potRoastBatchLimit, potRoastId, potRoastReferenceGrams, potRoastScalingHelp, scalePotRoastByStage } from "./pot-roast";
 import type { Entry } from "./recipes";
+import { defaultVesselId, type VesselId } from "./vessels";
 import { crispiLoads, meatballCount, meatballReferenceGrams, meatballServings, quarterCupMeatballCount, sausageBeefMeatballsId, scaleQuarterCupMeatballs, scaleSausageBeefMeatballs, scaleSausageBeefMeatballsByStage, scaleSausageBeefMeatballsWithPasta } from "./sausage-beef-meatballs";
 import { bologneseBatch, bologneseBatchChoice, bologneseBatchLimit, bologneseBatchSize, bologneseReferenceGrams, bologneseRounds, scaleThaiRedCurryBolognese, scaleThaiRedCurryBologneseByStage, thaiRedCurryBologneseId } from "./thai-red-curry-bolognese";
 import { gramsPerPound, type WeightUnit } from "./weight";
@@ -16,7 +17,7 @@ import { scaleWholeChicken, scaleWholeChickenByStage, scaleWholeChickenWithCrisp
 import { pancakeBlenderLimit, pancakeReferenceGrams, pancakeWeightHelp, scaleWholeWheatBlenderPancakes, wholeWheatBlenderPancakesId } from "./whole-wheat-blender-pancakes";
 
 export type ScaledCard = Pick<Entry, "yield" | "ingredients" | "steps" | "notes"> &
-  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "maxMinutes" | "finish" | "release">>;
+  Partial<Pick<Entry, "description" | "optionalIngredients" | "minutes" | "maxMinutes" | "finish" | "release" | "equipment">>;
 
 /** A choice shown above the weight input that changes the recipe along with it, such as the rice. */
 export type ScalerChoice = {
@@ -39,13 +40,21 @@ export type CardScaler = {
   /**
    * The single-batch limit for the chosen option. Past it the diary shows the batch plan: the
    * split as written, and an adjusted plan when one saves a batch. Built with lib/batch-plan.ts.
+   * A pot-aware card (lib/card-pots.ts) answers for the pot it is given, and the 6-quart without one.
    */
-  batch?: (choice?: string) => BatchLimit;
-  /** The plan the card opens on past the limit. The split as written unless the card records an adjusted cook. */
-  defaultPlan?: BatchPlanId;
-  scale: (grams: number, choice?: string, plan?: BatchPlanId) => ScaledCard;
-  help: (grams: number, choice?: string, plan?: BatchPlanId) => string;
+  batch?: (choice?: string, vessel?: VesselId) => BatchLimit;
+  /**
+   * The plan the card opens on past the limit. The split as written unless the card records an
+   * adjusted cook. A pot-aware card gives a function, because a cook is recorded in one pot.
+   */
+  defaultPlan?: BatchPlanId | ((vessel: VesselId) => BatchPlanId);
+  scale: (grams: number, choice?: string, plan?: BatchPlanId, vessel?: VesselId) => ScaledCard;
+  help: (grams: number, choice?: string, plan?: BatchPlanId, vessel?: VesselId) => string;
 };
+
+/** The plan a card opens on in this pot. */
+export const openingPlan = (scaler: Pick<CardScaler, "defaultPlan"> | undefined, vessel: VesselId = defaultVesselId): BatchPlanId =>
+  typeof scaler?.defaultPlan === "function" ? scaler.defaultPlan(vessel) : scaler?.defaultPlan ?? "tested";
 
 const whole = (amount: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(amount);
 const measures = "Spoon and cup measures are approximate.";
@@ -327,6 +336,20 @@ const scalers: Record<string, CardScaler | undefined> = {
     batch: () => butterChickenBatchLimit,
     defaultPlan: "adjusted",
     scale: (grams, _choice, plan) => scaleButterChickenByStage(grams, plan),
+    help: () => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
+  },
+  // Version 9: the same card worked out for the pot it is given (lib/card-pots.ts). It opens on the
+  // adjusted batch only in a pot with a recorded adjusted cook, which is the 6-quart.
+  "classic-instant-pot-butter-chicken:9": {
+    ingredient: "thigh",
+    label: "Raw boneless thigh weight",
+    defaultGrams: butterChickenCookedGrams,
+    defaultUnit: "lb",
+    fallback: "2,404 g (5.3 lb)",
+    presets: { g: [butterChickenReferenceGrams, 1815, butterChickenCookedGrams], lb: [3, 4, 5.3] },
+    batch: (_choice, vessel) => butterChickenPotLimit(vessel),
+    defaultPlan: (vessel) => butterChickenAdjustedCookedIn.includes(vessel) ? "adjusted" : "tested",
+    scale: (grams, _choice, plan, vessel) => scaleButterChickenByStage(grams, plan, vessel),
     help: () => `Ingredients, servings, and directions update as you type. Tap a highlighted ingredient in the directions to see its amounts. ${measures}`,
   },
   // Pot roast Versions 4-7 keep their own input in app/diary.tsx. Version 8 uses this one, with the batch plan.

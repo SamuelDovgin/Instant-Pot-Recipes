@@ -13,7 +13,8 @@ import { diaryBackupSchema, makeDiaryBackup, type RestoreResult } from "../lib/d
 import { downloadFile } from "../lib/download-file";
 import { berryKefirSmoothieId, defaultSmoothieGlasses, isSmoothieGlasses, scaleBerryKefirSmoothie, smoothieGlassOptions, smoothieGlassesHelp, smoothieGlassesVersion, type SmoothieGlasses } from "../lib/berry-kefir-smoothie";
 import { batchPlanHelp, batchPlanLabel, isBatchPlanId, planBatches, type BatchPlanId } from "../lib/batch-plan";
-import { cardScaler } from "../lib/card-scalers";
+import { cardPot, suggestCardPot } from "../lib/card-pots";
+import { cardScaler, openingPlan } from "../lib/card-scalers";
 import { ingredientGroups, stepParts } from "../lib/recipe-text";
 import { oysterMushroomRisottoId } from "../lib/oyster-mushroom-risotto";
 import { cajunBlackenedSalmonId, defaultCremaBatches, salmonCremaVersion, salmonReferenceGrams, salmonScalerVersion, salmonWeightHelp, scaleCajunBlackenedSalmon, type CremaBatches } from "../lib/cajun-blackened-salmon";
@@ -24,6 +25,7 @@ import { defaultPotRoastGrams, defaultPotRoastPounds, latestPotRoastBrothVersion
 import { carcassChoiceHelp, isCarcassChoiceVersion, rotisserieChickenStockId, scaleRotisserieChickenStock, type CarcassCount } from "../lib/rotisserie-chicken-stock";
 import { defaultGreens, greensOptions, referenceWeight, scaleGreensCard, sesameGarlicGreensId, type Greens } from "../lib/sesame-garlic-greens";
 import { defaultLoaves, isLoafChoiceVersion, isLoafCount, loafChoiceHelp, loafOptions, scaleSourdoughWhiteBread, sourdoughWhiteBreadId, type LoafCount } from "../lib/sourdough-white-bread";
+import { defaultVesselId, isVesselId, ownedVessels, trialCookNote, untestedPotNote, vesselIds, vessels, type VesselId } from "../lib/vessels";
 import { weightInGrams, weightInputValue, type WeightUnit } from "../lib/weight";
 import { GreensCalculator } from "./greens-calculator";
 import { BeanBowlControls } from "./bean-bowl-controls";
@@ -38,6 +40,16 @@ const weightUnits = ["g", "lb"] as const;
 const salmonPresets = { g: [454, 680, 907, salmonReferenceGrams], lb: [1, 1.5, 2, 2.5] };
 const roastPresets = { g: [potRoastReferenceGrams, Math.round(defaultPotRoastGrams)], lb: [3.84, defaultPotRoastPounds] };
 const oxtailPresets = { g: [454, 907, 1361, oxtailReferenceGrams], lb: [1, 2, 3, 4.31] };
+// The pots the cook owns (My pots in the header). One 6-quart Pro until they say otherwise.
+const defaultPots: VesselId[] = [defaultVesselId];
+const isPotList = (value: unknown): value is VesselId[] => Array.isArray(value) && value.length > 0 && value.every(isVesselId);
+type PotChoice = VesselId | "suggested";
+const isPotChoice = (value: unknown): value is PotChoice => value === "suggested" || isVesselId(value);
+// The batch plan chosen in each pot other than the 6-quart, which keeps its earlier setting.
+type PotPlans = Partial<Record<VesselId, BatchPlanId>>;
+const noPotPlans: PotPlans = {};
+const isPotPlans = (value: unknown): value is PotPlans => typeof value === "object" && value !== null && !Array.isArray(value) &&
+  Object.entries(value).every(([id, plan]) => isVesselId(id) && isBatchPlanId(plan));
 const recipeSections = [
   { id: "pressure-cooking", title: "Instant Pot · Pressure cooking", Icon: Gauge },
   { id: "without-pressure", title: "Instant Pot · Cooking without pressure", Icon: CookingPot },
@@ -114,6 +126,9 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<RecipeSelection>();
   const [guide, setGuide] = useState(false);
+  const [potsOpen, setPotsOpen] = useState(false);
+  const [savedPots, setSavedPots] = useRecipeSetting<VesselId[]>("my-pots", defaultPots, isPotList);
+  const pots = ownedVessels(savedPots);
   const [editor, setEditor] = useState<EditorState>();
   const [notice, setNotice] = useState("");
   const [backupStatus, setBackupStatus] = useState("");
@@ -270,6 +285,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
         <nav aria-label="Main navigation" className="header-nav">
           <a className="nav-recipe" href="#recipes"><BookOpen size={17} /> Recipes</a>
           <button type="button" className="nav-guide" aria-label="Open guide" onClick={() => setGuide(true)}><CircleHelp size={18} /><span>Guide</span></button>
+          <button type="button" className="nav-guide nav-pots" aria-label="Choose my pots" onClick={() => setPotsOpen(true)}><CookingPot size={18} /><span>My pots</span></button>
         </nav>
         <button type="button" className="button primary new-button" aria-label="New recipe" onClick={openNew} disabled={!canSave || backupBusy}><Plus size={19} /><span>New<span className="new-button-word"> recipe</span></span></button>
       </div>
@@ -312,7 +328,7 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
             })}
           </aside>
           {selected && version
-            ? <RecipeCard key={`${selected.id}-${version.number}`} recipe={selected} version={version} canSave={canSave && !backupBusy}
+            ? <RecipeCard key={`${selected.id}-${version.number}`} recipe={selected} version={version} canSave={canSave && !backupBusy} pots={pots}
                 onVersion={(number) => openRecipe({ id: selected.id, number })}
                 onEdit={() => setEditor({ id: selected.id, expectedVersion: latest(selected).number, entry: version.entry })} />
             : <div className="empty"><Search size={25} /><h3>No recipes found</h3><p>Try a different recipe name or ingredient.</p><button type="button" className="button secondary" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</button></div>}
@@ -337,15 +353,37 @@ export function Diary({ signInUrl, browserStorage = false }: { signInUrl?: strin
         <section><h3><Plus size={20} aria-hidden="true" />Make a recipe card</h3><p>Choose <strong>New recipe</strong> to write a card or paste in a recipe. Set the cooking method and review the settings before saving. Use headings like Ingredients, Instructions, and Settings so the editor can fill matching fields.</p></section>
         <section><h3><Scale size={20} aria-hidden="true" />Measure ingredients</h3><p>Put grams first, followed by a practical cup, spoon, or count equivalent, and give butter and spices teaspoons or tablespoons too. Mark estimated weights with “about”. Group the list by stage with lines like <code>## Sauce</code>, and in the directions write <code>{"{{the butter|28 g (2 tbsp) unsalted butter}}"}</code> so tapping the words shows the amount.</p></section>
         <section><h3><Wind size={20} aria-hidden="true" />Plan your pressure release</h3><p>Look for a timed natural-release option when the recipe and cooker allow it. Start a separate timer when cooking ends. For recipes that need a full natural release, wait for the float valve to drop.</p></section>
+        <section><h3><CookingPot size={20} aria-hidden="true" />Choose your pot</h3><p>Open <strong>My pots</strong> and tick the pots you cook with. With more than one, each Instant Pot card suggests a pot for the amount you enter: the fewest batches first, then the recipe as written, then a pot the card has been cooked in, then the smaller pot. Pick the other pot on the card and the stock or water minimum, the one-pot limit, the batches, and the time estimates follow it.</p></section>
         <section><h3><History size={20} aria-hidden="true" />Keep a cooking history</h3><p>Open a recipe, select a starting version, and choose <strong>New version</strong>. Record what changed, then save. The version dropdown shows the date of each version and lets you return to any earlier card.</p></section>
         <section><h3><Smartphone size={20} aria-hidden="true" />Add Pot Notes to your iPhone</h3><p>Open this site in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if the option appears, then tap <strong>Add</strong>. {browserStorage ? "Recipes you save on GitHub Pages stay in the browser or web app where you added them." : "Use the same ChatGPT account on your devices to see your saved diary."}</p></section>
+      </div>
+    </Modal>}
+    {potsOpen && <Modal label="My pots" onClose={() => setPotsOpen(false)}>
+      <div className="modal-body my-pots">
+        <p>Tick the pots you cook with. With more than one, each Instant Pot card suggests a pot for the amount you enter, and you can pick the other one on the card.</p>
+        <ul>
+          {vesselIds.map((id) => {
+            const pot = vessels[id];
+            const owned = pots.includes(id);
+            return <li key={id}><label>
+              <input type="checkbox" checked={owned} disabled={owned && pots.length === 1}
+                onChange={() => setSavedPots(owned ? pots.filter((item) => item !== id) : ownedVessels([...pots, id]))} />
+              <span><strong>{pot.name}</strong><small>Needs at least {pot.minimumLiquidMl} mL of thin liquid to pressure cook.{pot.fillIsEstimate
+                ? " Its fill volumes are worked out from the 6-quart’s until they are measured."
+                : " Every card was written and cooked in this pot."}</small></span>
+            </label></li>;
+          })}
+        </ul>
+        <p>A card stays an estimate in a pot until a cook in it is recorded in a new version.</p>
       </div>
     </Modal>}
   </>;
 }
 
-export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
+export function RecipeCard({ recipe, version, canSave, onVersion, onEdit, pots = defaultPots }: {
   recipe: Recipe; version: Version; canSave: boolean; onVersion: (number: number) => void; onEdit: () => void;
+  /** The pots the cook owns, smallest first. */
+  pots?: VesselId[];
 }) {
   const potRoastVersion = version.number >= potRoastBrothVersion && version.number <= latestPotRoastBrothVersion
     ? potRoastBrothVersion : version.number;
@@ -392,7 +430,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const choiceStorageKey = scaler ? `pot-notes:recipe-choice:${recipe.id}:v1` : undefined;
   const choice = scaler?.choice;
   const [batchPlan, setBatchPlan, resetBatchPlan] = useRecipeSetting<BatchPlanId>(
-    scaler?.batch ? `${recipe.id}:batch-plan` : undefined, scaler?.defaultPlan ?? "tested", isBatchPlanId,
+    scaler?.batch ? `${recipe.id}:batch-plan` : undefined, openingPlan(scaler), isBatchPlanId,
   );
   useEffect(() => {
     if (!weightStorageKey) return;
@@ -443,6 +481,8 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     setScalerChoice(choice?.defaultId);
     resetCremaBatches();
     resetBatchPlan();
+    resetPotPlans();
+    resetPotChoice();
     try {
       if (weightStorageKey) localStorage.removeItem(weightStorageKey);
       if (choiceStorageKey) localStorage.removeItem(choiceStorageKey);
@@ -497,6 +537,23 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     resetBeanWeight();
   }
 
+  // The pot. A pot-aware card (lib/card-pots.ts) suggests one from the amount and the pots the
+  // cook owns, and the cook can pick another. Every other card stays in the 6-quart it was written for.
+  const potCard = version.savedAt ? undefined : cardPot(recipe.id, version.number);
+  const [potChoice, setPotChoice, resetPotChoice] = useRecipeSetting<PotChoice>(
+    potCard ? `${recipe.id}:pot` : undefined, "suggested", isPotChoice,
+  );
+  const [potPlans, setPotPlans, resetPotPlans] = useRecipeSetting<PotPlans>(
+    potCard && scaler?.batch ? `${recipe.id}:pot-batch-plans` : undefined, noPotPlans, isPotPlans,
+  );
+  // The amount the suggestion goes by: the scaler's weight. A card with its own controls adds its amount here.
+  const potAmount = scaler ? grams ?? scaler.defaultGrams : undefined;
+  const suggestion = potCard ? suggestCardPot(recipe.id, version.number, pots, potAmount, scalerChoice) : undefined;
+  const vessel: VesselId = !suggestion ? defaultVesselId
+    : potChoice !== "suggested" && pots.includes(potChoice) ? potChoice : suggestion.id;
+  const plan = vessel === defaultVesselId ? batchPlan : potPlans[vessel] ?? openingPlan(scaler, vessel);
+  const setPlan = (next: BatchPlanId) => vessel === defaultVesselId ? setBatchPlan(next) : setPotPlans({ ...potPlans, [vessel]: next });
+
   const useBowl = beanMethod === "pot-in-pot" || scaleBeansForStorage;
   const storageBowl = weightVersion && beanMethod === "inner-pot";
   const capacity = storageBowl ? storageCapacity : beanCapacity;
@@ -523,9 +580,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const greensGrams = Number(greensWeight);
   const greensReady = !soybeanGreens || (greensGrams > 0 && Number.isSafeInteger(Math.ceil(greensGrams)));
   const greensEntry = greensVersion === 5 || greensVersion === 6 ? scaleGreensCard(greens, greensReady ? greensGrams : referenceWeight, greensVersion) : undefined;
-  const batchLimit = scaler?.batch?.(scalerChoice);
-  const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, batchPlan);
-  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, batchPlan) }
+  const batchLimit = scaler?.batch?.(scalerChoice, vessel);
+  const batches = batchLimit && planBatches(grams ?? scaler!.defaultGrams, batchLimit, plan);
+  const entry = scaler ? { ...version.entry, ...scaler.scale(grams ?? scaler.defaultGrams, scalerChoice, plan, vessel) }
+    : potCard?.entry ? potCard.entry(vessel)
     : quicheChoice ? { ...version.entry, ...scaleQuiche(quiches, version.number) }
     : carcassChoice ? { ...version.entry, ...scaleRotisserieChickenStock(carcasses, version.number) }
     : glassesChoice ? { ...version.entry, ...scaleBerryKefirSmoothie(glasses) }
@@ -544,6 +602,25 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
   const openSaute = noPressure && /^saut[eé](?:\s|$)/i.test(entry.program);
   const cookTime = cookTimeLabel(entry);
   const noCookBlend = isNoCookBlend(entry);
+  // The pot row shows with more than one pot to choose from, or when the one pot is one the card
+  // hasn't been cooked in. With only the 6-quart nothing is added to the card.
+  const potUntested = Boolean(potCard && !potCard.cooked.includes(vessel));
+  const potRow = suggestion && potCard && (pots.length > 1 || potUntested) && <>
+    {pots.length > 1 && <div className="greens-presets" role="group" aria-labelledby="pot-title">
+      {pots.map((id) => <button key={id} type="button" className="button secondary" aria-pressed={vessel === id}
+        onClick={() => id === suggestion.id ? resetPotChoice() : setPotChoice(id)}>
+        {vessels[id].short}{id === suggestion.id && <span className="pot-suggested"> · suggested</span>}
+      </button>)}
+    </div>}
+    <p className="greens-help" role="status">{pots.length === 1
+      ? `This card is worked out for the ${vessels[vessel].short}, the pot you have.`
+      : vessel === suggestion.id ? suggestion.reason
+      : `You picked the ${vessels[vessel].short}, and the card is worked out for it. ${suggestion.reason}`}</p>
+    {potUntested && <p className="greens-help pot-untested">{[
+      untestedPotNote(vessel, potCard.cooked, { pressure: !noPressure }),
+      !noPressure && (entry.maxMinutes ?? entry.minutes) <= 10 ? trialCookNote(vessel, potCard.cooked) : "",
+    ].filter(Boolean).join(" ")}</p>}
+  </>;
   const settings: { Icon: typeof Gauge; label: string; value: string; detail?: string }[] = instantPot ? [
     { Icon: Gauge, label: "Program", value: entry.program, detail: openSaute ? "Lid off" : `${entry.mode} · ${noPressure ? "No pressure" : `${entry.pressure} pressure`}` },
     { Icon: Timer, label: "Cook time", value: cookTime, detail: openSaute ? "Start a separate timer" : "Set on the cooker" },
@@ -588,7 +665,7 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
     <p className="greens-help" id="weight-help" role="status">{grams === undefined
       ? `Enter a weight greater than zero. Showing the ${weightFallback} batch.`
       : scaler
-        ? scaler.help(grams, scalerChoice, batchPlan)
+        ? scaler.help(grams, scalerChoice, plan, vessel)
         : roastScaler
         ? "Ingredients, servings, and directions update as you type. Spoon and cup measures are approximate."
         : oxtailScaler
@@ -598,13 +675,17 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
           : salmonVersion !== undefined && salmonVersion >= 4
             ? salmonWeightHelp(grams)
             : "Ingredient amounts below update automatically. Spoon and cup measures are approximate."}</p>
+    {scaler && potRow && <div className="batch-plan">
+      <h4 id="pot-title">Pot</h4>
+      {potRow}
+    </div>}
     {batchLimit && batches && (batches.choice || batches.count > 1) && <div className="batch-plan">
       <h4 id="batch-plan-title">Batch plan</h4>
       {batches.choice && batches.adjusted && <div className="greens-presets" role="group" aria-labelledby="batch-plan-title">
         <button type="button" className="button secondary" aria-pressed={batches.plan === "tested"}
-          onClick={() => setBatchPlan("tested")}>{batchPlanLabel("tested", batches.tested)}</button>
+          onClick={() => setPlan("tested")}>{batchPlanLabel("tested", batches.tested)}</button>
         <button type="button" className="button secondary" aria-pressed={batches.plan === "adjusted"}
-          onClick={() => setBatchPlan("adjusted")}>{batchPlanLabel("adjusted", batches.adjusted)}</button>
+          onClick={() => setPlan("adjusted")}>{batchPlanLabel("adjusted", batches.adjusted)}</button>
       </div>}
       <p className="greens-help" role="status">{batchPlanHelp(batchLimit, batches)}</p>
     </div>}
@@ -688,6 +769,10 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
         </div>
         <p className="greens-help" role="status">{loafChoiceHelp(loaves, version.number)}</p>
       </section>}
+      {!scaler && potRow && <section className="weight-scaler" aria-labelledby="pot-title">
+        <h3 id="pot-title">Pot</h3>
+        {potRow}
+      </section>}
       {recipeReady && <>
       {noCookBlend ? (entry.equipment && <p className="equipment"><strong>Equipment</strong> {entry.equipment}</p>) : <section className="settings" aria-labelledby="settings-title">
         <h3 id="settings-title">{instantPot ? <CookingPot size={20} /> : <Flame size={20} />} {cookingSettingsTitle(entry)}</h3>
@@ -708,7 +793,8 @@ export function RecipeCard({ recipe, version, canSave, onVersion, onEdit }: {
       {greensReady && <div className="recipe-instructions">
         <section>
           <h3 className="section-title"><ListChecks size={20} aria-hidden="true" />Ingredients</h3>
-          <IngredientChecklist key={greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
+          <IngredientChecklist key={potCard && vessel !== defaultVesselId ? `${vessel}-${entry.yield}-${entry.ingredients.length}-${scalerChoice ?? ""}`
+            : greensEntry ? entry.yield : beanBatch ? `${beanMethod}-${beanBatch.beansGrams}`
             : batches ? `batch-${batches.plan}-${batches.count}-${scalerChoice ?? ""}`
             : scalerChoice ? `choice-${scalerChoice}`
             : carcassChoice ? `carcasses-${carcasses}`

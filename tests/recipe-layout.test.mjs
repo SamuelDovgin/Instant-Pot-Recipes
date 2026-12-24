@@ -62,7 +62,7 @@ test("batch plans split as written or adjust to fit fewer batches", () => {
 });
 
 test("butter chicken v8 groups the list by stage and points to amounts from the steps", () => {
-  const version = latest(recipeOf(butter));
+  const version = recipeOf(butter).versions.find(({ number }) => number === 8);
   assert.equal(version.number, 8);
   assert.equal(version.publishedOn, "2026-12-20");
   const scaler = cardScaler(butter, 8);

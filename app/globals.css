@@ -217,6 +217,15 @@ h1, h2, h3 { font-weight: 500; }
 .mention-popover { position: absolute; z-index: 5; display: grid; gap: .12rem; width: max-content; max-width: min(20rem, 100%); padding: .4rem .6rem; border: 1px solid #e6c9b9; border-radius: .55rem; background: var(--card); box-shadow: 0 6px 18px #5c331626; color: var(--ink); font-size: .86rem; font-weight: 500; line-height: 1.35; }
 .batch-plan { display: grid; gap: .55rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .batch-plan h4 { margin: 0; font-size: .95rem; }
+.pot-suggested { font-weight: 500; }
+.greens-help.pot-untested { padding: .55rem .7rem; border-left: 3px solid #cc987f; border-radius: .35rem; background: var(--rust-tint); color: var(--ink); }
+.my-pots { display: grid; gap: .9rem; }
+.my-pots > p { color: var(--muted); }
+.my-pots ul { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.my-pots label { display: flex; align-items: flex-start; gap: .7rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: #fbf7ee; cursor: pointer; }
+.my-pots input { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .2rem; accent-color: var(--rust); }
+.my-pots label span { display: grid; gap: .15rem; }
+.my-pots small { color: var(--muted); font-size: .88rem; }
 .step-number { display: grid; align-items: center; text-align: center; align-self: start; margin-top: .05rem; height: 1.55rem; border-radius: 50%; background: var(--rust-tint); color: var(--rust-dark); font-weight: 700; font-size: .8rem; }
 .cook-notes { margin-top: 1.55rem; padding: .9rem 1rem; border-radius: .65rem; background: #eef0e6; }
 .cook-notes h3 { color: #364734; }
@@ -308,6 +317,7 @@ body:has(.modal[open]) { overflow: hidden; }
   .brand img { width: 36px; height: 36px; }
   .new-button { padding-inline: .46rem; }
   .new-button svg { width: 16px; }
+  .new-button-word { display: none; }
 }
 
 @media (max-width: 380px) {
@@ -318,7 +328,7 @@ body:has(.modal[open]) { overflow: hidden; }
 }
 
 @media (max-width: 350px) {
-  .new-button-word { display: none; }
+  .header-nav .nav-guide { width: 2.4rem; }
   .card-toolbar { padding-inline: .57rem; gap: .3rem; }
   .version-select select { padding-inline: .43rem 1.42rem; font-size: .84rem; }
   .version-select .version-icon { display: none; }

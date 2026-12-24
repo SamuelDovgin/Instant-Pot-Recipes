@@ -1,0 +1,89 @@
+// Which cards know the pot they cook in, added on December 24, 2026. A card listed here is
+// pot-aware: the diary gives it the pot (lib/vessels.ts) and it works out its liquid minimum,
+// one-pot limits, batches, equipment line, and time estimates for that pot. Every Instant Pot card
+// must be listed for its latest version, which tests/pot-cards.test.mjs checks.
+//
+// The three kinds of card:
+// - A card with a weight scaler (lib/card-scalers.ts) takes the pot in its scaler's batch, scale,
+//   help, and defaultPlan, and needs only `cooked` and `thinLiquid` here.
+// - A card with no controls gives `entry`, the whole card in a pot.
+// - A card with its own controls in app/diary.tsx takes the pot there, and gives `samples` for
+//   the tests and `limit` when it splits a weight into batches.
+
+import { planBatches, type BatchLimit } from "./batch-plan";
+import { butterChickenCookedIn } from "./butter-chicken";
+import { cardScaler, openingPlan } from "./card-scalers";
+import type { Entry } from "./recipes";
+import { suggestVessel, type PotFit, type PotSuggestion, type VesselId } from "./vessels";
+
+export type PotCard = {
+  /** The pots this card has a recorded cook in. A new cook in another pot is added here in a new version. */
+  cooked: readonly VesselId[];
+  /**
+   * Matches the ingredient lines that are the thin liquid of a pressure cook, such as
+   * /unsalted chicken stock$/. Each must weigh at least the pot's minimum. Leave it out only for a
+   * card that never seals the lid.
+   */
+  thinLiquid?: RegExp;
+  /** A card with no controls: the whole card in this pot. In the 6-quart it is the version's own entry. */
+  entry?: (vessel: VesselId) => Entry;
+  /** A card with its own controls that splits a weight into batches: what one pot holds. */
+  limit?: (vessel: VesselId, choice?: string) => BatchLimit;
+  /**
+   * A card with its own controls: the card at a spread of sizes and choices in this pot, for the
+   * tests, each with the help text its controls show at that setting when there is any.
+   */
+  samples?: (vessel: VesselId) => { label: string; entry: Entry; help?: string }[];
+};
+
+// One entry per card, keyed "<recipe id>:<version>". Each card's entry replaces its own marker
+// line below, so cards converted side by side don't collide.
+const potCards: Record<string, PotCard | undefined> = {
+  "classic-instant-pot-butter-chicken:9": { cooked: butterChickenCookedIn, thinLiquid: /unsalted chicken stock$/ },
+
+  // pot-card: mexican-pinto-beans
+
+  // pot-card: hard-boiled-eggs-4-5-5
+
+  // pot-card: ultimate-instant-pot-pot-roast
+
+  // pot-card: plain-boiled-chicken
+
+  // pot-card: garlic-herb-whole-chicken-and-stock
+
+  // pot-card: korean-sesame-garlic-greens
+
+  // pot-card: oyster-mushroom-risotto
+
+  // pot-card: korean-oxtail-soup
+
+  // pot-card: rotisserie-chicken-carcass-stock
+};
+
+export const cardPot = (recipeId: string, version: number): PotCard | undefined =>
+  potCards[`${recipeId}:${version}`];
+
+/**
+ * How an amount fits one pot: the batches it takes under the plan the card opens on there. A card
+ * the pot doesn't split, or an amount left out, is one batch as written.
+ */
+export function potFit(recipeId: string, version: number, vessel: VesselId, grams?: number, choice?: string): PotFit {
+  const card = cardPot(recipeId, version);
+  const scaler = cardScaler(recipeId, version);
+  const limit = scaler?.batch?.(choice, vessel) ?? card?.limit?.(vessel, choice);
+  const amount = grams ?? scaler?.defaultGrams;
+  const planned = limit && amount !== undefined ? planBatches(amount, limit, openingPlan(scaler, vessel)) : undefined;
+  return {
+    count: planned?.count ?? 1,
+    adjusted: planned?.plan === "adjusted",
+    cooked: Boolean(card?.cooked.includes(vessel)),
+    // The adjusted recipe is on offer here but isn't the plan the card opens on.
+    ...planned?.plan === "tested" && planned.adjusted ? { stretched: planned.adjusted.count } : {},
+  };
+}
+
+/** The pot a pot-aware card suggests for this amount, from the pots the cook owns. */
+export function suggestCardPot(recipeId: string, version: number, owned: readonly VesselId[], grams?: number, choice?: string): PotSuggestion | undefined {
+  if (!cardPot(recipeId, version)) return undefined;
+  return suggestVessel(owned, (vessel) => potFit(recipeId, version, vessel, grams, choice));
+}

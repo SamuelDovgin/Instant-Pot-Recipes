@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, airFryerBurgersWithMeasuredSeasoning, stagedAirFryerBurgers } from "./air-fryer-burgers";
 import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
-import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
+import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, potAwareButterChicken, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, salmonWithLeastSheetOil, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
 import { hardBoiledEggsWithTimeline, stagedHardBoiledEggs } from "./hard-boiled-eggs";
@@ -371,6 +371,7 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
       { entry: weighedTurmericButterChicken, publishedOn: "2026-12-18" },
       { entry: canFriendlyButterChicken, publishedOn: "2026-12-19" },
       { entry: stagedButterChicken, publishedOn: "2026-12-20" },
+      { entry: potAwareButterChicken, publishedOn: "2026-12-24" },
     ],
   },
   {

@@ -3,6 +3,7 @@ import { planBatches, type BatchLimit, type BatchPlanId } from "./batch-plan";
 import { aboutGrams, butterMeasure, cloveCount, cupMeasure, gramNumber, gramsWithSpoons, gramText, kitchenNumber, poundNumber, spoonMeasure, spoonRange } from "./kitchen-measures";
 import { ingredientHeading, mention } from "./recipe-text";
 import type { Entry } from "./recipes";
+import { cookedInNote, defaultVesselId, largestBatch, minuteRange, potEquipment, potMinutes, scaleFill, vessels, type MinuteRange, type VesselId } from "./vessels";
 import { gramsPerPound } from "./weight";
 
 export const classicButterChicken: Entry = {
@@ -283,10 +284,67 @@ export const butterChickenBatchLimit: BatchLimit = {
   },
 };
 
-const batchWords = ["", "one", "two", "three", "four", "five", "six"];
+// Version 9 (December 24, 2026) works the same card out for the pot it is cooked in. The recipe's
+// stock is 375 g for 3 lb of thighs, which is also the 6-quart pot's minimum, so the two roles of
+// that number are separate here: the stock follows the thighs and never drops below the pot's own
+// minimum. The one-pot limits come from Version 8's load model with the pot's fill budget.
 
-export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId = "tested") {
-  const batches = planBatches(thighGrams, butterChickenBatchLimit, plan);
+/** The pots this card has a recorded cook in. */
+export const butterChickenCookedIn: readonly VesselId[] = ["pro-6"];
+/** The pots with a recorded cook of the adjusted batch: 5.3 lb in the 6-quart on December 19, 2026. */
+export const butterChickenAdjustedCookedIn: readonly VesselId[] = ["pro-6"];
+
+/** The stock for one batch: the adjusted batch takes the pot's minimum plus the cup added on December 19. */
+const potStockGrams = (grams: number, adjusted: boolean, vesselId: VesselId) => adjusted
+  ? vessels[vesselId].minimumLiquidMl + extraStockGrams
+  : Math.max(vessels[vesselId].minimumLiquidMl, Math.round(minimumStockGrams * grams / butterChickenReferenceGrams));
+
+/**
+ * The estimated mL in the pot before sealing (docs/butter-chicken-capacity.md): thighs and
+ * aromatics at 1 mL per gram plus the stock, and as written the tomatoes at up to 15% over a can
+ * for 3 lb. The adjusted model leaves out its one can, because it is fitted to the 5.3 lb cook.
+ */
+export function butterChickenLoadMl(grams: number, adjusted: boolean, vesselId: VesselId = defaultVesselId) {
+  const factor = grams / butterChickenReferenceGrams;
+  return factor * chickenAndAromaticsMl + (adjusted ? 0 : factor * canGrams * 1.15) + potStockGrams(grams, adjusted, vesselId);
+}
+
+/** What one pot holds, as written and adjusted, with this pot's fill budget and minimum liquid. */
+export function butterChickenPotLimit(vesselId: VesselId = defaultVesselId): BatchLimit {
+  const pot = vessels[vesselId];
+  const budgetMl = scaleFill(workingFillMl, vesselId);
+  const maxGrams = largestBatch((grams) => butterChickenLoadMl(grams, false, vesselId), budgetMl);
+  const adjustedGrams = largestBatch((grams) => butterChickenLoadMl(grams, true, vesselId), budgetMl);
+  const stockGrams = potStockGrams(adjustedGrams, true, vesselId);
+  const adjustedPounds = poundNumber(adjustedGrams / gramsPerPound);
+  return {
+    maxGrams,
+    reason: `Past about ${poundNumber(maxGrams / gramsPerPound)} lb (${(maxGrams / 1000).toFixed(1)} kg) of thighs, the chicken, stock, and tomatoes as written fill the ${pot.pot} past PC MAX.`,
+    adjusted: {
+      maxGrams: adjustedGrams,
+      summary: `Each pot gets about ${gramText(stockGrams)} (${cupMeasure(stockGrams / 236.588)}) stock, one 28 oz can of crushed tomatoes, and all the paste before pressure cooking. The rest of the tomatoes simmer in afterward with the lid off. ${butterChickenAdjustedCookedIn.includes(vesselId)
+        ? "One pot held 5.3 lb this way on December 19."
+        : `This is an estimate for the ${pot.short}, up to about ${adjustedPounds} lb a pot, and it hasn’t been cooked there. ${cookedInNote(butterChickenAdjustedCookedIn[0], "December 19, 2026", "one pot held 5.3 lb this way.")}`} Check that the loaded pot is below PC MAX before sealing.`,
+    },
+  };
+}
+
+const batchWords = ["", "one", "two", "three", "four", "five", "six"];
+const stagedTimes: Record<"small" | "standard" | "large", { pressurize: MinuteRange; release: MinuteRange; checkIn: number }> = {
+  small: { pressurize: [8, 15], release: [20, 35], checkIn: 25 },
+  standard: { pressurize: [10, 20], release: [20, 35], checkIn: 30 },
+  large: { pressurize: [12, 22], release: [25, 40], checkIn: 35 },
+};
+
+/**
+ * Versions 8 and 9. Version 8 never passes a pot, so it stays the 6-quart card it was, without an
+ * equipment line of its own. Version 9 passes the pot the cook chose, and in the 6-quart it reads
+ * the same as Version 8.
+ */
+export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId = "tested", chosenVessel?: VesselId) {
+  const vesselId = chosenVessel ?? defaultVesselId;
+  const pot = vessels[vesselId];
+  const batches = planBatches(thighGrams, butterChickenPotLimit(vesselId), plan);
   const adjusted = batches.plan === "adjusted";
   const { count, grams } = batches;
   const factor = grams / butterChickenReferenceGrams;
@@ -294,8 +352,11 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
   const tomatoGrams = butterChickenCanTomatoes(grams);
   const potTomatoGrams = adjusted ? Math.min(tomatoGrams, canGrams) : tomatoGrams;
   const reserveGrams = tomatoGrams - potTomatoGrams;
-  const stockGrams = adjusted ? minimumStockGrams + extraStockGrams : Math.max(minimumStockGrams, Math.round(minimumStockGrams * factor));
-  const startsThin = !adjusted && factor < 0.95;
+  const stockGrams = potStockGrams(grams, adjusted, vesselId);
+  // The sauce starts thin when the pot's minimum is more stock than the thighs call for.
+  const startsThin = !adjusted && factor < 0.95 * (pot.minimumLiquidMl / minimumStockGrams);
+  // Past the 6-quart, the card says how much extra stock that is. The 6-quart card reads as Version 8 did.
+  const extraStockForPot = startsThin && vesselId !== defaultVesselId ? stockGrams - Math.round(minimumStockGrams * factor) : 0;
   const spice = (baseGrams: number, baseTeaspoons: number, name: string) => `${gramsWithSpoons(baseGrams * factor, baseTeaspoons * factor)} ${name}`;
   const pieces = (amount: number) => Math.max(1, Math.round(amount * factor));
   const span = (low: number, high: number) => low === high ? `${low}` : `${low}–${high}`;
@@ -304,10 +365,14 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
   const searFewest = Math.max(1, Math.round(2 * factor));
   const searMost = Math.max(searFewest, Math.round(3 * factor));
   const searBatches = searFewest === searMost ? `${searMost} batch${searMost === 1 ? "" : "es"}` : `${searFewest}–${searMost} batches`;
-  const pressurize = { small: "8–15", standard: "10–20", large: "12–22" }[load];
-  const checkIn = { small: 25, standard: 30, large: 35 }[load];
-  const fullRelease = load === "large" ? "25–40" : "20–35";
-  const toOpen = { small: "33–55", standard: "35–60", large: "42–67" }[load];
+  // A batch bigger than the 6-quart pot has ever held has no times of its own yet.
+  const biggerLoad = grams > butterChickenBatchLimit.adjusted!.maxGrams;
+  const { checkIn } = stagedTimes[load];
+  const toPressure = potMinutes(stagedTimes[load].pressurize, vesselId, butterChickenCookedIn, biggerLoad);
+  const toRelease = potMinutes(stagedTimes[load].release, vesselId, butterChickenCookedIn, biggerLoad);
+  const pressurize = minuteRange(toPressure);
+  const fullRelease = minuteRange(toRelease);
+  const toOpen = minuteRange([toPressure[0] + 5 + toRelease[0], toPressure[1] + 5 + toRelease[1]]);
   const reduction = load === "large" || startsThin ? "15–30" : "10–20";
 
   const thighs = `${gramText(grams)} (${poundNumber(grams / gramsPerPound)} lb) boneless, skinless chicken thighs`;
@@ -357,7 +422,7 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
     `Marinate. Trim excess fat and leave the thighs whole. Mix ${mention("the yogurt, lemon juice, garlic, ginger, garam masala, paprika, cumin, turmeric, and salt", marinade)}. Coat ${mention("the thighs", [thighs])}, cover, and refrigerate at least 30 minutes. Allow 2–4 hours if you have time or 8–12 hours overnight.`,
     `Sear. Preheat Sauté · Custom at level 5 with the lid off. Shake excess marinade off the thighs and discard the leftover raw marinade. Sear the thighs in ${searBatches} with ${mention("the oil", [oil])}, 2–3 minutes per side until golden in spots, and move them to a plate. Remove any blackened residue before building the sauce.`,
     `Sauté the aromatics. Set Sauté · Custom to level 3. Melt ${mention("the butter", [sauceButter])} and cook ${mention("the onion", [onion])} for 4–6 minutes. Add ${mention("the garlic and ginger", aromatics)} and cook 30–60 seconds. Stir in ${mention("the garam masala, paprika, cumin, coriander, turmeric, and optional cayenne", sauceSpices)} for 20–30 seconds. Press Cancel.`,
-    `Deglaze and layer. Pour in ${mention("the stock", [stock])} and scrape the bottom clean. Return the chicken and its juices and add ${mention("the salt", [sauceSalt])}, using less if the stock is salted. Layer ${mention(reservedTomatoes ? "one can of crushed tomatoes" : "the crushed tomatoes", [potTomatoes])} over the chicken without stirring and spoon ${mention("the tomato paste", [paste])} on top.${reservedTomatoes ? ` Set ${mention("the rest of the tomatoes", [reservedTomatoes])} aside for the simmer.` : ""} Check the loaded pot before sealing. If it reaches PC MAX, hold back more crushed tomatoes for the simmer, or split the chicken into two batches with at least 375 mL stock each.`,
+    `Deglaze and layer. Pour in ${mention("the stock", [stock])} and scrape the bottom clean. Return the chicken and its juices and add ${mention("the salt", [sauceSalt])}, using less if the stock is salted. Layer ${mention(reservedTomatoes ? "one can of crushed tomatoes" : "the crushed tomatoes", [potTomatoes])} over the chicken without stirring and spoon ${mention("the tomato paste", [paste])} on top.${reservedTomatoes ? ` Set ${mention("the rest of the tomatoes", [reservedTomatoes])} aside for the simmer.` : ""} Check the loaded pot before sealing. If it reaches PC MAX, hold back more crushed tomatoes for the simmer, or split the chicken into two batches with at least ${pot.minimumLiquidMl} mL stock each.`,
     `Pressure cook. Set the switch to Seal. Select Pressure Cook · Custom · High for 5 minutes, Keep Warm Off, and Vent Reminder Off. Press Start and set a ${checkIn}-minute phone check-in.`,
     "Release and check. Leave on Seal for a full natural release. Open once the float valve drops. Check several of the thickest thighs for 165°F (74°C) and simmer until they reach temperature if needed.",
     `Reduce the sauce. Lift the chicken out with tongs and stir the tomato paste into the sauce.${reservedTomatoes ? ` Add ${mention("the reserved tomatoes", [reservedTomatoes])} and bring to a simmer.` : ""} Blend if you want a smooth sauce. Simmer uncovered on Sauté at level 3 or 4 for ${reduction} minutes, stirring regularly, until the sauce coats a spoon and is slightly thicker than you want it after adding cream.`,
@@ -365,7 +430,9 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
     `Adjust and serve. Taste before adding ${mention("sugar", [sugar])}. A little salt can lift a bland sauce, cream can soften a tomato-forward sauce, and a little lemon juice can cut richness. Serve with ${mention("basmati rice", [rice])} and ${mention("optional naan and cilantro", [naan, cilantro])}. Refrigerate leftovers within 2 hours and use within 3–4 days, or freeze for up to 3 months for best quality.`,
   ];
 
+  const cookNote = "about 2,404 g (5.3 lb) of thighs fit in one pot with about 612 g (2⅝ US cups) stock, one full 794 g (28 oz) can of crushed tomatoes, and all the tomato paste before pressure cooking. The second can went in for the reduction.";
   return {
+    ...chosenVessel ? { equipment: potEquipment(canFriendlyButterChicken.equipment!, chosenVessel) } : {},
     yield: several ? `${servings} per batch · ${count} batches` : servings,
     ingredients: [
       ingredientHeading("Marinade"), thighs, ...marinade,
@@ -377,9 +444,13 @@ export function scaleButterChickenByStage(thighGrams: number, plan: BatchPlanId 
     notes: [
       `From Start, allow about ${pressurize} minutes or longer to pressurize, 5 minutes on High, and about ${fullRelease} minutes for full natural release. Plan on roughly ${toOpen} minutes to opening, sometimes longer. Check the display ${checkIn} minutes after Start and wait for the float valve to drop. Allow extra time for searing and reduction.`,
       `${several ? `Every amount on this card is for one batch, so shop for ${count} batches. Each batch uses` : "Butter in all:"} ${gramText(113 * factor)} (${butterMeasure(113 * factor)})${several ? " of butter" : ""}, split between the sauce and the finish. Cook the rice separately.`,
-      adjusted
-        ? "December 19, 2026 cooking note: about 2,404 g (5.3 lb) of thighs fit in one pot with about 612 g (2⅝ US cups) stock, one full 794 g (28 oz) can of crushed tomatoes, and all the tomato paste before pressure cooking. The second can went in for the reduction. This is an observed fit, not a guaranteed capacity, so check the loaded pot and hold back more tomato or split the chicken if needed."
-        : "Tomatoes round to whole 28 oz cans within 15%. Everything else follows the raw thigh weight, weighed before trimming, and the stock never drops below the 375 mL the 6-quart Pro needs.",
+      !adjusted
+        ? `Tomatoes round to whole 28 oz cans within 15%. Everything else follows the raw thigh weight, weighed before trimming, and the stock never drops below the ${pot.minimumLiquidMl} mL the ${pot.short} needs.${extraStockForPot
+          ? ` At this weight that minimum is about ${gramText(extraStockForPot)} more stock than the thighs call for, so the sauce starts thinner and takes longer to reduce.`
+          : ""}`
+        : butterChickenAdjustedCookedIn.includes(vesselId)
+        ? `December 19, 2026 cooking note: ${cookNote} This is an observed fit, not a guaranteed capacity, so check the loaded pot and hold back more tomato or split the chicken if needed.`
+        : `${cookedInNote(butterChickenAdjustedCookedIn[0], "December 19, 2026", cookNote)} In the ${pot.short} the same adjusted batch is an estimate that hasn’t been cooked: about ${gramText(stockGrams)} of stock and one can before pressure cooking. Check the loaded pot and hold back more tomato or split the chicken if needed.`,
       "This 3 lb adaptation is inspired by Amy + Jacky’s tested recipe. The larger batch and revised ingredients have their own timing and consistency variables. The original draft has the detailed seasoning adjustments and grocery list.",
     ].join("\n\n"),
   };
@@ -389,4 +460,11 @@ export const stagedButterChicken: Entry = {
   ...canFriendlyButterChicken,
   ...scaleButterChickenByStage(butterChickenCookedGrams, "adjusted"),
   change: "December 20, 2026: Grouped the ingredients by stage, gave every spice its gram weight with spoons, and moved the amounts out of the directions: tap a highlighted ingredient to see that stage’s amounts. Past about 3.75 lb, choose batches as written or one adjusted batch, as cooked at 5.3 lb on December 19.",
+};
+
+/** Version 9: the same card in the 6-quart, and worked out for the 8-quart when the cook picks it. */
+export const potAwareButterChicken: Entry = {
+  ...stagedButterChicken,
+  ...scaleButterChickenByStage(butterChickenCookedGrams, "adjusted", defaultVesselId),
+  change: "December 24, 2026: Added the pot choice. The card works out the stock minimum, the one-pot limits, the batches, and the time estimates for the 6-quart or the 8-quart Instant Pot Pro. The 8-quart needs at least 500 mL of stock and holds about 5 lb of thighs as written. Its figures are calculated and stay estimates until a cook in it is recorded. In the 6-quart the card is unchanged.",
 };
