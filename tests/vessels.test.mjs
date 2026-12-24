@@ -119,8 +119,13 @@ test("the suggestion takes the fewest batches, then as written, then a cooked po
   });
   assert.equal(suggestVessel(both, fits({ count: 3 }, { count: 2, stretched: 1 })).reason,
     "The 8-quart Pro takes this in two batches as written. The 6-quart Pro would take three batches. It could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot.");
+  // When it would only match the suggestion, the other pot's count is given as the as-written one.
   assert.equal(suggestVessel(both, fits({ count: 1 }, { count: 2, stretched: 1 })).reason,
-    "The 6-quart Pro takes this in one batch as written. The 8-quart Pro would take two batches.");
+    "The 6-quart Pro takes this in one batch as written. The 8-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot.");
+  assert.equal(suggestVessel(both, fits({ count: 1, adjusted: true }, { count: 2, stretched: 1 })).reason,
+    "The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot.");
+  assert.equal(suggestVessel(both, fits({ count: 2 }, { count: 3, stretched: 2 })).reason,
+    "The 6-quart Pro takes this in two batches as written. The 8-quart Pro would take three batches as written, or two batches with the adjusted recipe, which hasn’t been cooked in that pot.");
 
   // A card with no limit that follows the pot says so and gives no count.
   const fixed = (six, eight) => fits({ fixed: true, ...six }, { fixed: true, ...eight });

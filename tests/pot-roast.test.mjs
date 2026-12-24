@@ -592,13 +592,13 @@ test("the card suggests the pot that takes the fewest batches as written", () =>
   assert.deepEqual(suggestCardPot(potRoastId, 9, [...vesselIds]), cookedInSix);
   for (const pounds of [2, 5, 5.3]) assert.deepEqual(suggest(pounds), cookedInSix, String(pounds));
   // Past the 6-quart's limit the 8-quart saves a batch. The 6-quart's own uncooked adjusted batch never decides it.
-  for (const pounds of [5.4, 7]) {
-    assert.deepEqual(suggest(pounds), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches." }, String(pounds));
-  }
+  assert.deepEqual(suggest(5.4), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
+  assert.deepEqual(suggest(7), { id: "pro-8", reason: "The 8-quart Pro takes this in one batch as written. The 6-quart Pro would take two batches." });
   assert.deepEqual(potFit(potRoastId, 9, "pro-6", 5.4 * gramsPerPound), { count: 2, adjusted: false, cooked: true, stretched: 1 });
   // 7.3 lb splits in both, and the 8-quart's adjusted batch is only mentioned.
   assert.deepEqual(suggest(7.3), { id: "pro-6", reason: "Both pots take two batches as written, and this card is written for the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
-  assert.deepEqual(suggest(11), { id: "pro-8", reason: "The 8-quart Pro takes this in two batches as written. The 6-quart Pro would take three batches." });
+  // 11 lb: two as written in the 8-quart. The 6-quart's adjusted recipe would match that, and the reason says so.
+  assert.deepEqual(suggest(11), { id: "pro-8", reason: "The 8-quart Pro takes this in two batches as written. The 6-quart Pro would take three batches as written, or two batches with the adjusted recipe, which hasn’t been cooked in that pot." });
   assert.equal(suggest(7, ["pro-6"]).id, "pro-6");
   assert.equal(suggest(2, ["pro-8"]).id, "pro-8");
 });

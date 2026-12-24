@@ -246,12 +246,16 @@ export function suggestVessel(owned: readonly VesselId[], fit: (id: VesselId) =>
   const same = ranked.every(({ fixed }) => fixed)
     ? "The pot doesn’t change the batches on this card"
     : `${both} ${batchCount(first.count)} ${how(first.adjusted)}`;
+  // The other pot could match the suggestion with an adjusted recipe nobody has cooked there, so its count is the as-written one.
+  const matched = second.stretched === first.count
+    ? ` as written, or ${batchCount(second.stretched)} with the adjusted recipe, which hasn’t been cooked in that pot`
+    : "";
   const why = outside(first) !== outside(second)
     ? second.past
       ? `This is past the largest size the card is written for in the ${other.short}.`
       : `This is below the smallest batch the card makes in the ${other.short}.`
     : first.count < second.count
-    ? `The ${pot.short} takes this in ${batchCount(first.count)} ${how(first.adjusted)}. The ${other.short} would take ${batchCount(second.count)}.`
+    ? `The ${pot.short} takes this in ${batchCount(first.count)} ${how(first.adjusted)}. The ${other.short} would take ${batchCount(second.count)}${matched}.`
     : first.adjusted !== second.adjusted
     ? `${both} ${batchCount(first.count)}. The ${pot.short} holds it as written, and the ${other.short} needs the adjusted recipe.`
     : first.cooked !== second.cooked

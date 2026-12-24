@@ -140,8 +140,9 @@ test("the card suggests the pot that takes the fewest batches as written", () =>
   assert.deepEqual(suggest(3), { id: "pro-6", reason: "Both pots take one batch as written, and this card is written for the 6-quart Pro." });
   assert.deepEqual(suggest(4.5), { id: "pro-8", reason: "Both pots take one batch. The 8-quart Pro holds it as written, and the 6-quart Pro needs the adjusted recipe." });
   // 5.3 lb is the December 19 cook: one adjusted batch in the 6-quart, against two as written in the 8-quart.
+  // The 8-quart's own adjusted batch would match it, but nobody has cooked it there, so the reason only says so.
   assert.deepEqual(suggestCardPot(id, 9, both), suggest(5.3));
-  assert.deepEqual(suggest(5.3), { id: "pro-6", reason: "The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches." });
+  assert.deepEqual(suggest(5.3), { id: "pro-6", reason: "The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
   // An uncooked adjusted batch is mentioned only when it would beat the suggestion.
   assert.deepEqual(suggest(7), { id: "pro-6", reason: "Both pots take two batches as written, and this card is written for the 6-quart Pro. The 8-quart Pro could take it in one batch with the adjusted recipe, which hasn’t been cooked in that pot." });
   assert.equal(suggest(8).id, "pro-8");
@@ -165,7 +166,7 @@ test("the diary shows the pot row with both pots and works the card out for the 
   assert.match(two, /<h4 id="pot-title">Pot<\/h4>/);
   assert.match(two, /aria-pressed="true">6-quart Pro<span class="pot-suggested"> · suggested<\/span><\/button>/);
   assert.match(two, /aria-pressed="false">8-quart Pro<\/button>/);
-  assert.ok(two.includes("The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches."));
+  assert.ok(two.includes("The 6-quart Pro takes this in one batch with the adjusted recipe. The 8-quart Pro would take two batches as written, or one batch with the adjusted recipe, which hasn’t been cooked in that pot."));
   assert.doesNotMatch(two, /Not yet cooked in/);
   assert.ok(two.indexOf('id="pot-title"') < two.indexOf('id="batch-plan-title"'), "the pot comes before the batch plan");
 
