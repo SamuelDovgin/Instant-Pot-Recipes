@@ -3,6 +3,7 @@ import { airFryerBurgers, airFryerBurgersByWeight, airFryerBurgersWithCheese, ai
 import { berryKefirSmoothie, berryKefirSmoothieByGlasses, berryKefirSmoothieByServings, berryKefirSmoothieId } from "./berry-kefir-smoothie";
 import { canFriendlyButterChicken, classicButterChicken, classicButterChickenByWeight, classicButterChickenWithBatchChoice, potAwareButterChicken, stagedButterChicken, weighedTurmericButterChicken } from "./butter-chicken";
 import { cajunBlackenedSalmonId, cajunBlackenedSalmonLongerRoast, cajunBlackenedSalmonRecipe, cajunBlackenedSalmonSheetPan, salmonWithLeastSheetOil, stagedCajunBlackenedSalmon } from "./cajun-blackened-salmon";
+import { garlicButterMashedPotatoes, garlicButterMashedPotatoesId } from "./garlic-butter-mashed-potatoes";
 import { hamBroccoliQuiche, hamBroccoliQuicheId, hamBroccoliQuicheOneOrTwo, hamBroccoliQuicheWithPrebakedCrust, hamBroccoliQuicheWithThreeBroccoliCrowns, hamBroccoliQuicheWithWeighedGreenOnions, hamBroccoliQuicheWithWholeSpamCan, stagedHamBroccoliQuiche } from "./ham-broccoli-quiche";
 import { hardBoiledEggsWithTimeline, potAwareHardBoiledEggs, stagedHardBoiledEggs } from "./hard-boiled-eggs";
 import { koreanOxtailSoup, koreanOxtailSoupHalfBatches, koreanOxtailSoupId, koreanOxtailSoupScaled, koreanOxtailSoupServeFirst, koreanOxtailSoupStaged, koreanOxtailSoupWithBatchChoice, koreanOxtailSoupWithDayTotal, koreanOxtailSoupWithPotChoice, koreanOxtailSoupWithRadish, koreanOxtailSoupWithRedRadishes } from "./korean-oxtail-soup";
@@ -528,6 +529,12 @@ const starters: { id: string; illustration: Recipe["illustration"]; entry: Entry
     publishedOn: "2026-12-22",
     illustration: "fish",
     entry: koreanSeafoodPancakes,
+  },
+  {
+    id: garlicButterMashedPotatoesId,
+    publishedOn: "2026-12-25",
+    illustration: "potato",
+    entry: garlicButterMashedPotatoes,
   },
 ];
 

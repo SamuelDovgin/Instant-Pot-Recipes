@@ -59,4 +59,6 @@ export const recipePhotos: Record<string, RecipePhoto> = {
     unsplash("Gabriel Gurrola", "YpngzEY9ijY")),
   "korean-seafood-pancakes": photo("seafood-pancake", "A garlic chive pancake with pieces of squid on a blue plate",
     commons("Hyeon-Jeong Suk", "Buchu-buchimgae.jpg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/")),
+  "garlic-butter-mashed-potatoes": photo("mashed-potatoes", "A mound of buttery mashed potatoes in a cut-glass bowl with a serving spoon",
+    unsplash("David Todd McCarty", "ZcJOzhbr5Qk")),
 };

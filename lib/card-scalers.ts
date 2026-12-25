@@ -4,6 +4,7 @@
 import { airFryerBurgers, burgerPatties, burgerReferenceGrams, scaleAirFryerBurgers, scaleAirFryerBurgersByStage } from "./air-fryer-burgers";
 import type { BatchLimit, BatchPlanId } from "./batch-plan";
 import { butterChickenAdjustedCookedIn, butterChickenBatchLimit, butterChickenCanPlan, butterChickenCookedGrams, butterChickenPlan, butterChickenBatches, butterChickenPotLimit, butterChickenReferenceGrams, scaleButterChicken, scaleButterChickenByStage } from "./butter-chicken";
+import { garlicButterMashedPotatoesId, mashedPotatoHelp, mashedPotatoReferenceGrams, onePotPotatoGrams, scaleGarlicButterMashedPotatoes } from "./garlic-butter-mashed-potatoes";
 import { koreanOxtailSoupId, oxtailBatchChoice, oxtailBatchLimit, oxtailPotLimit, oxtailReferenceGrams, scaleKoreanOxtailSoupByStage, scaleKoreanOxtailSoupWithBatchChoice, scaleKoreanOxtailSoupWithDayTotal } from "./korean-oxtail-soup";
 import { koreanSeafoodPancakesId, scaleKoreanSeafoodPancakes, seafoodBagGrams, seafoodPancakeHelp, seafoodPancakeLimit } from "./korean-seafood-pancakes";
 import { higherLiquidArborioOnePotGrams, higherLiquidJasmineOnePotGrams, jasmineOnePotGrams, oysterMushroomRisottoId, risottoBatches, risottoBatchLimit, risottoMinBatchGrams, risottoOnePotGrams, risottoPotLimit, risottoReferenceMushroomGrams, risottoRiceHelp, risottoRiceOptions, risottoSmallBatchHelp, scaleOysterMushroomRisotto, scaleOysterMushroomRisottoByStage } from "./oyster-mushroom-risotto";
@@ -496,6 +497,19 @@ const scalers: Record<string, CardScaler | undefined> = {
     batch: () => seafoodPancakeLimit,
     scale: (grams, _choice, plan) => scaleKoreanSeafoodPancakes(grams, plan),
     help: (grams) => seafoodPancakeHelp(grams),
+  },
+  // The mashed potatoes scale from the peeled potato weight. Only the boiling is limited by the pot, and
+  // the rest is one prep, so there is no batch limit: past one pot the card says how many to boil in.
+  [`${garlicButterMashedPotatoesId}:1`]: {
+    ingredient: "potato",
+    label: "Peeled potato weight",
+    defaultGrams: mashedPotatoReferenceGrams,
+    defaultUnit: "g",
+    fallback: "saved 1,866 g (4.11 lb)",
+    // The lb figure is the saved 1,866 g to four places, so the button is marked when lb is chosen.
+    presets: { g: [933, 1361, mashedPotatoReferenceGrams, onePotPotatoGrams], lb: [2, 3, 4.1138, 6] },
+    scale: scaleGarlicButterMashedPotatoes,
+    help: mashedPotatoHelp,
   },
 };
 
